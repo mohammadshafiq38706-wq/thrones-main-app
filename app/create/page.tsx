@@ -2,7 +2,6 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
 
 type UploadMode = "video" | "short";
@@ -28,8 +27,6 @@ const categories = [
 ];
 
 export default function CreatePage() {
-  const router = useRouter();
-
   const [mode, setMode] = useState<UploadMode>("video");
 
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -82,6 +79,7 @@ export default function CreatePage() {
     }
   }, []);
 
+  // Remove Selected Music
   function removeSelectedMusic() {
     localStorage.removeItem("thrones_selected_music");
 
@@ -91,6 +89,7 @@ export default function CreatePage() {
     setOriginalAudio(true);
   }
 
+  // Select Video
   function selectVideo(file?: File) {
     if (!file) return;
 
@@ -113,6 +112,7 @@ export default function CreatePage() {
     setMessage("");
   }
 
+  // Select Thumbnail
   function selectThumbnail(file?: File) {
     if (!file) return;
 
@@ -130,6 +130,7 @@ export default function CreatePage() {
     setMessage("");
   }
 
+  // Check Short Video Ratio
   function checkShortRatio(file: File): Promise<boolean> {
     return new Promise((resolve) => {
       const url = URL.createObjectURL(file);
@@ -155,6 +156,7 @@ export default function CreatePage() {
     });
   }
 
+  // Upload Video or Short
   async function uploadContent(
     status: "draft" | "published"
   ) {
@@ -172,6 +174,7 @@ export default function CreatePage() {
       return;
     }
 
+    // Vertical Video Check
     if (mode === "short") {
       const isVertical = await checkShortRatio(videoFile);
 
@@ -183,6 +186,7 @@ export default function CreatePage() {
       }
     }
 
+    // Music Validation
     if (mode === "short" && !originalAudio && !selectedMusic) {
       if (!musicTitle.trim()) {
         setMessage("Please select music or enter a music title.");
@@ -193,6 +197,7 @@ export default function CreatePage() {
     setLoading(true);
 
     try {
+      // Check Login
       const {
         data: authData,
         error: authError,
@@ -302,7 +307,7 @@ export default function CreatePage() {
 
       if (insertError) throw insertError;
 
-      // Success
+      // Success Message
       setMessage(
         status === "published"
           ? mode === "short"
@@ -311,10 +316,12 @@ export default function CreatePage() {
           : "Draft saved successfully!"
       );
 
+      // Clear Preview
       if (previewUrl) {
         URL.revokeObjectURL(previewUrl);
       }
 
+      // Reset Form
       setVideoFile(null);
       setThumbnailFile(null);
       setTitle("");
@@ -347,6 +354,8 @@ export default function CreatePage() {
   return (
     <main className="create-page">
 
+      {/* Header */}
+
       <header className="create-header">
         <Link href="/" className="create-logo">
           THRONES
@@ -355,8 +364,11 @@ export default function CreatePage() {
         <span>Create Studio</span>
       </header>
 
+      {/* Hero */}
+
       <section className="create-hero">
         <h1>Create Your World</h1>
+
         <p>
           Share your videos and creativity with THRONES.
         </p>
@@ -367,6 +379,7 @@ export default function CreatePage() {
       <div className="create-mode-switch">
 
         <button
+          type="button"
           className={mode === "video" ? "mode-active" : ""}
           onClick={() => setMode("video")}
         >
@@ -374,6 +387,7 @@ export default function CreatePage() {
         </button>
 
         <button
+          type="button"
           className={mode === "short" ? "mode-active" : ""}
           onClick={() => setMode("short")}
         >
@@ -381,6 +395,8 @@ export default function CreatePage() {
         </button>
 
       </div>
+
+      {/* Upload Container */}
 
       <section className="upload-container">
 
@@ -504,6 +520,8 @@ export default function CreatePage() {
 
             <h3>🎵 Music & Audio</h3>
 
+            {/* Selected Music */}
+
             {selectedMusic && (
               <div className="selected-music-card">
 
@@ -525,6 +543,8 @@ export default function CreatePage() {
               </div>
             )}
 
+            {/* Music Library */}
+
             <Link
               href="/music"
               className="music-library-link"
@@ -532,38 +552,8 @@ export default function CreatePage() {
               🎵 Open Music Library
             </Link>
 
+            {/* Original Audio */}
+
             {!selectedMusic && (
               <>
-                <label className="audio-option">
-
-                  <input
-                    type="checkbox"
-                    checked={originalAudio}
-                    onChange={(e) =>
-                      setOriginalAudio(e.target.checked)
-                    }
-                  />
-
-                  Use Original Audio
-
-                </label>
-
-                {!originalAudio && (
-                  <>
-                    <div className="form-group">
-                      <label>Music Title</label>
-
-                      <input
-                        value={musicTitle}
-                        onChange={(e) =>
-                          setMusicTitle(e.target.value)
-                        }
-                        placeholder="Enter music title"
-                      />
-                    </div>
-
-                    <div className="form-group">
-                      <label>Artist Name</label>
-
-                      <input
-                        value={music
+               
