@@ -575,3 +575,134 @@
   }
 
 }
+/* THRONES FOLLOWERS & FOLLOWING */
+
+.th-list-page {
+  min-height: 100vh;
+  padding: 20px 16px 50px;
+  background: #0B0D12;
+  color: #fff;
+}
+
+.th-list-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-bottom: 1px solid #ffffff18;
+  padding-bottom: 18px;
+}
+
+.th-list-header h1 {
+  font-size: 22px;
+  margin: 0;
+}
+
+.th-list-back {
+  color: #00E5A8;
+  font-size: 27px;
+  text-decoration: none;
+}
+
+.th-list-subtitle {
+  color: #8993A8;
+  font-size: 13px;
+  margin: 18px 0;
+}
+
+.th-people-list {
+  max-width: 750px;
+  margin: auto;
+}
+
+.th-person-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px;
+  margin-bottom: 10px;
+  background: #11151F;
+  border: 1px solid #ffffff12;
+  border-radius: 15px;
+}
+
+.th-person-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: white;
+  text-decoration: none;
+}
+
+.th-person-info img,
+.th-person-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.th-person-avatar {
+  display: grid;
+  place-items: center;
+  background: #191D27;
+  color: #00E5A8;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.th-person-info strong {
+  display: block;
+  font-size: 14px;
+}
+
+.th-person-info span {
+  display: block;
+  color: #8993A8;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.th-follow-btn,
+.th-following-btn {
+  padding: 9px 13px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.th-follow-btn {
+  color: #07110E;
+  background: #00E5A8;
+  border: none;
+}
+
+.th-following-btn {
+  color: #00E5A8;
+  background: #00E5A810;
+  border: 1px solid #00E5A855;
+}
+
+.th-list-empty {
+  text-align: center;
+  padding: 55px 15px;
+  background: #11151F;
+  border-radius: 17px;
+}
+
+.th-list-empty p,
+.th-list-message {
+  color: #8993A8;
+  font-size: 13px;
+}
+
+.th-list-empty a {
+  display: inline-block;
+  margin-top: 12px;
+  color: #00E5A8;
+  text-decoration: none;
+}
