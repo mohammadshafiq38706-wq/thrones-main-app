@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
 
-type ShortVideo = {
+type Video = {
   id: string;
   user_id: string;
   title: string;
@@ -20,48 +20,96 @@ type ShortVideo = {
   saved: boolean;
   likes: number;
   comments: number;
+  shares: number;
 };
 
+function Icon({ name, filled = false }: { name: string; filled?: boolean }) {
+  const common = {
+    width: 27,
+    height: 27,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
+
+  switch (name) {
+    case "home":
+      return <svg {...common}><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z" /></svg>;
+
+    case "search":
+      return <svg {...common}><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>;
+
+    case "plus":
+      return <svg {...common}><path d="M12 5v14M5 12h14" strokeWidth="2.5" /></svg>;
+
+    case "shorts":
+      return <svg {...common}><rect x="3" y="4" width="18" height="16" rx="3" /><path d="m10 9 5 3-5 3z" /></svg>;
+
+    case "user":
+      return <svg {...common}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>;
+
+    case "heart":
+      return <svg {...common} fill={filled ? "currentColor" : "none"}><path d="M20.8 8.7c0 4.2-8.8 10-8.8 10s-8.8-5.8-8.8-10a4.7 4.7 0 0 1 8.8-2.2 4.7 4.7 0 0 1 8.8 2.2Z" /></svg>;
+
+    case "comment":
+      return <svg {...common}><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-2 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z" /><path d="M8 12h8M8 9h5" /></svg>;
+
+    case "share":
+      return <svg {...common}><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.7 10.5 6.6-4M8.7 13.5l6.6 4" /></svg>;
+
+    case "bookmark":
+      return <svg {...common} fill={filled ? "currentColor" : "none"}><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z" /></svg>;
+
+    case "music":
+      return <svg {...common}><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>;
+
+    default:
+      return null;
+  }
+}
+
 export default function ShortsPage() {
-  const [videos, setVideos] = useState<ShortVideo[]>([]);
+  const [videos, setVideos] = useState<Video[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeVideo, setActiveVideo] = useState("");
+  const [userId, setUserId] = useState("");
   const [commentVideo, setCommentVideo] = useState("");
   const [comments, setComments] = useState<any[]>([]);
   const [commentText, setCommentText] = useState("");
-  const [userId, setUserId] = useState("");
-  const [earning, setEarning] = useState(0);
+  const [playing, setPlaying] = useState("");
+  const [heartAnimation, setHeartAnimation] = useState("");
   const [message, setMessage] = useState("");
 
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+  const lastTap = useRef(0);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     loadShorts();
   }, []);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const id = entry.target.getAttribute("data-id");
-          if (!id) return;
+    if (!videos.length) return;
 
-          const video = videoRefs.current[id];
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const id = entry.target.getAttribute("data-id");
+        if (!id) return;
 
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
-            setActiveVideo(id);
-            video?.play().catch(() => {});
-          } else {
-            video?.pause();
-          }
-        });
-      },
-      { threshold: [0.65] }
-    );
+        const video = videoRefs.current[id];
 
-    document.querySelectorAll(".short-card").forEach((el) => {
-      observer.observe(el);
-    });
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.7) {
+          video?.play().then(() => setPlaying(id)).catch(() => {});
+        } else {
+          video?.pause();
+          if (playing === id) setPlaying("");
+        }
+      });
+    }, { threshold: [0.7] });
+
+    document.querySelectorAll(".short-card").forEach((el) => observer.observe(el));
 
     return () => observer.disconnect();
   }, [videos]);
@@ -70,8 +118,8 @@ export default function ShortsPage() {
     setLoading(true);
 
     const { data: auth } = await supabase.auth.getUser();
-    const currentUser = auth.user?.id || "";
-    setUserId(currentUser);
+    const uid = auth.user?.id || "";
+    setUserId(uid);
 
     const { data, error } = await supabase
       .from("videos")
@@ -89,123 +137,132 @@ export default function ShortsPage() {
 
     const rows = data || [];
     const ids = rows.map((v) => v.id);
-    const users = [...new Set(rows.map((v) => v.user_id))];
+    const userIds = [...new Set(rows.map((v) => v.user_id))];
 
-    const [profilesResult, likesResult, commentsResult, savesResult, earningsResult] =
-      await Promise.all([
-        users.length
-          ? supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", users)
-          : Promise.resolve({ data: [] }),
-        ids.length
-          ? supabase.from("video_likes").select("video_id,user_id").in("video_id", ids)
-          : Promise.resolve({ data: [] }),
-        ids.length
-          ? supabase.from("video_comments").select("video_id").in("video_id", ids)
-          : Promise.resolve({ data: [] }),
-        currentUser && ids.length
-          ? supabase.from("saved_videos").select("video_id").eq("user_id", currentUser).in("video_id", ids)
-          : Promise.resolve({ data: [] }),
-        currentUser
-          ? supabase.from("earning_transactions").select("amount").eq("user_id", currentUser).in("earning_type", ["watch", "creator"]).in("status", ["pending", "approved", "paid"])
-          : Promise.resolve({ data: [] })
-      ]);
+    const [profiles, likes, comments, saves, shares] = await Promise.all([
+      userIds.length
+        ? supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", userIds)
+        : Promise.resolve({ data: [] }),
 
-    const profiles = profilesResult.data || [];
-    const likes = likesResult.data || [];
-    const commentRows = commentsResult.data || [];
-    const saves = savesResult.data || [];
+      ids.length
+        ? supabase.from("video_likes").select("video_id,user_id").in("video_id", ids)
+        : Promise.resolve({ data: [] }),
+
+      ids.length
+        ? supabase.from("video_comments").select("video_id").in("video_id", ids)
+        : Promise.resolve({ data: [] }),
+
+      uid && ids.length
+        ? supabase.from("saved_videos").select("video_id").eq("user_id", uid).in("video_id", ids)
+        : Promise.resolve({ data: [] }),
+
+      ids.length
+        ? supabase.from("video_shares").select("video_id").in("video_id", ids)
+        : Promise.resolve({ data: [] }),
+    ]);
 
     const formatted = rows.map((v) => {
-      const profile = profiles.find((p: any) => p.id === v.user_id);
+      const profile = profiles.data?.find((p: any) => p.id === v.user_id);
 
       return {
         ...v,
         creator: profile?.display_name || profile?.username || "THRONES Creator",
         avatar: profile?.avatar_url || null,
-        liked: likes.some((l: any) => l.video_id === v.id && l.user_id === currentUser),
-        saved: saves.some((s: any) => s.video_id === v.id),
-        likes: likes.filter((l: any) => l.video_id === v.id).length,
-        comments: commentRows.filter((c: any) => c.video_id === v.id).length,
+        liked: !!likes.data?.some((l: any) => l.video_id === v.id && l.user_id === uid),
+        saved: !!saves.data?.some((s: any) => s.video_id === v.id),
+        likes: likes.data?.filter((l: any) => l.video_id === v.id).length || 0,
+        comments: comments.data?.filter((c: any) => c.video_id === v.id).length || 0,
+        shares: shares.data?.filter((s: any) => s.video_id === v.id).length || 0,
       };
     });
 
     setVideos(formatted);
-
-    const total = (earningsResult.data || []).reduce(
-      (sum: number, item: any) => sum + Number(item.amount || 0),
-      0
-    );
-
-    setEarning(total);
     setLoading(false);
   }
 
-  async function toggleLike(video: ShortVideo) {
-    if (!userId) {
-      alert("Like karne ke liye login karein.");
-      return;
-    }
+  function formatCount(n: number) {
+    if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
+    if (n >= 1000) return (n / 1000).toFixed(1) + "K";
+    return String(n);
+  }
 
-    const liked = !video.liked;
+  async function toggleLike(video: Video) {
+    if (!userId) return alert("Please login first.");
 
-    setVideos((old) =>
-      old.map((v) =>
-        v.id === video.id
-          ? { ...v, liked, likes: v.likes + (liked ? 1 : -1) }
-          : v
-      )
-    );
+    const next = !video.liked;
 
-    if (liked) {
-      const { error } = await supabase.from("video_likes").insert({
-        video_id: video.id,
-        user_id: userId,
-      });
+    setVideos((old) => old.map((v) =>
+      v.id === video.id
+        ? { ...v, liked: next, likes: Math.max(0, v.likes + (next ? 1 : -1)) }
+        : v
+    ));
 
-      if (error) {
-        alert(error.message);
-        loadShorts();
-      }
-    } else {
-      const { error } = await supabase
-        .from("video_likes")
-        .delete()
-        .eq("video_id", video.id)
-        .eq("user_id", userId);
+    const result = next
+      ? await supabase.from("video_likes").insert({ video_id: video.id, user_id: userId })
+      : await supabase.from("video_likes").delete().eq("video_id", video.id).eq("user_id", userId);
 
-      if (error) {
-        alert(error.message);
-        loadShorts();
-      }
+    if (result.error) {
+      alert(result.error.message);
+      loadShorts();
     }
   }
 
-  async function toggleSave(video: ShortVideo) {
-    if (!userId) {
-      alert("Save karne ke liye login karein.");
-      return;
+  async function toggleSave(video: Video) {
+    if (!userId) return alert("Please login first.");
+
+    const next = !video.saved;
+
+    setVideos((old) => old.map((v) =>
+      v.id === video.id ? { ...v, saved: next } : v
+    ));
+
+    const result = next
+      ? await supabase.from("saved_videos").insert({ video_id: video.id, user_id: userId })
+      : await supabase.from("saved_videos").delete().eq("video_id", video.id).eq("user_id", userId);
+
+    if (result.error) {
+      alert(result.error.message);
+      loadShorts();
     }
+  }
 
-    if (video.saved) {
-      const { error } = await supabase
-        .from("saved_videos")
-        .delete()
-        .eq("video_id", video.id)
-        .eq("user_id", userId);
+  async function shareVideo(video: Video) {
+    const url = `${window.location.origin}/shorts?video=${video.id}`;
+    let method: "native" | "copy_link" = "native";
 
-      if (error) return alert(error.message);
-    } else {
-      const { error } = await supabase.from("saved_videos").insert({
-        video_id: video.id,
-        user_id: userId,
-      });
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: video.title,
+          text: "Watch this Short on THRONES!",
+          url,
+        });
+      } else {
+        await navigator.clipboard.writeText(url);
+        method = "copy_link";
+        alert("Link copied!");
+      }
 
-      if (error) return alert(error.message);
+      if (userId) {
+        const { error } = await supabase.from("video_shares").insert({
+          video_id: video.id,
+          user_id: userId,
+          share_method: method,
+        });
+
+        if (error) {
+          console.error("Share tracking:", error.message);
+        } else {
+          setVideos((old) => old.map((v) =>
+            v.id === video.id ? { ...v, shares: v.shares + 1 } : v
+          ));
+        }
+      }
+    } catch (error: any) {
+      if (error.name !== "AbortError") {
+        alert("Unable to share this video.");
+      }
     }
-
-    setVideos((old) =>
-      old.map((v) => v.id === video.id ? { ...v, saved: !v.saved } : v)
-    );
   }
 
   async function openComments(videoId: string) {
@@ -223,17 +280,17 @@ export default function ShortsPage() {
     const ids = [...new Set(rows.map((r) => r.user_id))];
 
     const { data: profiles } = ids.length
-      ? await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id", ids)
+      ? await supabase.from("profiles").select("id,display_name,username").in("id", ids)
       : { data: [] };
 
     setComments(rows.map((r) => ({
       ...r,
-      creator: profiles?.find((p: any) => p.id === r.user_id)?.display_name || "THRONES User"
+      creator: profiles?.find((p: any) => p.id === r.user_id)?.display_name || "THRONES User",
     })));
   }
 
   async function postComment() {
-    if (!userId) return alert("Comment karne ke liye login karein.");
+    if (!userId) return alert("Please login first.");
     if (!commentText.trim()) return;
 
     const { error } = await supabase.from("video_comments").insert({
@@ -245,31 +302,38 @@ export default function ShortsPage() {
     if (error) return alert(error.message);
 
     setCommentText("");
-    openComments(commentVideo);
+    await openComments(commentVideo);
     loadShorts();
   }
 
-  async function shareVideo(video: ShortVideo) {
-    const url = `${window.location.origin}/shorts?video=${video.id}`;
+  function handleVideoTap(video: Video) {
+    const now = Date.now();
 
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: video.title,
-          text: "Watch this Short on THRONES!",
-          url,
-        });
-      } catch {}
-    } else {
-      await navigator.clipboard.writeText(url);
-      alert("Video link copied!");
+    if (now - lastTap.current < 300) {
+      if (!video.liked) {
+        toggleLike(video);
+        setHeartAnimation(video.id);
+        setTimeout(() => setHeartAnimation(""), 750);
+      }
+      lastTap.current = 0;
+      if (tapTimer.current) clearTimeout(tapTimer.current);
+      return;
     }
-  }
 
-  function formatCount(num: number) {
-    if (num >= 1000000) return (num / 1000000).toFixed(1) + "M";
-    if (num >= 1000) return (num / 1000).toFixed(1) + "K";
-    return String(num);
+    lastTap.current = now;
+
+    tapTimer.current = setTimeout(() => {
+      const el = videoRefs.current[video.id];
+      if (!el) return;
+
+      if (el.paused) {
+        el.play().catch(() => {});
+        setPlaying(video.id);
+      } else {
+        el.pause();
+        setPlaying("");
+      }
+    }, 300);
   }
 
   return (
@@ -277,10 +341,8 @@ export default function ShortsPage() {
 
       <header className="shorts-header">
         <Link href="/" className="shorts-logo">THRONES</Link>
-        <span>SHORTS</span>
-        <Link href="/profile" className="shorts-wallet">
-          ₹{earning.toFixed(2)}
-        </Link>
+        <strong>SHORTS</strong>
+        <Link href="/profile" className="shorts-wallet">Profile</Link>
       </header>
 
       {loading ? (
@@ -288,17 +350,14 @@ export default function ShortsPage() {
       ) : videos.length === 0 ? (
         <div className="shorts-empty">
           <h2>No Shorts Yet</h2>
-          <p>Upload your first vertical Short on THRONES.</p>
+          <p>Upload your first vertical Short.</p>
           <Link href="/create">Create Short</Link>
         </div>
       ) : (
         <section className="shorts-feed">
           {videos.map((video) => (
-            <article
-              className="short-card"
-              data-id={video.id}
-              key={video.id}
-            >
+            <article className="short-card" data-id={video.id} key={video.id}>
+
               <video
                 ref={(el) => { videoRefs.current[video.id] = el; }}
                 src={video.video_url}
@@ -307,59 +366,77 @@ export default function ShortsPage() {
                 loop
                 playsInline
                 preload="metadata"
-                onClick={() => {
-                  const el = videoRefs.current[video.id];
-                  if (!el) return;
-                  el.paused ? el.play() : el.pause();
-                }}
+                onClick={() => handleVideoTap(video)}
               />
 
               <div className="short-gradient" />
 
-              <div className="short-top-label">THRONES • SHORTS</div>
+              {heartAnimation === video.id && (
+                <div className="double-heart">
+                  <Icon name="heart" filled />
+                </div>
+              )}
+
+              <div className="short-top-label">THRONES · SHORTS</div>
 
               <div className="short-actions">
-                <button onClick={() => toggleLike(video)}>
-                  <span className={video.liked ? "liked" : ""}>
-                    {video.liked ? "♥" : "♡"}
-                  </span>
+
+                <button
+                  className={`engage-button ${video.liked ? "engaged liked" : ""}`}
+                  onClick={() => toggleLike(video)}
+                  aria-label="Like video"
+                >
+                  <span className="engage-icon"><Icon name="heart" filled={video.liked} /></span>
                   <small>{formatCount(video.likes)}</small>
                 </button>
 
-                <button onClick={() => openComments(video.id)}>
-                  <span>💬</span>
+                <button
+                  className="engage-button"
+                  onClick={() => openComments(video.id)}
+                  aria-label="Comments"
+                >
+                  <span className="engage-icon"><Icon name="comment" /></span>
                   <small>{formatCount(video.comments)}</small>
                 </button>
 
-                <button onClick={() => shareVideo(video)}>
-                  <span>➤</span>
-                  <small>Share</small>
+                <button
+                  className="engage-button"
+                  onClick={() => shareVideo(video)}
+                  aria-label="Share video"
+                >
+                  <span className="engage-icon"><Icon name="share" /></span>
+                  <small>{formatCount(video.shares)}</small>
                 </button>
 
-                <button onClick={() => toggleSave(video)}>
-                  <span className={video.saved ? "saved" : ""}>
-                    {video.saved ? "★" : "☆"}
-                  </span>
+                <button
+                  className={`engage-button ${video.saved ? "engaged saved" : ""}`}
+                  onClick={() => toggleSave(video)}
+                  aria-label="Save video"
+                >
+                  <span className="engage-icon"><Icon name="bookmark" filled={video.saved} /></span>
                   <small>{video.saved ? "Saved" : "Save"}</small>
                 </button>
 
-                <button onClick={() => alert(
-                  video.music_title
-                    ? `${video.music_title} — ${video.music_artist || "Original Audio"}`
-                    : "Original Audio"
-                )}>
-                  <span>♫</span>
+                <button
+                  className="engage-button music-button"
+                  onClick={() => alert(
+                    video.music_title
+                      ? `${video.music_title} — ${video.music_artist || "Original Audio"}`
+                      : "Original Audio"
+                  )}
+                  aria-label="Music information"
+                >
+                  <span className="engage-icon"><Icon name="music" /></span>
                   <small>Music</small>
                 </button>
+
               </div>
 
               <div className="short-details">
                 <div className="short-creator">
-                  {video.avatar ? (
-                    <img src={video.avatar} alt="" />
-                  ) : (
-                    <div className="short-avatar">T</div>
-                  )}
+                  {video.avatar
+                    ? <img src={video.avatar} alt="" />
+                    : <div className="short-avatar">T</div>}
                   <strong>{video.creator}</strong>
                 </div>
 
@@ -367,16 +444,17 @@ export default function ShortsPage() {
                 <p>{video.description}</p>
 
                 <div className="short-music">
-                  ♫ {video.music_title || "Original Audio"}
-                  {video.music_artist ? ` • ${video.music_artist}` : ""}
+                  <Icon name="music" />
+                  <span>{video.music_title || "Original Audio"}</span>
                 </div>
 
                 <small>{formatCount(Number(video.views || 0))} views</small>
               </div>
 
-              {activeVideo === video.id && (
-                <div className="short-play-indicator">▶</div>
+              {playing === video.id && (
+                <div className="short-playing-dot" />
               )}
+
             </article>
           ))}
         </section>
@@ -391,14 +469,14 @@ export default function ShortsPage() {
             </div>
 
             <div className="comment-list">
-              {comments.length === 0 ? (
-                <p>No comments yet. Be the first!</p>
-              ) : comments.map((c) => (
-                <div className="comment-item" key={c.id}>
-                  <strong>{c.creator}</strong>
-                  <p>{c.comment}</p>
-                </div>
-              ))}
+              {comments.length === 0
+                ? <p>No comments yet. Be the first!</p>
+                : comments.map((c) => (
+                  <div className="comment-item" key={c.id}>
+                    <strong>{c.creator}</strong>
+                    <p>{c.comment}</p>
+                  </div>
+                ))}
             </div>
 
             <div className="comment-input">
@@ -415,11 +493,11 @@ export default function ShortsPage() {
       )}
 
       <nav className="thrones-bottom-nav">
-        <Link href="/">⌂<small>Home</small></Link>
-        <Link href="/explore">⌕<small>Explore</small></Link>
-        <Link href="/create" className="nav-create">＋<small>Create</small></Link>
-        <Link href="/shorts" className="nav-active">▣<small>Shorts</small></Link>
-        <Link href="/profile">♙<small>Profile</small></Link>
+        <Link href="/"><Icon name="home" /><small>Home</small></Link>
+        <Link href="/explore"><Icon name="search" /><small>Explore</small></Link>
+        <Link href="/create" className="nav-create"><Icon name="plus" /></Link>
+        <Link href="/shorts" className="nav-active"><Icon name="shorts" /><small>Shorts</small></Link>
+        <Link href="/profile"><Icon name="user" /><small>Profile</small></Link>
       </nav>
 
     </main>
