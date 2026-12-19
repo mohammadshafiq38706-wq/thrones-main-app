@@ -94,6 +94,8 @@ export default function ProfilePage() {
         .eq("status", "published");
 
       setLikedVideos(likedVideoData || []);
+    } else {
+      setLikedVideos([]);
     }
 
     setLoading(false);
@@ -115,8 +117,12 @@ export default function ProfilePage() {
         // Sharing cancelled
       }
     } else {
-      await navigator.clipboard.writeText(url);
-      alert("Profile link copied!");
+      try {
+        await navigator.clipboard.writeText(url);
+        alert("Profile link copied!");
+      } catch {
+        alert("Unable to copy profile link.");
+      }
     }
   }
 
@@ -144,12 +150,11 @@ export default function ProfilePage() {
     activeTab === "posts"
       ? videos.filter((video) => !video.is_short)
       : activeTab === "shorts"
-      ? videos.filter((video) => video.is_short)
-      : likedVideos;
+        ? videos.filter((video) => video.is_short)
+        : likedVideos;
 
   return (
     <main className="th-profile-page">
-
       {/* Background Effects */}
       <div className="th-profile-glow th-glow-one" />
       <div className="th-profile-glow th-glow-two" />
@@ -160,21 +165,20 @@ export default function ProfilePage() {
           THRONES<span>.</span>
         </Link>
 
-        <Link href="/profile/edit" className="th-settings-btn">
+        {/* Updated Settings Link */}
+        <Link href="/profile/settings" className="th-settings-btn">
           ⚙
         </Link>
       </header>
 
       {/* Profile Card */}
       <section className="th-profile-card">
-
         <div className="th-profile-cover">
           <div className="th-cover-orb" />
           <span className="th-cover-label">CREATE YOUR WORLD</span>
         </div>
 
         <div className="th-profile-main">
-
           <div className="th-profile-avatar-wrap">
             {profile.avatar_url ? (
               <img
@@ -206,28 +210,26 @@ export default function ProfilePage() {
             {profile.bio || "Welcome to my THRONES world. ✨"}
           </p>
 
-          {/* Stats */}<div className="th-profile-stats">
+          {/* Profile Stats */}
+          <div className="th-profile-stats">
+            <div className="th-stat">
+              <strong>{videos.length}</strong>
+              <span>Posts</span>
+            </div>
 
-  <div className="th-stat">
-    <strong>{videos.length}</strong>
-    <span>Posts</span>
-  </div>
+            <Link href="/profile/followers" className="th-stat">
+              <strong>{followers.toLocaleString()}</strong>
+              <span>Followers</span>
+            </Link>
 
-  <Link href="/profile/followers" className="th-stat">
-    <strong>{followers.toLocaleString()}</strong>
-    <span>Followers</span>
-  </Link>
+            <Link href="/profile/following" className="th-stat">
+              <strong>{following.toLocaleString()}</strong>
+              <span>Following</span>
+            </Link>
+          </div>
 
-  <Link href="/profile/following" className="th-stat">
-    <strong>{following.toLocaleString()}</strong>
-    <span>Following</span>
-  </Link>
-
-</div>
-
-          {/* Actions */}
+          {/* Profile Actions */}
           <div className="th-profile-actions">
-
             <Link href="/profile/edit" className="th-edit-btn">
               Edit Profile
             </Link>
@@ -238,7 +240,6 @@ export default function ProfilePage() {
             >
               ↗ Share Profile
             </button>
-
           </div>
 
           <Link
@@ -247,13 +248,11 @@ export default function ProfilePage() {
           >
             View Public Profile →
           </Link>
-
         </div>
       </section>
 
-      {/* Content */}
+      {/* My Content */}
       <section className="th-profile-content">
-
         <div className="th-content-heading">
           <div>
             <h2>My Content</h2>
@@ -265,9 +264,8 @@ export default function ProfilePage() {
           </Link>
         </div>
 
-        {/* Tabs */}
+        {/* Content Tabs */}
         <div className="th-profile-tabs">
-
           <button
             className={activeTab === "posts" ? "active" : ""}
             onClick={() => setActiveTab("posts")}
@@ -288,98 +286,18 @@ export default function ProfilePage() {
           >
             ♡ Liked
           </button>
-
         </div>
 
         {/* Video Grid */}
         {visibleVideos.length === 0 ? (
-
           <div className="th-empty-content">
             <div className="th-empty-icon">✦</div>
             <h3>No content yet</h3>
             <p>Your creative journey starts here.</p>
-            <Link href="/create">Upload Your First Video</Link>
-          </div>
 
+            <Link href="/create">
+              Upload Your First Video
+            </Link>
+          </div>
         ) : (
-
-          <div className="th-profile-grid">
-
-            {visibleVideos.map((video) => (
-
-              <Link
-                href={`/watch/${video.id}`}
-                key={video.id}
-                className="th-video-card"
-              >
-
-                <div className="th-video-thumb">
-
-                  {video.thumbnail_url ? (
-                    <img
-                      src={video.thumbnail_url}
-                      alt={video.title}
-                    />
-                  ) : (
-                    <div className="th-video-placeholder">
-                      ▶
-                    </div>
-                  )}
-
-                  {video.is_short && (
-                    <span className="th-short-label">SHORT</span>
-                  )}
-
-                  <span className="th-video-play">▶</span>
-
-                </div>
-
-                <div className="th-video-info">
-                  <h3>{video.title}</h3>
-                  <span>
-                    ◉ {Number(video.views || 0).toLocaleString()} views
-                  </span>
-                </div>
-
-              </Link>
-
-            ))}
-
-          </div>
-
-        )}
-
-      </section>
-
-      {/* Bottom Navigation */}
-      <nav className="th-profile-bottom-nav">
-
-        <Link href="/">
-          <span>⌂</span>
-          Home
-        </Link>
-
-        <Link href="/explore">
-          <span>⌕</span>
-          Explore
-        </Link>
-
-        <Link href="/create" className="th-nav-create">
-          <span>+</span>
-        </Link>
-
-        <Link href="/shorts">
-          <span>▷</span>
-          Shorts
-        </Link>
-
-        <Link href="/profile" className="th-nav-active">
-          <span>◉</span>
-          Profile
-        </Link>
-
-      </nav>
-
-    </main>
-  );
-}
+          <div className="th-profile-grid
