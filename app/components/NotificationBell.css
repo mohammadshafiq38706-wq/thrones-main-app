@@ -1,0 +1,37 @@
+.thrones-notification-bell {
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  color: #ffffff;
+  background: #191d27;
+  border: 1px solid #303746;
+  border-radius: 12px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.thrones-notification-bell:hover {
+  color: #00e5a8;
+  border-color: #356bff;
+}
+
+.thrones-notification-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ff365d;
+  color: #ffffff;
+  border: 2px solid #0b0d12;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 900;
+}
