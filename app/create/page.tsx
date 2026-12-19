@@ -18,6 +18,26 @@ const [selectedMusic, setSelectedMusic] = useState<any>(null);useEffect(() => {
   }
 }, []);
 
+{mode === "short" && selectedMusic && (
+  <div className="selected-music-card">
+    <div>
+      <strong>♫ Selected Music</strong>
+      <p>{selectedMusic.title}</p>
+      <small>{selectedMusic.artist}</small>
+    </div>
+
+    <button
+      type="button"
+      onClick={() => {
+        localStorage.removeItem("thrones_selected_music");
+        setSelectedMusic(null);
+      }}
+    >
+      Remove
+    </button>
+  </div>
+)}
+
 const categories = [
   "Entertainment",
   "Gaming",
