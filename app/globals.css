@@ -2,11 +2,15 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
   background: #0B0D12;
   color: #FFFFFF;
-  font-family: Arial, sans-serif;
+  font-family: Arial, Helvetica, sans-serif;
 }
 
 button {
@@ -16,78 +20,116 @@ button {
 
 .app {
   min-height: 100vh;
-  padding-bottom: 100px;
+  padding-bottom: 90px;
+  overflow: hidden;
 }
 
+/* HEADER */
+
 .topbar {
-  height: 75px;
+  height: 76px;
   padding: 0 6%;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  background: #0B0D12;
   border-bottom: 1px solid #252a36;
+  position: relative;
+  z-index: 5;
 }
 
 .logo {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
   font-size: 21px;
   font-weight: 900;
-  letter-spacing: 3px;
+  letter-spacing: 4px;
 }
 
 .logo-icon {
   background: #356BFF;
-  padding: 9px 13px;
-  border-radius: 9px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  box-shadow: 0 0 25px #356bff55;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
 }
 
 .search {
   background: #191D27;
   border: 1px solid #303849;
   color: white;
-  padding: 11px 20px;
-  border-radius: 20px;
+  padding: 12px 24px;
+  border-radius: 25px;
 }
 
 .avatar {
   background: #00E5A8;
   border: none;
   border-radius: 50%;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   color: #0B0D12;
   font-weight: bold;
 }
 
+/* HERO */
+
 .welcome {
-  margin: 55px auto;
+  max-width: 1250px;
+  min-height: 440px;
+  margin: 45px auto;
   padding: 65px 7%;
-  max-width: 1200px;
-  border-radius: 25px;
-  background: linear-gradient(120deg, #191D27, #101827);
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 80% 50%, #24458b55, transparent 35%),
+    linear-gradient(120deg, #191D27, #101827);
   border: 1px solid #303849;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
 }
 
-.eyebrow {
+.hero-content {
+  position: relative;
+  z-index: 2;
+}
+
+.eyebrow,
+.section-label {
   color: #00E5A8;
   letter-spacing: 3px;
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: bold;
 }
 
 .welcome h1 {
-  font-size: clamp(38px, 7vw, 75px);
-  margin: 20px 0;
+  font-size: clamp(42px, 7vw, 78px);
+  line-height: 1.05;
+  margin: 24px 0;
   font-weight: 900;
+  letter-spacing: -2px;
 }
 
 .welcome h1 span {
   color: #356BFF;
+  text-shadow: 0 0 35px #356bff66;
 }
 
 .welcome p {
   color: #AEB7C8;
+  line-height: 1.8;
+  font-size: 15px;
 }
 
 .buttons {
@@ -99,122 +141,33 @@ button {
 
 .primary,
 .secondary {
-  padding: 14px 25px;
-  border-radius: 9px;
+  padding: 15px 25px;
+  border-radius: 10px;
   font-weight: bold;
+  transition: 0.2s;
 }
 
 .primary {
   background: #356BFF;
   color: white;
   border: none;
+  box-shadow: 0 5px 25px #356bff44;
+}
+
+.primary:hover {
+  transform: translateY(-3px);
+  background: #4b7aff;
 }
 
 .secondary {
-  background: transparent;
+  background: #191D27;
   color: #00E5A8;
   border: 1px solid #00E5A8;
 }
 
-.content {
-  max-width: 1200px;
-  margin: auto;
-  padding: 0 7%;
-}
+/* HERO GRAPHIC */
 
-.heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.heading span {
-  color: #00E5A8;
-  font-size: 12px;
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 18px;
-  margin-top: 25px;
-}
-
-.card {
-  padding: 25px;
-  background: #191D27;
-  border: 1px solid #303849;
-  border-radius: 15px;
-  transition: 0.2s;
-}
-
-.card:hover {
-  border-color: #356BFF;
-  transform: translateY(-4px);
-}
-
-.card-icon {
-  color: #00E5A8;
-  font-size: 35px;
-}
-
-.card p {
-  color: #AEB7C8;
-  font-size: 13px;
-}
-
-.bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  display: flex;
-  justify-content: space-around;
-  background: #191D27;
-  border-top: 1px solid #303849;
-  padding: 12px 5px;
-  z-index: 10;
-}
-
-.bottom-nav button {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  align-items: center;
-  background: transparent;
-  border: none;
-  color: #AEB7C8;
-  font-size: 11px;
-}
-
-.bottom-nav button span {
-  font-size: 21px;
-}
-
-.bottom-nav button.active {
-  color: #00E5A8;
-}
-
-@media (max-width: 600px) {
-  .topbar {
-    padding: 0 15px;
-  }
-
-  .logo {
-    font-size: 16px;
-  }
-
-  .welcome {
-    margin: 25px 12px;
-    padding: 40px 22px;
-  }
-
-  .search {
-    max-width: 100px;
-    padding: 9px;
-  }
-
-  .content {
-    padding: 0 15px;
-  }
-}
+.hero-decoration {
+  width: 270px;
+  height: 270px;
+  position
