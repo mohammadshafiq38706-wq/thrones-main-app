@@ -952,3 +952,81 @@ button {
   height: 100%;
   object-fit: cover;
 }
+/* THRONES USER PROFILE SUMMARY */
+
+.home-user-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  margin: 15px;
+  background: #191D27;
+  border: 1px solid rgba(53,107,255,0.25);
+  border-radius: 16px;
+}
+
+.home-user-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #356BFF;
+  color: white;
+  font-size: 20px;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.home-user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.home-user-summary h3 {
+  margin: 0;
+  color: white;
+  font-size: 15px;
+}
+
+.home-user-summary p {
+  margin: 5px 0 0;
+  color: #00E5A8;
+  font-size: 12px;
+}
+
+.edit-profile-link {
+  margin-left: auto;
+  color: #00E5A8;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.nav-profile-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #356BFF;
+  color: white;
+  font-weight: bold;
+}
+
+.nav-profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.header-actions .avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
