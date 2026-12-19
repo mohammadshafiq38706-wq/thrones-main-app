@@ -3,9 +3,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 
-import { useEffect, useState } from "react";
-import { supabase } from "../lib/supabase";
-
 type Profile = {
   id: string;
   username: string | null;
