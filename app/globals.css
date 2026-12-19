@@ -2659,3 +2659,45 @@ button {
     height: 46px;
   }
 }
+.selected-music-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  margin: 15px 0;
+  border: 1px solid #00E5A8;
+  border-radius: 14px;
+  background: #191D27;
+  color: white;
+}
+
+.selected-music-card p {
+  margin: 6px 0;
+}
+
+.selected-music-card small {
+  color: #00E5A8;
+}
+
+.selected-music-card button {
+  background: #00E5A8;
+  color: #0B0D12;
+  border: none;
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-weight: bold;
+}
+
+.music-library-link {
+  display: block;
+  text-align: center;
+  padding: 13px;
+  margin: 12px 0;
+  border-radius: 12px;
+  background: #191D27;
+  border: 1px solid #00E5A8;
+  color: #00E5A8;
+  text-decoration: none;
+  font-weight: 700;
+}
