@@ -138,4 +138,5 @@ export default function ProfilePage() {
         {message && <p className="profile-message">{message}</p>}
       </div>
     </main>
-  );}
+  );
+}
