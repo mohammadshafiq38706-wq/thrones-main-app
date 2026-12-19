@@ -2099,3 +2099,228 @@ button {
     padding: 13px 5px;
   }
 }
+/* THRONES Premium Shorts Engagement */
+
+.shorts-page {
+  background: #050608;
+  color: #fff;
+}
+
+.shorts-header {
+  background: rgba(5,6,8,.96);
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+
+.shorts-logo {
+  color: #00E5B0;
+  letter-spacing: 1.5px;
+}
+
+.short-card {
+  background: #000;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.short-gradient {
+  background: linear-gradient(
+    180deg,
+    rgba(0,0,0,.28) 0%,
+    transparent 28%,
+    transparent 48%,
+    rgba(0,0,0,.78) 100%
+  );
+}
+
+.short-actions {
+  right: 13px;
+  bottom: 125px;
+  gap: 19px;
+  align-items: center;
+}
+
+.engage-button {
+  width: 48px;
+  min-height: 54px;
+  border: 0;
+  padding: 0;
+  color: #fff;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .18s ease;
+}
+
+.engage-button:active {
+  transform: scale(.82);
+}
+
+.engage-icon {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(10,12,17,.65);
+  border: 1px solid rgba(255,255,255,.2);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 5px 20px rgba(0,0,0,.25);
+  transition: .25s ease;
+}
+
+.engage-icon svg {
+  width: 25px;
+  height: 25px;
+}
+
+.engage-button small {
+  font-size: 11px;
+  font-weight: 700;
+  text-shadow: 0 2px 5px #000;
+}
+
+.engage-button.engaged .engage-icon {
+  color: #00E5B0;
+  border-color: #00E5B0;
+  box-shadow: 0 0 16px rgba(0,229,176,.35);
+}
+
+.engage-button.liked {
+  color: #ff426d;
+}
+
+.engage-button.liked .engage-icon {
+  color: #ff426d;
+  border-color: #ff426d;
+  box-shadow: 0 0 18px rgba(255,66,109,.4);
+  animation: likePop .35s ease;
+}
+
+.engage-button.saved .engage-icon {
+  color: #00E5B0;
+  border-color: #00E5B0;
+}
+
+@keyframes likePop {
+  0% { transform: scale(.7); }
+  60% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.double-heart {
+  position: absolute;
+  z-index: 8;
+  top: 50%;
+  left: 50%;
+  color: #ff426d;
+  transform: translate(-50%, -50%);
+  animation: doubleHeart .75s ease forwards;
+  pointer-events: none;
+}
+
+.double-heart svg {
+  width: 95px;
+  height: 95px;
+  filter: drop-shadow(0 0 20px rgba(255,66,109,.6));
+}
+
+@keyframes doubleHeart {
+  0% { opacity: 0; transform: translate(-50%,-50%) scale(.3); }
+  35% { opacity: 1; transform: translate(-50%,-50%) scale(1.2); }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.5); }
+}
+
+.short-music {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #00E5B0;
+  font-size: 12px;
+  margin: 10px 0;
+}
+
+.short-music svg {
+  width: 17px;
+  height: 17px;
+}
+
+.short-playing-dot {
+  position: absolute;
+  top: 20px;
+  right: 18px;
+  width: 8px;
+  height: 8px;
+  background: #00E5B0;
+  border-radius: 50%;
+  box-shadow: 0 0 12px #00E5B0;
+}
+
+.thrones-bottom-nav {
+  background: rgba(11,13,18,.96);
+  border-top: 1px solid rgba(255,255,255,.09);
+  backdrop-filter: blur(20px);
+}
+
+.thrones-bottom-nav a {
+  color: #9299a8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  text-decoration: none;
+  transition: .2s ease;
+}
+
+.thrones-bottom-nav a svg {
+  width: 23px;
+  height: 23px;
+}
+
+.thrones-bottom-nav a small {
+  font-size: 10px;
+}
+
+.thrones-bottom-nav a.nav-active {
+  color: #00E5B0;
+}
+
+.thrones-bottom-nav a.nav-create {
+  width: 49px;
+  height: 49px;
+  border-radius: 50%;
+  color: #06110e;
+  background: #00E5B0;
+  box-shadow: 0 0 20px rgba(0,229,176,.35);
+}
+
+.thrones-bottom-nav a.nav-create svg {
+  width: 29px;
+  height: 29px;
+}
+
+@media(max-width:600px) {
+  .short-card {
+    border-radius: 0;
+  }
+
+  .short-actions {
+    right: 9px;
+    bottom: 115px;
+    gap: 15px;
+  }
+
+  .engage-icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .engage-button {
+    min-height: 50px;
+  }
+}
