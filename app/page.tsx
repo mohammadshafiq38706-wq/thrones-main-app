@@ -5,12 +5,19 @@ import Link from "next/link";
 import { supabase } from "./lib/supabase";
 import VideoFeed from "./components/VideoFeed";
 
+type UserProfile = {
+  username: string | null;
+  display_name: string | null;
+  bio: string | null;
+  avatar_url: string | null;
+};
+
 const navigation = [
-  { name: "Home", icon: "⌂" },
-  { name: "Explore", icon: "⌕" },
-  { name: "Create", icon: "+" },
-  { name: "Shorts", icon: "▣" },
-  { name: "Profile", icon: "◉" },
+  { name: "Home", icon: "⌂", href: "/" },
+  { name: "Explore", icon: "⌕", href: "/explore" },
+  { name: "Create", icon: "+", href: "/create" },
+  { name: "Shorts", icon: "▣", href: "/shorts" },
+  { name: "Profile", icon: "◉", href: "/profile" },
 ];
 
 const categories = [
@@ -53,53 +60,91 @@ const features = [
 export default function Home() {
   const [active, setActive] = useState("Home");
   const [category, setCategory] = useState("All");
-  const [avatarUrl, setAvatarUrl] = useState("");
+  const [profile, setProfile] = useState<UserProfile | null>(null);
 
   useEffect(() => {
-    async function loadAvatar() {
+    async function loadProfile() {
       const { data: authData } = await supabase.auth.getUser();
 
       if (!authData.user) return;
 
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
-        .select("avatar_url")
+        .select("username, display_name, bio, avatar_url")
         .eq("id", authData.user.id)
         .single();
 
-      if (data?.avatar_url) {
-        setAvatarUrl(data.avatar_url);
+      if (!error && data) {
+        setProfile(data);
       }
     }
 
-    loadAvatar();
+    loadProfile();
   }, []);
+
+  const displayName = profile?.display_name || "THRONES User";
 
   return (
     <main className="app">
 
       {/* HEADER */}
       <header className="topbar">
+
         <div className="logo">
           <span className="logo-icon">T</span>
           THRONES
         </div>
 
         <div className="header-actions">
-          <button className="search">⌕ Search</button>
+
+          <button className="search">
+            ⌕ Search
+          </button>
 
           <Link href="/profile" className="avatar">
-            {avatarUrl ? (
-              <img src={avatarUrl} alt="Profile" />
+            {profile?.avatar_url ? (
+              <img src={profile.avatar_url} alt="Profile" />
             ) : (
-              "U"
+              displayName.charAt(0).toUpperCase()
             )}
           </Link>
+
         </div>
+
       </header>
 
-      {/* HERO SECTION */}
+      {/* USER PROFILE SUMMARY */}
+      <section className="home-user-summary">
+
+        <Link href="/profile" className="home-user-avatar">
+
+          {profile?.avatar_url ? (
+            <img src={profile.avatar_url} alt="Profile" />
+          ) : (
+            displayName.charAt(0).toUpperCase()
+          )}
+
+        </Link>
+
+        <div>
+          <h3>Welcome, {displayName}</h3>
+
+          <p>
+            {profile?.username
+              ? `@${profile.username}`
+              : "Complete your THRONES profile"}
+          </p>
+        </div>
+
+        <Link href="/profile" className="edit-profile-link">
+          Edit Profile
+        </Link>
+
+      </section>
+
+      {/* HERO */}
       <section className="welcome">
+
         <div className="hero-content">
 
           <span className="eyebrow">
@@ -120,21 +165,16 @@ export default function Home() {
 
           <div className="buttons">
 
-            <button
-              className="primary"
-              onClick={() => setActive("Explore")}
-            >
+            <Link href="/explore" className="primary">
               Explore Universe →
-            </button>
+            </Link>
 
-            <button
-              className="secondary"
-              onClick={() => setActive("Gaming Arena")}
-            >
+            <Link href="/gaming" className="secondary">
               ♛ Gaming Arena
-            </button>
+            </Link>
 
           </div>
+
         </div>
 
         <div className="hero-decoration">
@@ -148,6 +188,7 @@ export default function Home() {
           <div className="hero-core">T</div>
 
         </div>
+
       </section>
 
       {/* CATEGORIES */}
@@ -183,7 +224,7 @@ export default function Home() {
           </div>
 
           <span className="version">
-            THRONES V2
+            THRONES V9
           </span>
 
         </div>
@@ -191,10 +232,7 @@ export default function Home() {
         <div className="feature-grid">
 
           {features.map((item) => (
-            <article
-              className="feature-card"
-              key={item.title}
-            >
+            <article className="feature-card" key={item.title}>
 
               <div className="feature-icon">
                 {item.icon}
@@ -208,9 +246,7 @@ export default function Home() {
 
               <p>{item.description}</p>
 
-              <span className="card-arrow">
-                ↗
-              </span>
+              <span className="card-arrow">↗</span>
 
             </article>
           ))}
@@ -227,9 +263,9 @@ export default function Home() {
             <h2>Trending Now</h2>
           </div>
 
-          <span className="live-indicator">
+          <Link href="/explore" className="live-indicator">
             ● EXPLORE
-          </span>
+          </Link>
 
         </div>
 
@@ -271,101 +307,38 @@ export default function Home() {
       <nav className="bottom-nav">
 
         {navigation.map((item) => (
+          <Link
+            key={item.name}
+            href={item.href}
+            className={active === item.name ? "active" : ""}
+            onClick={() => setActive(item.name)}
+          >
 
-          item.name === "Profile" ? (
-
-            <Link
-              key={item.name}
-              href="/profile"
-              className="active"
-            >
+            {item.name === "Profile" ? (
 
               <span className="nav-profile-avatar">
 
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt="Profile"
-                  />
+                {profile?.avatar_url ? (
+                  <img src={profile.avatar_url} alt="Profile" />
                 ) : (
-                  "U"
+                  displayName.charAt(0).toUpperCase()
                 )}
 
               </span>
 
-              Profile
-
-            </Link>
-
-          ) : (
-
-            <button
-              key={item.name}
-              className={
-                active === item.name ? "active" : ""
-              }
-              onClick={() => setActive(item.name)}
-            >
+            ) : (
 
               <span>{item.icon}</span>
 
-              {item.name}
+            )}
 
-            </button>
+            {item.name}
 
-          )
-
+          </Link>
         ))}
 
       </nav>
 
     </main>
   );
-}
-/* THRONES PROFILE AVATAR */
-
-.header-actions .avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  text-decoration: none;
-}
-
-.header-actions .avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 50%;
-}
-
-.bottom-nav .nav-profile-avatar {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #00E5A8;
-  color: #0B0D12;
-  font-weight: 800;
-  font-size: 15px;
-  border: 2px solid #356BFF;
-}
-
-.bottom-nav .nav-profile-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.bottom-nav a {
-  text-decoration: none;
-  color: inherit;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
 }
