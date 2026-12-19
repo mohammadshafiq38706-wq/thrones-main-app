@@ -6,7 +6,17 @@ import { supabase } from "../lib/supabase";
 
 type UploadMode = "video" | "short";
 
-const [selectedMusic, setSelectedMusic] = useState<any>(null);
+const [selectedMusic, setSelectedMusic] = useState<any>(null);useEffect(() => {
+  const savedMusic = localStorage.getItem("thrones_selected_music");
+
+  if (savedMusic) {
+    try {
+      setSelectedMusic(JSON.parse(savedMusic));
+    } catch {
+      localStorage.removeItem("thrones_selected_music");
+    }
+  }
+}, []);
 
 const categories = [
   "Entertainment",
