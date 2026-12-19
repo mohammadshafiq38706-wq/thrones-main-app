@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useState,
+  useRef,
+  type FormEvent,
+  type SyntheticEvent,
+} from "react";
+
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
@@ -40,12 +47,21 @@ export default function WatchPage() {
 
   const videoId = params.id as string;
 
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  // View Tracking
+  const watchSecondsRef = useRef(0);
+  const lastTimeRef = useRef<number | null>(null);
+  const viewSubmittedRef = useRef(false);
+  const trackingVideoRef = useRef<string | null>(null);
+
   const [video, setVideo] = useState<Video | null>(null);
   const [creator, setCreator] = useState<Profile | null>(null);
   const [relatedVideos, setRelatedVideos] = useState<Video[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
 
   const [userId, setUserId] = useState<string | null>(null);
+
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [following, setFollowing] = useState(false);
@@ -58,9 +74,129 @@ export default function WatchPage() {
 
   useEffect(() => {
     if (videoId) {
+      watchSecondsRef.current = 0;
+      lastTimeRef.current = null;
+      viewSubmittedRef.current = false;
+      trackingVideoRef.current = videoId;
+
       loadVideo();
     }
   }, [videoId]);
+
+  // Guest Viewer ID
+  function getGuestViewerKey() {
+    const storageKey = "thrones_guest_viewer_id";
+
+    let key = localStorage.getItem(storageKey);
+
+    if (!key) {
+      key =
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+      localStorage.setItem(storageKey, key);
+    }
+
+    return key;
+  }
+
+  // Record Real View
+  async function recordView() {
+    if (viewSubmittedRef.current) return;
+
+    if (!videoId || trackingVideoRef.current !== videoId) return;
+
+    if (watchSecondsRef.current < 10) return;
+
+    viewSubmittedRef.current = true;
+
+    try {
+      const viewerKey = getGuestViewerKey();
+
+      const { data, error } = await supabase.rpc(
+        "record_video_view",
+        {
+          p_video_id: videoId,
+          p_viewer_key: viewerKey,
+          p_watch_seconds: Math.floor(watchSecondsRef.current),
+        }
+      );
+
+      if (error) {
+        console.error("View tracking error:", error);
+        viewSubmittedRef.current = false;
+        return;
+      }
+
+      // Update count only when a new view was recorded
+      if (data === true) {
+        setVideo((previous) => {
+          if (!previous || previous.id !== videoId) {
+            return previous;
+          }
+
+          return {
+            ...previous,
+            views: Number(previous.views || 0) + 1,
+          };
+        });
+      }
+
+    } catch (error) {
+      console.error("View tracking failed:", error);
+      viewSubmittedRef.current = false;
+    }
+  }
+
+  // Video Play
+  function handleVideoPlay() {
+    const currentVideo = videoRef.current;
+
+    if (!currentVideo) return;
+
+    lastTimeRef.current = currentVideo.currentTime;
+  }
+
+  // Actual Playback Time Tracking
+  function handleTimeUpdate(
+    event: SyntheticEvent<HTMLVideoElement>
+  ) {
+    const currentVideo = event.currentTarget;
+
+    if (currentVideo.paused || currentVideo.seeking) {
+      lastTimeRef.current = currentVideo.currentTime;
+      return;
+    }
+
+    if (viewSubmittedRef.current) return;
+
+    if (trackingVideoRef.current !== videoId) return;
+
+    const currentTime = currentVideo.currentTime;
+
+    if (lastTimeRef.current === null) {
+      lastTimeRef.current = currentTime;
+      return;
+    }
+
+    const difference = currentTime - lastTimeRef.current;
+
+    // Ignore large jumps caused by seeking or buffering
+    if (difference > 0 && difference <= 2) {
+      watchSecondsRef.current += difference;
+    }
+
+    lastTimeRef.current = currentTime;
+
+    if (watchSecondsRef.current >= 10) {
+      recordView();
+    }
+  }
+
+  function handleVideoPause() {
+    lastTimeRef.current = null;
+  }
 
   async function loadVideo() {
     setLoading(true);
@@ -86,7 +222,6 @@ export default function WatchPage() {
       }
 
       setVideo(videoData);
-      setLikesCount(Number(videoData.likes_count || 0));
 
       // Creator Profile
       const { data: creatorData } = await supabase
@@ -134,6 +269,10 @@ export default function WatchPage() {
           .maybeSingle();
 
         setFollowing(!!followData);
+      } else {
+        setLiked(false);
+        setSaved(false);
+        setFollowing(false);
       }
 
       // Comments
@@ -142,7 +281,9 @@ export default function WatchPage() {
       // Related Videos
       const { data: relatedData } = await supabase
         .from("videos")
-        .select("id,user_id,title,description,video_url,thumbnail_url,views,likes_count,is_short,created_at")
+        .select(
+          "id,user_id,title,description,video_url,thumbnail_url,views,likes_count,is_short,created_at"
+        )
         .eq("status", "published")
         .neq("id", videoId)
         .order("created_at", { ascending: false })
@@ -210,6 +351,7 @@ export default function WatchPage() {
         setLiked(false);
         setLikesCount((count) => Math.max(0, count - 1));
       }
+
     } else {
       const { error } = await supabase
         .from("video_likes")
@@ -239,6 +381,7 @@ export default function WatchPage() {
         .eq("user_id", userId);
 
       if (!error) setSaved(false);
+
     } else {
       const { error } = await supabase
         .from("saved_videos")
@@ -267,6 +410,7 @@ export default function WatchPage() {
         .eq("creator_id", creator.id);
 
       if (!error) setFollowing(false);
+
     } else {
       const { error } = await supabase
         .from("creator_follows")
@@ -279,7 +423,7 @@ export default function WatchPage() {
     }
   }
 
-  async function handleComment(e: React.FormEvent) {
+  async function handleComment(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     if (!userId) {
@@ -372,11 +516,18 @@ export default function WatchPage() {
 
           <div className="watch-player">
             <video
+              ref={videoRef}
               src={video.video_url}
               poster={video.thumbnail_url || undefined}
               controls
               playsInline
               preload="metadata"
+              onPlay={handleVideoPlay}
+              onPause={handleVideoPause}
+              onSeeking={() => {
+                lastTimeRef.current = null;
+              }}
+              onTimeUpdate={handleTimeUpdate}
             />
           </div>
 
