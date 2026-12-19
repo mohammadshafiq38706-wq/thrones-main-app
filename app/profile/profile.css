@@ -706,3 +706,7 @@
   color: #00E5A8;
   text-decoration: none;
 }
+.th-profile-stats a {
+  text-decoration: none;
+  color: inherit;
+}
