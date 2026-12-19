@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 const videos = [
   {
@@ -9,8 +9,10 @@ const videos = [
     creator: "Nature World",
     views: "12K views",
     time: "2 days ago",
-    thumbnail: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=900",
-    duration: "12:45",
+    thumbnail:
+      "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=900",
+    videoUrl:
+      "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
   },
   {
     id: 2,
@@ -18,8 +20,10 @@ const videos = [
     creator: "Travel Universe",
     views: "8.5K views",
     time: "1 day ago",
-    thumbnail: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=900",
-    duration: "08:32",
+    thumbnail:
+      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=900",
+    videoUrl:
+      "https://www.w3schools.com/html/mov_bbb.mp4",
   },
   {
     id: 3,
@@ -27,8 +31,10 @@ const videos = [
     creator: "Gaming Zone",
     views: "25K views",
     time: "5 hours ago",
-    thumbnail: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=900",
-    duration: "15:20",
+    thumbnail:
+      "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=900",
+    videoUrl:
+      "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
   },
   {
     id: 4,
@@ -36,14 +42,17 @@ const videos = [
     creator: "World Explorer",
     views: "5.2K views",
     time: "3 days ago",
-    thumbnail: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900",
-    duration: "09:15",
+    thumbnail:
+      "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900",
+    videoUrl:
+      "https://www.w3schools.com/html/mov_bbb.mp4",
   },
 ];
 
 export default function VideoFeed() {
   const [liked, setLiked] = useState<number[]>([]);
   const [playing, setPlaying] = useState<number | null>(null);
+  const playerRefs = useRef<Record<number, HTMLVideoElement | null>>({});
 
   const toggleLike = (id: number) => {
     setLiked((old) =>
@@ -53,15 +62,43 @@ export default function VideoFeed() {
     );
   };
 
+  const playVideo = async (id: number) => {
+    const currentVideo = playerRefs.current[id];
+
+    if (!currentVideo) return;
+
+    Object.entries(playerRefs.current).forEach(([key, video]) => {
+      if (Number(key) !== id && video) {
+        video.pause();
+      }
+    });
+
+    try {
+      if (currentVideo.paused) {
+        await currentVideo.play();
+        setPlaying(id);
+      } else {
+        currentVideo.pause();
+        setPlaying(null);
+      }
+    } catch {
+      alert("Video play nahi ho saka. Dobara try karein.");
+    }
+  };
+
   const shareVideo = async (title: string) => {
-    if (navigator.share) {
-      await navigator.share({
-        title,
-        url: window.location.href,
-      });
-    } else {
-      await navigator.clipboard.writeText(window.location.href);
-      alert("Link copied!");
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title,
+          url: window.location.href,
+        });
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        alert("Link copied!");
+      }
+    } catch {
+      // User cancelled sharing.
     }
   };
 
@@ -69,34 +106,47 @@ export default function VideoFeed() {
     <section className="video-section">
       <div className="video-heading">
         <div>
-          <span className="section-label">WATCH SOMETHING AMAZING</span>
+          <span className="section-label">
+            WATCH SOMETHING AMAZING
+          </span>
           <h2>Discover Videos</h2>
         </div>
-        <span className="version">THRONES FEED</span>
+        <span className="version">THRONES V4</span>
       </div>
 
       <div className="video-grid">
         {videos.map((video) => (
           <article className="video-card" key={video.id}>
             <div className="video-thumbnail">
-              {playing === video.id ? (
-                <div className="video-placeholder">
-                  <span>▶</span>
-                  <p>Video player will be connected soon.</p>
-                </div>
-              ) : (
-                <>
-                  <img src={video.thumbnail} alt={video.title} />
-                  <button
-                    className="play-button"
-                    onClick={() => setPlaying(video.id)}
-                    aria-label="Play video"
-                  >
-                    ▶
-                  </button>
-                  <span className="duration">{video.duration}</span>
-                </>
+
+              <video
+                ref={(element) => {
+                  playerRefs.current[video.id] = element;
+                }}
+                src={video.videoUrl}
+                poster={video.thumbnail}
+                controls
+                playsInline
+                preload="none"
+                onPlay={() => setPlaying(video.id)}
+                onPause={() => {
+                  setPlaying((current) =>
+                    current === video.id ? null : current
+                  );
+                }}
+                onEnded={() => setPlaying(null)}
+              />
+
+              {playing !== video.id && (
+                <button
+                  className="play-button"
+                  onClick={() => playVideo(video.id)}
+                  aria-label="Play video"
+                >
+                  ▶
+                </button>
               )}
+
             </div>
 
             <div className="video-info">
@@ -119,13 +169,13 @@ export default function VideoFeed() {
                 {liked.includes(video.id) ? "♥ Liked" : "♡ Like"}
               </button>
 
-              <button
-                onClick={() => shareVideo(video.title)}
-              >
+              <button onClick={() => shareVideo(video.title)}>
                 ↗ Share
               </button>
 
-              <button onClick={() => alert("Comments coming soon!")}>
+              <button
+                onClick={() => alert("Comments coming soon!")}
+              >
                 💬 Comment
               </button>
             </div>
