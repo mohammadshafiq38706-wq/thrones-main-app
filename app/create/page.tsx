@@ -6,6 +6,8 @@ import { supabase } from "../lib/supabase";
 
 type UploadMode = "video" | "short";
 
+const [selectedMusic, setSelectedMusic] = useState<any>(null);
+
 const categories = [
   "Entertainment",
   "Gaming",
