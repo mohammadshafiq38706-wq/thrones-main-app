@@ -1,193 +1,245 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
+
+type UploadMode = "video" | "short";
 
 const categories = [
   "Entertainment",
   "Gaming",
-  "Music",
-  "Technology",
-  "Sports",
   "Education",
-  "Lifestyle",
-  "Travel",
+  "Music",
   "Comedy",
+  "Technology",
+  "Travel",
+  "Lifestyle",
+  "Sports",
   "Other",
 ];
 
 export default function CreatePage() {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [category, setCategory] = useState("Entertainment");
+  const [mode, setMode] = useState<UploadMode>("video");
 
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
 
-  const [uploading, setUploading] = useState(false);
-  const [progress, setProgress] = useState("");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("Entertainment");
+
+  const [musicTitle, setMusicTitle] = useState("");
+  const [musicArtist, setMusicArtist] = useState("");
+  const [originalAudio, setOriginalAudio] = useState(true);
+
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  function safeFileName(name: string) {
-    return name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  }
+  const videoInput = useRef<HTMLInputElement>(null);
+  const thumbnailInput = useRef<HTMLInputElement>(null);
 
-  async function handleUpload(status: "draft" | "published") {
-    setMessage("");
+  function selectVideo(file?: File) {
+    if (!file) return;
 
-    if (!title.trim()) {
-      setMessage("Please enter video title.");
+    if (!file.type.startsWith("video/")) {
+      setMessage("Please select a valid video.");
       return;
     }
 
-    if (!videoFile) {
-      setMessage("Please select a video.");
-      return;
-    }
-
-    if (!videoFile.type.startsWith("video/")) {
-      setMessage("Please select a valid video file.");
-      return;
-    }
-
-    if (videoFile.size > 100 * 1024 * 1024) {
+    if (file.size > 100 * 1024 * 1024) {
       setMessage("Video size must be under 100 MB.");
       return;
     }
 
-    if (
-      thumbnailFile &&
-      !thumbnailFile.type.startsWith("image/")
-    ) {
-      setMessage("Please select a valid thumbnail image.");
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+
+    setVideoFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
+    setMessage("");
+  }
+
+  function selectThumbnail(file?: File) {
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setMessage("Please select a valid image.");
       return;
     }
 
-    if (thumbnailFile && thumbnailFile.size > 5 * 1024 * 1024) {
-      setMessage("Thumbnail size must be under 5 MB.");
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage("Thumbnail must be under 5 MB.");
       return;
     }
 
-    setUploading(true);
+    setThumbnailFile(file);
+    setMessage("");
+  }
+
+  function checkShortRatio(file: File): Promise<boolean> {
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const video = document.createElement("video");
+
+      video.preload = "metadata";
+
+      video.onloadedmetadata = () => {
+        const width = video.videoWidth;
+        const height = video.videoHeight;
+
+        URL.revokeObjectURL(url);
+
+        resolve(height > width);
+      };
+
+      video.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(false);
+      };
+
+      video.src = url;
+    });
+  }
+
+  async function uploadContent(status: "draft" | "published") {
+    if (loading) return;
+
+    setMessage("");
+
+    if (!videoFile) {
+      setMessage("Please select a video first.");
+      return;
+    }
+
+    if (!title.trim()) {
+      setMessage("Please enter a title.");
+      return;
+    }
+
+    if (mode === "short") {
+      const isVertical = await checkShortRatio(videoFile);
+
+      if (!isVertical) {
+        setMessage("Shorts ke liye vertical video select karein (9:16 recommended).");
+        return;
+      }
+    }
+
+    setLoading(true);
 
     try {
       const { data: authData, error: authError } =
         await supabase.auth.getUser();
 
-      const user = authData.user;
-
-      if (authError || !user) {
+      if (authError || !authData.user) {
         throw new Error("Please login before uploading.");
       }
 
+      const user = authData.user;
       const uniqueId = crypto.randomUUID();
 
-      const videoPath =
-        `${user.id}/${uniqueId}-${safeFileName(videoFile.name)}`;
+      const safeName = (name: string) =>
+        name.replace(/[^a-zA-Z0-9._-]/g, "_");
 
-      setProgress("Uploading video...");
+      // Upload video
+      setMessage("Uploading video...");
+
+      const videoPath =
+        `${user.id}/${uniqueId}-${safeName(videoFile.name)}`;
 
       const { error: videoError } = await supabase.storage
         .from("thrones-videos")
         .upload(videoPath, videoFile, {
-          cacheControl: "3600",
-          upsert: false,
           contentType: videoFile.type,
+          upsert: false,
         });
 
-      if (videoError) {
-        throw videoError;
-      }
+      if (videoError) throw videoError;
 
-      const {
-        data: { publicUrl: videoUrl },
-      } = supabase.storage
+      const { data: videoPublic } = supabase.storage
         .from("thrones-videos")
         .getPublicUrl(videoPath);
 
       let thumbnailUrl: string | null = null;
 
+      // Upload thumbnail
       if (thumbnailFile) {
-        const thumbnailPath =
-          `${user.id}/${uniqueId}-${safeFileName(thumbnailFile.name)}`;
+        setMessage("Uploading thumbnail...");
 
-        setProgress("Uploading thumbnail...");
+        const thumbnailPath =
+          `${user.id}/${uniqueId}-${safeName(thumbnailFile.name)}`;
 
         const { error: thumbnailError } = await supabase.storage
           .from("thrones-thumbnails")
           .upload(thumbnailPath, thumbnailFile, {
-            cacheControl: "3600",
-            upsert: false,
             contentType: thumbnailFile.type,
+            upsert: false,
           });
 
-        if (thumbnailError) {
-          throw thumbnailError;
-        }
+        if (thumbnailError) throw thumbnailError;
 
-        const {
-          data: { publicUrl },
-        } = supabase.storage
+        const { data: thumbnailPublic } = supabase.storage
           .from("thrones-thumbnails")
           .getPublicUrl(thumbnailPath);
 
-        thumbnailUrl = publicUrl;
+        thumbnailUrl = thumbnailPublic.publicUrl;
       }
 
-      setProgress("Saving video information...");
+      // Save database record
+      setMessage("Saving your content...");
 
-      const { error: databaseError } = await supabase
+      const { error: insertError } = await supabase
         .from("videos")
         .insert({
           user_id: user.id,
           title: title.trim(),
           description: description.trim(),
-          video_url: videoUrl,
+          video_url: videoPublic.publicUrl,
           thumbnail_url: thumbnailUrl,
           category,
           status,
+          is_short: mode === "short",
+          music_title:
+            mode === "short"
+              ? originalAudio
+                ? "Original Audio"
+                : musicTitle.trim()
+              : "",
+          music_artist:
+            mode === "short" && !originalAudio
+              ? musicArtist.trim()
+              : "",
         });
 
-      if (databaseError) {
-        throw databaseError;
-      }
+      if (insertError) throw insertError;
 
       setMessage(
         status === "published"
-          ? "Video published successfully!"
-          : "Video saved as draft successfully!"
+          ? mode === "short"
+            ? "Short published successfully!"
+            : "Video published successfully!"
+          : "Draft saved successfully!"
       );
 
-      setTitle("");
-      setDescription("");
-      setCategory("Entertainment");
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+
       setVideoFile(null);
       setThumbnailFile(null);
-      setProgress("");
+      setTitle("");
+      setDescription("");
+      setMusicTitle("");
+      setMusicArtist("");
+      setOriginalAudio(true);
+      setPreviewUrl("");
 
-      const videoInput = document.getElementById(
-        "video-upload"
-      ) as HTMLInputElement | null;
+      if (videoInput.current) videoInput.current.value = "";
+      if (thumbnailInput.current) thumbnailInput.current.value = "";
 
-      const thumbnailInput = document.getElementById(
-        "thumbnail-upload"
-      ) as HTMLInputElement | null;
-
-      if (videoInput) videoInput.value = "";
-      if (thumbnailInput) thumbnailInput.value = "";
-
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Upload failed. Please try again.";
-
-      setMessage(errorMessage);
-      setProgress("");
-
+    } catch (error: any) {
+      setMessage(error.message || "Upload failed. Please try again.");
     } finally {
-      setUploading(false);
+      setLoading(false);
     }
   }
 
@@ -195,153 +247,191 @@ export default function CreatePage() {
     <main className="create-page">
 
       <header className="create-header">
-
         <Link href="/" className="create-logo">
-          <span>T</span> THRONES
+          THRONES
         </Link>
-
-        <span>CREATOR STUDIO</span>
-
+        <span>Create Studio</span>
       </header>
 
       <section className="create-hero">
-
-        <span className="create-eyebrow">
-          YOUR CONTENT. YOUR WORLD.
-        </span>
-
-        <h1>
-          Create Something
-          <span> Amazing.</span>
-        </h1>
-
-        <p>
-          Upload your videos and share your creativity
-          with the THRONES universe.
-        </p>
-
+        <h1>Create Your World</h1>
+        <p>Share your videos and creativity with THRONES.</p>
       </section>
+
+      {/* Upload Mode */}
+
+      <div className="create-mode-switch">
+        <button
+          className={mode === "video" ? "mode-active" : ""}
+          onClick={() => setMode("video")}
+        >
+          🎬 Normal Video
+        </button>
+
+        <button
+          className={mode === "short" ? "mode-active" : ""}
+          onClick={() => setMode("short")}
+        >
+          📱 Create Short
+        </button>
+      </div>
 
       <section className="upload-container">
 
-        <div className="upload-heading">
-          <h2>Upload Video</h2>
-          <span>NEW VIDEO</span>
+        <h2>
+          {mode === "short" ? "Upload a Short" : "Upload a Video"}
+        </h2>
+
+        <p className="create-hint">
+          {mode === "short"
+            ? "Vertical video required. 9:16 recommended."
+            : "Upload your video up to 100 MB."}
+        </p>
+
+        {/* Video Selection */}
+
+        <div
+          className="upload-box"
+          onClick={() => videoInput.current?.click()}
+        >
+          <span>＋</span>
+          <strong>
+            {videoFile ? videoFile.name : "Choose Video"}
+          </strong>
+          <small>MP4, WebM and supported video formats</small>
         </div>
 
-        {/* VIDEO INPUT */}
+        <input
+          ref={videoInput}
+          type="file"
+          accept="video/*"
+          hidden
+          onChange={(e) => selectVideo(e.target.files?.[0])}
+        />
 
-        <label htmlFor="video-upload" className="upload-box">
+        {/* Preview */}
 
-          <div className="upload-icon">↑</div>
-
-          <h3>
-            {videoFile ? videoFile.name : "Select Your Video"}
-          </h3>
-
-          <p>
-            Choose a video from your device
-          </p>
-
-          <span>Maximum size: 100 MB</span>
-
-          <input
-            id="video-upload"
-            type="file"
-            accept="video/*"
-            onChange={(e) =>
-              setVideoFile(e.target.files?.[0] || null)
-            }
-          />
-
-        </label>
-
-        {/* THUMBNAIL */}
-
-        <div className="form-group">
-
-          <label>Video Thumbnail</label>
-
-          <label htmlFor="thumbnail-upload" className="thumbnail-box">
-
-            {thumbnailFile ? (
-              <span>{thumbnailFile.name}</span>
-            ) : (
-              <span>+ Select Thumbnail (Optional)</span>
-            )}
-
-            <input
-              id="thumbnail-upload"
-              type="file"
-              accept="image/*"
-              onChange={(e) =>
-                setThumbnailFile(e.target.files?.[0] || null)
-              }
+        {previewUrl && (
+          <div className="create-video-preview">
+            <video
+              src={previewUrl}
+              controls
+              playsInline
             />
+          </div>
+        )}
 
-          </label>
+        {/* Thumbnail */}
 
+        <div
+          className="thumbnail-box"
+          onClick={() => thumbnailInput.current?.click()}
+        >
+          🖼️
+          <strong>
+            {thumbnailFile
+              ? thumbnailFile.name
+              : "Choose Thumbnail (Optional)"}
+          </strong>
         </div>
 
-        {/* TITLE */}
+        <input
+          ref={thumbnailInput}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => selectThumbnail(e.target.files?.[0])}
+        />
+
+        {/* Title */}
 
         <div className="form-group">
-
-          <label>Video Title *</label>
-
+          <label>Title</label>
           <input
-            type="text"
-            placeholder="Enter an attractive video title"
             value={title}
-            maxLength={150}
             onChange={(e) => setTitle(e.target.value)}
+            placeholder="Enter your title"
+            maxLength={150}
           />
-
         </div>
 
-        {/* DESCRIPTION */}
+        {/* Description */}
 
         <div className="form-group">
-
-          <label>Description</label>
-
+          <label>Caption / Description / Hashtags</label>
           <textarea
-            placeholder="Tell viewers about your video..."
             value={description}
-            maxLength={5000}
             onChange={(e) => setDescription(e.target.value)}
+            placeholder="Write your caption and hashtags..."
+            maxLength={5000}
           />
-
         </div>
 
-        {/* CATEGORY */}
+        {/* Category */}
 
         <div className="form-group">
-
-          <label>Video Category</label>
+          <label>Category</label>
 
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
           >
-
             {categories.map((item) => (
               <option key={item} value={item}>
                 {item}
               </option>
             ))}
-
           </select>
-
         </div>
 
-        {/* STATUS */}
+        {/* Music Section */}
 
-        {progress && (
-          <div className="upload-progress">
-            {progress}
+        {mode === "short" && (
+          <div className="music-section">
+
+            <h3>🎵 Music & Audio</h3>
+
+            <label className="audio-option">
+              <input
+                type="checkbox"
+                checked={originalAudio}
+                onChange={(e) => setOriginalAudio(e.target.checked)}
+              />
+              Use Original Audio
+            </label>
+
+            {!originalAudio && (
+              <>
+                <div className="form-group">
+                  <label>Music Title</label>
+                  <input
+                    value={musicTitle}
+                    onChange={(e) => setMusicTitle(e.target.value)}
+                    placeholder="Enter music title"
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Artist Name</label>
+                  <input
+                    value={musicArtist}
+                    onChange={(e) => setMusicArtist(e.target.value)}
+                    placeholder="Enter artist name"
+                  />
+                </div>
+              </>
+            )}
+
+            <p className="create-hint">
+              Music details are saved with the Short.
+              Actual music library and audio mixing will be added separately.
+              Only upload audio you have permission to use.
+            </p>
+
           </div>
         )}
+
+        {/* Status */}
 
         {message && (
           <div className="upload-message">
@@ -349,66 +439,40 @@ export default function CreatePage() {
           </div>
         )}
 
-        {/* BUTTONS */}
+        {/* Buttons */}
 
         <div className="upload-buttons">
 
           <button
             className="draft-button"
-            disabled={uploading}
-            onClick={() => handleUpload("draft")}
+            disabled={loading}
+            onClick={() => uploadContent("draft")}
           >
             Save Draft
           </button>
 
           <button
             className="publish-button"
-            disabled={uploading}
-            onClick={() => handleUpload("published")}
+            disabled={loading}
+            onClick={() => uploadContent("published")}
           >
-            {uploading ? "Uploading..." : "Publish Video →"}
+            {loading
+              ? "Uploading..."
+              : mode === "short"
+                ? "Publish Short"
+                : "Publish Video"}
           </button>
 
         </div>
 
       </section>
 
-      <footer className="create-footer">
-        THRONES — CREATE YOUR WORLD.
-      </footer>
-
-      {/* BOTTOM NAVIGATION */}
-
       <nav className="thrones-bottom-nav">
-
-        <Link href="/" className="thrones-nav-item">
-          <span>⌂</span>
-          <span>Home</span>
-        </Link>
-
-        <Link href="/explore" className="thrones-nav-item">
-          <span>⌕</span>
-          <span>Explore</span>
-        </Link>
-
-        <Link
-          href="/create"
-          className="thrones-nav-item create-nav-item nav-active"
-        >
-          <div className="create-nav-circle">+</div>
-          <span>Create</span>
-        </Link>
-
-        <Link href="/shorts" className="thrones-nav-item">
-          <span>▣</span>
-          <span>Shorts</span>
-        </Link>
-
-        <Link href="/profile" className="thrones-nav-item">
-          <span>◉</span>
-          <span>Profile</span>
-        </Link>
-
+        <Link href="/">⌂<small>Home</small></Link>
+        <Link href="/explore">⌕<small>Explore</small></Link>
+        <Link href="/create" className="nav-create">＋<small>Create</small></Link>
+        <Link href="/shorts">▣<small>Shorts</small></Link>
+        <Link href="/profile">♙<small>Profile</small></Link>
       </nav>
 
     </main>
