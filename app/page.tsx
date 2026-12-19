@@ -1,4 +1,11 @@
 "use client";
+<div className="header-actions">
+  <Link href="/search" className="header-search-btn">
+    🔍
+  </Link>
+
+  <NotificationBell />
+</div>
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -7,6 +14,8 @@ import { supabase } from "./lib/supabase";
 import VideoFeed from "./components/VideoFeed";
 import NotificationBell from "./components/NotificationBell";
 import Link from "next/link";
+
+
 
 type UserProfile = {
   username: string | null;
