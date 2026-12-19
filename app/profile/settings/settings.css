@@ -1,0 +1,144 @@
+.th-settings-page {
+  min-height: 100vh;
+  background: #0B0D12;
+  color: #fff;
+  padding: 25px 18px 50px;
+  font-family: Arial, sans-serif;
+}
+
+.th-settings-header {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  max-width: 750px;
+  margin: 0 auto 35px;
+}
+
+.th-settings-back {
+  font-size: 30px;
+  color: #00E5A8;
+  text-decoration: none;
+}
+
+.th-settings-header h1 {
+  font-size: 25px;
+  margin: 0;
+}
+
+.th-settings-header p {
+  font-size: 12px;
+  color: #8993A8;
+  margin-top: 5px;
+}
+
+.th-settings-section {
+  max-width: 750px;
+  margin: 0 auto 27px;
+}
+
+.th-settings-section h2 {
+  color: #00E5A8;
+  font-size: 11px;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.th-settings-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 16px;
+  margin-bottom: 9px;
+  background: #151A25;
+  border: 1px solid #ffffff12;
+  border-radius: 13px;
+  color: white;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.th-settings-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: #356BFF20;
+  color: #00E5A8;
+  border-radius: 11px;
+  font-size: 19px;
+}
+
+.th-settings-item div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.th-settings-item strong {
+  display: block;
+  font-size: 14px;
+}
+
+.th-settings-item span {
+  display: block;
+  font-size: 11px;
+  color: #8993A8;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+
+.th-settings-item b {
+  color: #00E5A8;
+  font-size: 22px;
+}
+
+.th-settings-item .th-settings-status {
+  color: #00E5A8;
+  font-size: 10px;
+  font-weight: bold;
+}
+
+.th-account-id {
+  word-break: break-all;
+}
+
+.th-logout-btn {
+  display: block;
+  width: 100%;
+  max-width: 750px;
+  margin: 35px auto 20px;
+  padding: 15px;
+  border-radius: 12px;
+  background: #FF454515;
+  border: 1px solid #FF454550;
+  color: #FF6565;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.th-logout-btn:disabled {
+  opacity: 0.5;
+}
+
+.th-settings-version {
+  text-align: center;
+  color: #596174;
+  font-size: 10px;
+  letter-spacing: 2px;
+  margin-top: 30px;
+}
+
+.th-settings-loading {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #0B0D12;
+  color: #00E5A8;
+}
+
+@media (max-width: 480px) {
+  .th-settings-page {
+    padding: 20px 13px 40px;
+  }
+}
