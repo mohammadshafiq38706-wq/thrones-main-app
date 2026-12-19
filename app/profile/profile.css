@@ -1,0 +1,137 @@
+.my-profile-card {
+  max-width: 850px;
+  margin: 25px auto;
+  padding: 30px 20px;
+  background: #191D27;
+  border-radius: 20px;
+  text-align: center;
+  color: white;
+}
+
+.my-profile-avatar {
+  width: 120px;
+  height: 120px;
+  margin: auto;
+  border-radius: 50%;
+  background: #356BFF;
+  border: 3px solid #00E5A8;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  font-weight: bold;
+}
+
+.my-profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.my-profile-username {
+  color: #00E5A8;
+}
+
+.my-profile-bio {
+  color: #AAB1C0;
+  margin: 15px auto;
+  max-width: 500px;
+}
+
+.my-profile-stats {
+  display: flex;
+  justify-content: center;
+  gap: 45px;
+  margin: 25px 0;
+}
+
+.my-profile-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.my-profile-stats strong {
+  font-size: 22px;
+}
+
+.my-profile-stats span {
+  color: #AAB1C0;
+}
+
+.my-profile-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.my-profile-actions a {
+  padding: 12px 22px;
+  border-radius: 10px;
+  background: #00E5A8;
+  color: #0B0D12;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.my-profile-actions a + a {
+  background: #303747;
+  color: white;
+}
+
+.my-profile-content {
+  max-width: 1100px;
+  margin: 35px auto;
+  padding: 0 18px;
+  color: white;
+}
+
+.my-profile-content h2 {
+  margin: 30px 0 18px;
+}
+
+.my-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.my-profile-video {
+  background: #191D27;
+  border-radius: 12px;
+  overflow: hidden;
+  color: white;
+  text-decoration: none;
+  padding-bottom: 12px;
+}
+
+.my-profile-video img,
+.my-profile-video video {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+}
+
+.my-profile-video strong,
+.my-profile-video small {
+  display: block;
+  padding: 5px 9px;
+  overflow-wrap: anywhere;
+}
+
+.my-profile-video small {
+  color: #AAB1C0;
+}
+
+@media (max-width: 500px) {
+  .my-profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .my-profile-stats {
+    gap: 25px;
+  }
+}
