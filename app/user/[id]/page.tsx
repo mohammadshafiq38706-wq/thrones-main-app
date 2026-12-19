@@ -56,42 +56,37 @@ export default function PublicCreatorProfile() {
     setError("");
 
     try {
-      const {
-        data: authData,
-      } = await supabase.auth.getUser();
+      const { data: authData } = await supabase.auth.getUser();
 
       const userId = authData.user?.id || null;
       setCurrentUserId(userId);
 
       // Load Creator Profile
-      const { data: profileData, error: profileError } =
-        await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", creatorId)
-          .single();
+      const { data: profileData, error: profileError } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", creatorId)
+        .single();
 
       if (profileError) throw profileError;
 
       setProfile(profileData);
 
       // Load Followers Count
-      const { count: followersCount, error: followersError } =
-        await supabase
-          .from("creator_follows")
-          .select("*", { count: "exact", head: true })
-          .eq("creator_id", creatorId);
+      const { count: followersCount, error: followersError } = await supabase
+        .from("creator_follows")
+        .select("*", { count: "exact", head: true })
+        .eq("creator_id", creatorId);
 
       if (followersError) throw followersError;
 
       setFollowers(followersCount || 0);
 
       // Load Following Count
-      const { count: followingCount, error: followingError } =
-        await supabase
-          .from("creator_follows")
-          .select("*", { count: "exact", head: true })
-          .eq("follower_id", creatorId);
+      const { count: followingCount, error: followingError } = await supabase
+        .from("creator_follows")
+        .select("*", { count: "exact", head: true })
+        .eq("follower_id", creatorId);
 
       if (followingError) throw followingError;
 
@@ -99,13 +94,12 @@ export default function PublicCreatorProfile() {
 
       // Check Follow Status
       if (userId && userId !== creatorId) {
-        const { data: followData, error: followError } =
-          await supabase
-            .from("creator_follows")
-            .select("id")
-            .eq("follower_id", userId)
-            .eq("creator_id", creatorId)
-            .maybeSingle();
+        const { data: followData, error: followError } = await supabase
+          .from("creator_follows")
+          .select("id")
+          .eq("follower_id", userId)
+          .eq("creator_id", creatorId)
+          .maybeSingle();
 
         if (followError) throw followError;
 
@@ -113,21 +107,19 @@ export default function PublicCreatorProfile() {
       }
 
       // Load Published Videos
-      const { data: videoData, error: videoError } =
-        await supabase
-          .from("videos")
-          .select(
-            "id,title,description,video_url,thumbnail_url,views,is_short,created_at"
-          )
-          .eq("user_id", creatorId)
-          .eq("status", "published")
-          .order("created_at", { ascending: false })
-          .limit(50);
+      const { data: videoData, error: videoError } = await supabase
+        .from("videos")
+        .select(
+          "id,title,description,video_url,thumbnail_url,views,is_short,created_at"
+        )
+        .eq("user_id", creatorId)
+        .eq("status", "published")
+        .order("created_at", { ascending: false })
+        .limit(50);
 
       if (videoError) throw videoError;
 
       setVideos(videoData || []);
-
     } catch (err: any) {
       setError(err.message || "Unable to load creator profile.");
     } finally {
@@ -158,21 +150,17 @@ export default function PublicCreatorProfile() {
 
         setIsFollowing(false);
         setFollowers((count) => Math.max(0, count - 1));
-
       } else {
-        const { error } = await supabase
-          .from("creator_follows")
-          .insert({
-            follower_id: currentUserId,
-            creator_id: creatorId,
-          });
+        const { error } = await supabase.from("creator_follows").insert({
+          follower_id: currentUserId,
+          creator_id: creatorId,
+        });
 
         if (error) throw error;
 
         setIsFollowing(true);
         setFollowers((count) => count + 1);
       }
-
     } catch (err: any) {
       alert(err.message || "Follow action failed.");
     } finally {
@@ -191,7 +179,9 @@ export default function PublicCreatorProfile() {
   if (error || !profile) {
     return (
       <main style={styles.page}>
-        <Link href="/" style={styles.backLink}>← Home</Link>
+        <Link href="/" style={styles.backLink}>
+          ← Home
+        </Link>
         <h2>Creator not found</h2>
         <p>{error}</p>
       </main>
@@ -202,7 +192,6 @@ export default function PublicCreatorProfile() {
 
   return (
     <main style={styles.page}>
-
       {/* Header */}
 
       <header style={styles.header}>
@@ -218,9 +207,7 @@ export default function PublicCreatorProfile() {
       {/* Profile */}
 
       <section style={styles.profileCard}>
-
         <div style={styles.profileTop}>
-
           <div style={styles.avatarWrapper}>
             {profile.avatar_url ? (
               <img
@@ -236,17 +223,13 @@ export default function PublicCreatorProfile() {
           </div>
 
           <div style={styles.profileInfo}>
-
             <h1 style={styles.name}>
               {profile.display_name || "THRONES User"}
             </h1>
 
-            <p style={styles.username}>
-              @{profile.username || "creator"}
-            </p>
+            <p style={styles.username}>@{profile.username || "creator"}</p>
 
             <div style={styles.stats}>
-
               <div>
                 <strong>{videos.length}</strong>
                 <span>Posts</span>
@@ -261,11 +244,8 @@ export default function PublicCreatorProfile() {
                 <strong>{following}</strong>
                 <span>Following</span>
               </div>
-
             </div>
-
           </div>
-
         </div>
 
         {/* Bio */}
@@ -277,12 +257,8 @@ export default function PublicCreatorProfile() {
         {/* Profile Actions */}
 
         <div style={styles.actions}>
-
           {isOwnProfile ? (
-            <Link
-              href="/profile"
-              style={styles.editButton}
-            >
+            <Link href="/profile/edit" style={styles.editButton}>
               Edit Profile
             </Link>
           ) : (
@@ -324,18 +300,13 @@ export default function PublicCreatorProfile() {
           >
             Share Profile
           </button>
-
         </div>
-
       </section>
 
       {/* Videos */}
 
       <section style={styles.contentSection}>
-
-        <h2 style={styles.sectionTitle}>
-          Creator Videos
-        </h2>
+        <h2 style={styles.sectionTitle}>Creator Videos</h2>
 
         {videos.length === 0 ? (
           <div style={styles.emptyState}>
@@ -343,18 +314,14 @@ export default function PublicCreatorProfile() {
             <p>This creator has not published any videos.</p>
           </div>
         ) : (
-
           <div style={styles.videoGrid}>
-
             {videos.map((video) => (
               <Link
                 href={`/watch/${video.id}`}
                 key={video.id}
                 style={styles.videoCard}
               >
-
                 <div style={styles.thumbnailWrapper}>
-
                   {video.thumbnail_url ? (
                     <img
                       src={video.thumbnail_url}
@@ -370,48 +337,35 @@ export default function PublicCreatorProfile() {
                   )}
 
                   {video.is_short && (
-                    <span style={styles.shortBadge}>
-                      SHORT
-                    </span>
+                    <span style={styles.shortBadge}>SHORT</span>
                   )}
-
                 </div>
 
                 <div style={styles.videoInfo}>
                   <h3>{video.title}</h3>
 
-                  <p>
-                    {video.views || 0} views
-                  </p>
+                  <p>{video.views || 0} views</p>
                 </div>
-
               </Link>
             ))}
-
           </div>
-
         )}
-
       </section>
 
       {/* Bottom Navigation */}
 
       <nav style={styles.bottomNav}>
-
         <Link href="/">Home</Link>
         <Link href="/explore">Explore</Link>
         <Link href="/create">＋ Create</Link>
         <Link href="/shorts">Shorts</Link>
         <Link href="/profile">Profile</Link>
-
       </nav>
-
     </main>
   );
 }
 
 const styles: Record<string, React.CSSProperties> = {
-
   page: {
     minHeight: "100vh",
     background: "#0B0D12",
@@ -522,12 +476,6 @@ const styles: Record<string, React.CSSProperties> = {
     lineHeight: 1.6,
     marginTop: "22px",
     whiteSpace: "pre-wrap",
-  },
-
-  stats: {
-    display: "flex",
-    gap: "28px",
-    flexWrap: "wrap",
   },
 
   actions: {
