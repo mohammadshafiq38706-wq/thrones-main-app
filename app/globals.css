@@ -517,3 +517,164 @@ button {
     font-size: 10px;
   }
 }
+/* THRONES VIDEO FEED */
+
+.video-section {
+  max-width: 1250px;
+  margin: 70px auto;
+  padding: 0 7%;
+}
+
+.video-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.video-heading h2 {
+  font-size: 28px;
+  margin-top: 10px;
+}
+
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 25px;
+}
+
+.video-card {
+  background: #191D27;
+  border: 1px solid #303849;
+  border-radius: 17px;
+  overflow: hidden;
+  transition: 0.25s;
+}
+
+.video-card:hover {
+  border-color: #356BFF;
+  transform: translateY(-4px);
+}
+
+.video-thumbnail {
+  height: 230px;
+  position: relative;
+  background: #0B0D12;
+  overflow: hidden;
+}
+
+.video-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.play-button {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 1px solid #ffffff88;
+  background: #356BFFDD;
+  color: white;
+  font-size: 23px;
+}
+
+.duration {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  background: #000000CC;
+  padding: 5px 9px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+
+.video-info {
+  display: flex;
+  gap: 13px;
+  padding: 17px;
+}
+
+.creator-avatar {
+  min-width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #356BFF;
+  display: grid;
+  place-items: center;
+  font-weight: bold;
+}
+
+.video-details h3 {
+  font-size: 15px;
+  margin: 0 0 9px;
+}
+
+.video-details p {
+  color: #AEB7C8;
+  font-size: 12px;
+  margin: 5px 0;
+}
+
+.video-actions {
+  display: flex;
+  gap: 8px;
+  padding: 0 17px 17px;
+  flex-wrap: wrap;
+}
+
+.video-actions button {
+  background: #0B0D12;
+  border: 1px solid #303849;
+  color: #AEB7C8;
+  padding: 9px 13px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.video-actions button.liked {
+  color: #00E5A8;
+  border-color: #00E5A8;
+}
+
+.video-placeholder {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: #00E5A8;
+}
+
+.video-placeholder span {
+  font-size: 45px;
+}
+
+.video-placeholder p {
+  color: white;
+  font-size: 13px;
+}
+
+@media (max-width: 650px) {
+  .video-section {
+    padding: 0 15px;
+  }
+
+  .video-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .video-thumbnail {
+    height: 210px;
+  }
+
+  .video-heading h2 {
+    font-size: 23px;
+  }
+}
