@@ -1,42 +1,18 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
 
 type UploadMode = "video" | "short";
 
-const [selectedMusic, setSelectedMusic] = useState<any>(null);useEffect(() => {
-  const savedMusic = localStorage.getItem("thrones_selected_music");
-
-  if (savedMusic) {
-    try {
-      setSelectedMusic(JSON.parse(savedMusic));
-    } catch {
-      localStorage.removeItem("thrones_selected_music");
-    }
-  }
-}, []);
-
-{mode === "short" && selectedMusic && (
-  <div className="selected-music-card">
-    <div>
-      <strong>♫ Selected Music</strong>
-      <p>{selectedMusic.title}</p>
-      <small>{selectedMusic.artist}</small>
-    </div>
-
-    <button
-      type="button"
-      onClick={() => {
-        localStorage.removeItem("thrones_selected_music");
-        setSelectedMusic(null);
-      }}
-    >
-      Remove
-    </button>
-  </div>
-)}
+type SelectedMusic = {
+  id: string;
+  title: string;
+  artist: string;
+  audio_url: string;
+};
 
 const categories = [
   "Entertainment",
@@ -52,6 +28,8 @@ const categories = [
 ];
 
 export default function CreatePage() {
+  const router = useRouter();
+
   const [mode, setMode] = useState<UploadMode>("video");
 
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -65,12 +43,53 @@ export default function CreatePage() {
   const [musicArtist, setMusicArtist] = useState("");
   const [originalAudio, setOriginalAudio] = useState(true);
 
+  const [selectedMusic, setSelectedMusic] =
+    useState<SelectedMusic | null>(null);
+
   const [previewUrl, setPreviewUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
   const videoInput = useRef<HTMLInputElement>(null);
   const thumbnailInput = useRef<HTMLInputElement>(null);
+
+  // Load selected music from Music Library
+  useEffect(() => {
+    const savedMusic = localStorage.getItem(
+      "thrones_selected_music"
+    );
+
+    if (savedMusic) {
+      try {
+        const music = JSON.parse(savedMusic) as SelectedMusic;
+
+        if (
+          music.id &&
+          music.title &&
+          music.artist &&
+          music.audio_url
+        ) {
+          setSelectedMusic(music);
+          setOriginalAudio(false);
+          setMusicTitle(music.title);
+          setMusicArtist(music.artist);
+        } else {
+          localStorage.removeItem("thrones_selected_music");
+        }
+      } catch {
+        localStorage.removeItem("thrones_selected_music");
+      }
+    }
+  }, []);
+
+  function removeSelectedMusic() {
+    localStorage.removeItem("thrones_selected_music");
+
+    setSelectedMusic(null);
+    setMusicTitle("");
+    setMusicArtist("");
+    setOriginalAudio(true);
+  }
 
   function selectVideo(file?: File) {
     if (!file) return;
@@ -85,7 +104,9 @@ export default function CreatePage() {
       return;
     }
 
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
 
     setVideoFile(file);
     setPreviewUrl(URL.createObjectURL(file));
@@ -134,7 +155,9 @@ export default function CreatePage() {
     });
   }
 
-  async function uploadContent(status: "draft" | "published") {
+  async function uploadContent(
+    status: "draft" | "published"
+  ) {
     if (loading) return;
 
     setMessage("");
@@ -153,7 +176,16 @@ export default function CreatePage() {
       const isVertical = await checkShortRatio(videoFile);
 
       if (!isVertical) {
-        setMessage("Shorts ke liye vertical video select karein (9:16 recommended).");
+        setMessage(
+          "Shorts ke liye vertical video select karein (9:16 recommended)."
+        );
+        return;
+      }
+    }
+
+    if (mode === "short" && !originalAudio && !selectedMusic) {
+      if (!musicTitle.trim()) {
+        setMessage("Please select music or enter a music title.");
         return;
       }
     }
@@ -161,8 +193,10 @@ export default function CreatePage() {
     setLoading(true);
 
     try {
-      const { data: authData, error: authError } =
-        await supabase.auth.getUser();
+      const {
+        data: authData,
+        error: authError,
+      } = await supabase.auth.getUser();
 
       if (authError || !authData.user) {
         throw new Error("Please login before uploading.");
@@ -174,7 +208,7 @@ export default function CreatePage() {
       const safeName = (name: string) =>
         name.replace(/[^a-zA-Z0-9._-]/g, "_");
 
-      // Upload video
+      // Upload Video
       setMessage("Uploading video...");
 
       const videoPath =
@@ -195,7 +229,7 @@ export default function CreatePage() {
 
       let thumbnailUrl: string | null = null;
 
-      // Upload thumbnail
+      // Upload Thumbnail
       if (thumbnailFile) {
         setMessage("Uploading thumbnail...");
 
@@ -218,7 +252,34 @@ export default function CreatePage() {
         thumbnailUrl = thumbnailPublic.publicUrl;
       }
 
-      // Save database record
+      // Music Information
+      const finalMusicTitle =
+        mode !== "short"
+          ? ""
+          : selectedMusic
+            ? selectedMusic.title
+            : originalAudio
+              ? "Original Audio"
+              : musicTitle.trim();
+
+      const finalMusicArtist =
+        mode === "short" && !originalAudio
+          ? selectedMusic
+            ? selectedMusic.artist
+            : musicArtist.trim()
+          : "";
+
+      const finalMusicUrl =
+        mode === "short" && !originalAudio && selectedMusic
+          ? selectedMusic.audio_url
+          : "";
+
+      const finalMusicTrackId =
+        mode === "short" && !originalAudio && selectedMusic
+          ? selectedMusic.id
+          : null;
+
+      // Save Video Record
       setMessage("Saving your content...");
 
       const { error: insertError } = await supabase
@@ -232,20 +293,16 @@ export default function CreatePage() {
           category,
           status,
           is_short: mode === "short",
-          music_title:
-            mode === "short"
-              ? originalAudio
-                ? "Original Audio"
-                : musicTitle.trim()
-              : "",
-          music_artist:
-            mode === "short" && !originalAudio
-              ? musicArtist.trim()
-              : "",
+
+          music_track_id: finalMusicTrackId,
+          music_title: finalMusicTitle,
+          music_artist: finalMusicArtist,
+          music_url: finalMusicUrl,
         });
 
       if (insertError) throw insertError;
 
+      // Success
       setMessage(
         status === "published"
           ? mode === "short"
@@ -254,7 +311,9 @@ export default function CreatePage() {
           : "Draft saved successfully!"
       );
 
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
 
       setVideoFile(null);
       setThumbnailFile(null);
@@ -263,13 +322,23 @@ export default function CreatePage() {
       setMusicTitle("");
       setMusicArtist("");
       setOriginalAudio(true);
+      setSelectedMusic(null);
       setPreviewUrl("");
 
-      if (videoInput.current) videoInput.current.value = "";
-      if (thumbnailInput.current) thumbnailInput.current.value = "";
+      localStorage.removeItem("thrones_selected_music");
+
+      if (videoInput.current) {
+        videoInput.current.value = "";
+      }
+
+      if (thumbnailInput.current) {
+        thumbnailInput.current.value = "";
+      }
 
     } catch (error: any) {
-      setMessage(error.message || "Upload failed. Please try again.");
+      setMessage(
+        error.message || "Upload failed. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -282,17 +351,21 @@ export default function CreatePage() {
         <Link href="/" className="create-logo">
           THRONES
         </Link>
+
         <span>Create Studio</span>
       </header>
 
       <section className="create-hero">
         <h1>Create Your World</h1>
-        <p>Share your videos and creativity with THRONES.</p>
+        <p>
+          Share your videos and creativity with THRONES.
+        </p>
       </section>
 
       {/* Upload Mode */}
 
       <div className="create-mode-switch">
+
         <button
           className={mode === "video" ? "mode-active" : ""}
           onClick={() => setMode("video")}
@@ -306,6 +379,7 @@ export default function CreatePage() {
         >
           📱 Create Short
         </button>
+
       </div>
 
       <section className="upload-container">
@@ -327,10 +401,14 @@ export default function CreatePage() {
           onClick={() => videoInput.current?.click()}
         >
           <span>＋</span>
+
           <strong>
             {videoFile ? videoFile.name : "Choose Video"}
           </strong>
-          <small>MP4, WebM and supported video formats</small>
+
+          <small>
+            MP4, WebM and supported video formats
+          </small>
         </div>
 
         <input
@@ -341,7 +419,7 @@ export default function CreatePage() {
           onChange={(e) => selectVideo(e.target.files?.[0])}
         />
 
-        {/* Preview */}
+        {/* Video Preview */}
 
         {previewUrl && (
           <div className="create-video-preview">
@@ -360,6 +438,7 @@ export default function CreatePage() {
           onClick={() => thumbnailInput.current?.click()}
         >
           🖼️
+
           <strong>
             {thumbnailFile
               ? thumbnailFile.name
@@ -379,6 +458,7 @@ export default function CreatePage() {
 
         <div className="form-group">
           <label>Title</label>
+
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -391,6 +471,7 @@ export default function CreatePage() {
 
         <div className="form-group">
           <label>Caption / Description / Hashtags</label>
+
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -423,90 +504,66 @@ export default function CreatePage() {
 
             <h3>🎵 Music & Audio</h3>
 
-            <label className="audio-option">
-              <input
-                type="checkbox"
-                checked={originalAudio}
-                onChange={(e) => setOriginalAudio(e.target.checked)}
-              />
-              Use Original Audio
-            </label>
+            {selectedMusic && (
+              <div className="selected-music-card">
 
-            {!originalAudio && (
-              <>
-                <div className="form-group">
-                  <label>Music Title</label>
-                  <input
-                    value={musicTitle}
-                    onChange={(e) => setMusicTitle(e.target.value)}
-                    placeholder="Enter music title"
-                  />
+                <div>
+                  <strong>♫ Selected Music</strong>
+
+                  <p>{selectedMusic.title}</p>
+
+                  <small>{selectedMusic.artist}</small>
                 </div>
 
-                <div className="form-group">
-                  <label>Artist Name</label>
-                  <input
-                    value={musicArtist}
-                    onChange={(e) => setMusicArtist(e.target.value)}
-                    placeholder="Enter artist name"
-                  />
-                </div>
-              </>
+                <button
+                  type="button"
+                  onClick={removeSelectedMusic}
+                >
+                  Remove
+                </button>
+
+              </div>
             )}
 
-            <p className="create-hint">
-              Music details are saved with the Short.
-              Actual music library and audio mixing will be added separately.
-              Only upload audio you have permission to use.
-            </p>
+            <Link
+              href="/music"
+              className="music-library-link"
+            >
+              🎵 Open Music Library
+            </Link>
 
-          </div>
-        )}
+            {!selectedMusic && (
+              <>
+                <label className="audio-option">
 
-        {/* Status */}
+                  <input
+                    type="checkbox"
+                    checked={originalAudio}
+                    onChange={(e) =>
+                      setOriginalAudio(e.target.checked)
+                    }
+                  />
 
-        {message && (
-          <div className="upload-message">
-            {message}
-          </div>
-        )}
+                  Use Original Audio
 
-        {/* Buttons */}
+                </label>
 
-        <div className="upload-buttons">
+                {!originalAudio && (
+                  <>
+                    <div className="form-group">
+                      <label>Music Title</label>
 
-          <button
-            className="draft-button"
-            disabled={loading}
-            onClick={() => uploadContent("draft")}
-          >
-            Save Draft
-          </button>
+                      <input
+                        value={musicTitle}
+                        onChange={(e) =>
+                          setMusicTitle(e.target.value)
+                        }
+                        placeholder="Enter music title"
+                      />
+                    </div>
 
-          <button
-            className="publish-button"
-            disabled={loading}
-            onClick={() => uploadContent("published")}
-          >
-            {loading
-              ? "Uploading..."
-              : mode === "short"
-                ? "Publish Short"
-                : "Publish Video"}
-          </button>
+                    <div className="form-group">
+                      <label>Artist Name</label>
 
-        </div>
-
-      </section>
-
-      <nav className="thrones-bottom-nav">
-        <Link href="/">⌂<small>Home</small></Link>
-        <Link href="/explore">⌕<small>Explore</small></Link>
-        <Link href="/create" className="nav-create">＋<small>Create</small></Link>
-        <Link href="/shorts">▣<small>Shorts</small></Link>
-        <Link href="/profile">♙<small>Profile</small></Link>
-      </nav>
-
-    </main>
-  );
-}
+                      <input
+                        value={music
