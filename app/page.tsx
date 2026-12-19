@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import VideoFeed from "./components/VideoFeed";
 
 const navigation = [
   { name: "Home", icon: "⌂" },
@@ -85,13 +86,17 @@ export default function Home() {
           </p>
 
           <div className="buttons">
-            <button className="primary"
-              onClick={() => setActive("Explore")}>
+            <button
+              className="primary"
+              onClick={() => setActive("Explore")}
+            >
               Explore Universe →
             </button>
 
-            <button className="secondary"
-              onClick={() => setActive("Gaming Arena")}>
+            <button
+              className="secondary"
+              onClick={() => setActive("Gaming Arena")}
+            >
               ♛ Gaming Arena
             </button>
           </div>
@@ -110,7 +115,11 @@ export default function Home() {
         {categories.map((item) => (
           <button
             key={item}
-            className={category === item ? "category active-category" : "category"}
+            className={
+              category === item
+                ? "category active-category"
+                : "category"
+            }
             onClick={() => setCategory(item)}
           >
             {item}
@@ -155,6 +164,9 @@ export default function Home() {
         </div>
 
       </section>
+
+      {/* THRONES V3 VIDEO FEED */}
+      <VideoFeed />
 
       <footer className="footer">
         <div className="footer-logo">THRONES</div>
