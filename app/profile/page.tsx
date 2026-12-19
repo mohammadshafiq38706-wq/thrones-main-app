@@ -206,25 +206,24 @@ export default function ProfilePage() {
             {profile.bio || "Welcome to my THRONES world. ✨"}
           </p>
 
-          {/* Stats */}
-          <div className="th-profile-stats">
+          {/* Stats */}<div className="th-profile-stats">
 
-            <div className="th-stat">
-              <strong>{videos.length}</strong>
-              <span>Posts</span>
-            </div>
+  <div className="th-stat">
+    <strong>{videos.length}</strong>
+    <span>Posts</span>
+  </div>
 
-            <div className="th-stat">
-              <strong>{followers.toLocaleString()}</strong>
-              <span>Followers</span>
-            </div>
+  <Link href="/profile/followers" className="th-stat">
+    <strong>{followers.toLocaleString()}</strong>
+    <span>Followers</span>
+  </Link>
 
-            <div className="th-stat">
-              <strong>{following.toLocaleString()}</strong>
-              <span>Following</span>
-            </div>
+  <Link href="/profile/following" className="th-stat">
+    <strong>{following.toLocaleString()}</strong>
+    <span>Following</span>
+  </Link>
 
-          </div>
+</div>
 
           {/* Actions */}
           <div className="th-profile-actions">
