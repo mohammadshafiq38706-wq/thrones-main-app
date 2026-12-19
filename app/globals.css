@@ -1741,3 +1741,271 @@ button {
     font-size: 21px;
   }
 }
+.shorts-page {
+  background: #0B0D12;
+  color: #fff;
+  min-height: 100vh;
+  padding-bottom: 85px;
+}
+
+.shorts-header {
+  height: 58px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #0B0D12;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid #252a36;
+}
+
+.shorts-logo {
+  color: #00E5A8;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.shorts-wallet {
+  color: #00E5A8;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.shorts-feed {
+  max-width: 500px;
+  margin: auto;
+}
+
+.short-card {
+  height: calc(100dvh - 145px);
+  min-height: 500px;
+  position: relative;
+  overflow: hidden;
+  background: #000;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  scroll-snap-align: start;
+}
+
+.shorts-feed {
+  scroll-snap-type: y mandatory;
+}
+
+.short-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+}
+
+.short-gradient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    transparent 45%,
+    rgba(0,0,0,.75) 100%
+  );
+}
+
+.short-top-label {
+  position: absolute;
+  top: 18px;
+  left: 15px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.short-actions {
+  position: absolute;
+  right: 12px;
+  bottom: 115px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  z-index: 3;
+}
+
+.short-actions button {
+  border: 0;
+  background: transparent;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.short-actions button span {
+  font-size: 30px;
+  text-shadow: 0 2px 8px #000;
+}
+
+.short-actions small {
+  font-size: 11px;
+}
+
+.short-actions .liked {
+  color: #ff3158;
+}
+
+.short-actions .saved {
+  color: #00E5A8;
+}
+
+.short-details {
+  position: absolute;
+  left: 15px;
+  right: 75px;
+  bottom: 18px;
+  z-index: 2;
+}
+
+.short-creator {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 9px;
+}
+
+.short-creator img,
+.short-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #356BFF;
+  display: grid;
+  place-items: center;
+}
+
+.short-details h3 {
+  font-size: 16px;
+  margin: 6px 0;
+}
+
+.short-details p {
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 5px 0;
+}
+
+.short-music {
+  font-size: 12px;
+  color: #00E5A8;
+  margin: 9px 0;
+}
+
+.short-play-indicator {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: .35;
+}
+
+.shorts-loading,
+.shorts-empty {
+  text-align: center;
+  padding: 100px 20px;
+}
+
+.shorts-empty a {
+  display: inline-block;
+  margin-top: 15px;
+  padding: 12px 25px;
+  border-radius: 30px;
+  background: #356BFF;
+  color: white;
+  text-decoration: none;
+}
+
+.comment-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0,0,0,.65);
+  display: flex;
+  align-items: flex-end;
+}
+
+.comment-panel {
+  background: #191D27;
+  width: 100%;
+  max-width: 600px;
+  margin: auto;
+  border-radius: 20px 20px 0 0;
+  padding: 18px;
+  min-height: 55vh;
+  max-height: 75vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.comment-heading {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 15px;
+}
+
+.comment-heading button {
+  background: transparent;
+  color: white;
+  border: 0;
+}
+
+.comment-list {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.comment-item {
+  padding: 10px 0;
+  border-bottom: 1px solid #333947;
+}
+
+.comment-item p {
+  margin: 5px 0;
+}
+
+.comment-input {
+  display: flex;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.comment-input input {
+  flex: 1;
+  min-width: 0;
+  background: #0B0D12;
+  border: 1px solid #333947;
+  color: white;
+  border-radius: 25px;
+  padding: 12px;
+}
+
+.comment-input button {
+  background: #356BFF;
+  color: white;
+  border: 0;
+  border-radius: 25px;
+  padding: 0 18px;
+}
+
+@media (max-width: 600px) {
+  .short-card {
+    height: calc(100dvh - 145px);
+    border-radius: 0;
+    margin-bottom: 0;
+  }
+
+  .shorts-feed {
+    max-width: 100%;
+  }
+}
