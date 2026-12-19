@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { supabase } from "../lib/supabase";
 
 type Profile = {
@@ -9,192 +10,214 @@ type Profile = {
   display_name: string | null;
   bio: string | null;
   avatar_url: string | null;
-  followers_count: number;
-  following_count: number;
+};
+
+type Video = {
+  id: string;
+  title: string;
+  video_url: string;
+  thumbnail_url: string | null;
+  views: number;
+  is_short: boolean;
 };
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [username, setUsername] = useState("");
-  const [displayName, setDisplayName] = useState("");
-  const [bio, setBio] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState("");
-  const [photo, setPhoto] = useState<File | null>(null);
+  const [videos, setVideos] = useState<Video[]>([]);
+  const [followers, setFollowers] = useState(0);
+  const [following, setFollowing] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
 
   useEffect(() => {
-    async function loadProfile() {
-      const { data: authData } = await supabase.auth.getUser();
-
-      if (!authData.user) {
-        window.location.href = "/login";
-        return;
-      }
-
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", authData.user.id)
-        .single();
-
-      if (error) {
-        setMessage(error.message);
-        setLoading(false);
-        return;
-      }
-
-      setProfile(data);
-      setUsername(data.username || "");
-      setDisplayName(data.display_name || "");
-      setBio(data.bio || "");
-      setAvatarUrl(data.avatar_url || "");
-      setLoading(false);
-    }
-
     loadProfile();
   }, []);
 
-  async function saveProfile() {
-    if (!profile) return;
+  async function loadProfile() {
+    const { data: authData } = await supabase.auth.getUser();
 
-    setSaving(true);
-    setMessage("");
-
-    try {
-      let uploadedAvatar = avatarUrl;
-
-      if (photo) {
-        if (!photo.type.startsWith("image/")) {
-          throw new Error("Please select an image file.");
-        }
-
-        if (photo.size > 5 * 1024 * 1024) {
-          throw new Error("Photo must be smaller than 5 MB.");
-        }
-
-        const filePath = `${profile.id}/${Date.now()}-${photo.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
-
-        const { error: uploadError } = await supabase.storage
-          .from("thrones-avatars")
-          .upload(filePath, photo, {
-            upsert: false,
-            contentType: photo.type,
-          });
-
-        if (uploadError) throw uploadError;
-
-        const { data: publicData } = supabase.storage
-          .from("thrones-avatars")
-          .getPublicUrl(filePath);
-
-        uploadedAvatar = publicData.publicUrl;
-      }
-
-      const { data, error } = await supabase
-        .from("profiles")
-        .update({
-          username: username.trim() || null,
-          display_name: displayName.trim(),
-          bio: bio.trim(),
-          avatar_url: uploadedAvatar,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", profile.id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      setProfile(data);
-      setAvatarUrl(data.avatar_url || "");
-      setPhoto(null);
-      setMessage("Profile updated successfully!");
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Something went wrong."
-      );
-    } finally {
-      setSaving(false);
+    if (!authData.user) {
+      window.location.href = "/login";
+      return;
     }
+
+    const userId = authData.user.id;
+
+    const { data: profileData, error } = await supabase
+      .from("profiles")
+      .select("id,username,display_name,bio,avatar_url")
+      .eq("id", userId)
+      .single();
+
+    if (error) {
+      setLoading(false);
+      return;
+    }
+
+    setProfile(profileData);
+
+    const { count: followerCount } = await supabase
+      .from("creator_follows")
+      .select("*", { count: "exact", head: true })
+      .eq("creator_id", userId);
+
+    const { count: followingCount } = await supabase
+      .from("creator_follows")
+      .select("*", { count: "exact", head: true })
+      .eq("follower_id", userId);
+
+    setFollowers(followerCount || 0);
+    setFollowing(followingCount || 0);
+
+    const { data: videoData } = await supabase
+      .from("videos")
+      .select("id,title,video_url,thumbnail_url,views,is_short")
+      .eq("user_id", userId)
+      .eq("status", "published")
+      .order("created_at", { ascending: false });
+
+    setVideos(videoData || []);
+    setLoading(false);
   }
 
   if (loading) {
     return (
       <main className="profile-page">
-        <p>Loading profile...</p>
+        <p>Loading Profile...</p>
       </main>
     );
   }
 
+  if (!profile) {
+    return (
+      <main className="profile-page">
+        <h2>Profile not found</h2>
+        <Link href="/login">Login</Link>
+      </main>
+    );
+  }
+
+  const normalVideos = videos.filter((v) => !v.is_short);
+  const shorts = videos.filter((v) => v.is_short);
+
   return (
     <main className="profile-page">
-      <div className="profile-card">
-        <div className="profile-avatar">
-          {photo ? (
-            <img src={URL.createObjectURL(photo)} alt="Selected profile" />
-          ) : avatarUrl ? (
-            <img src={avatarUrl} alt="Profile" />
+
+      <header className="create-header">
+        <Link href="/" className="create-logo">
+          THRONES
+        </Link>
+        <span>My Profile</span>
+      </header>
+
+      <section className="my-profile-card">
+
+        <div className="my-profile-avatar">
+          {profile.avatar_url ? (
+            <img src={profile.avatar_url} alt="Profile" />
           ) : (
-            displayName.charAt(0).toUpperCase() || "T"
+            <span>
+              {(profile.display_name || "T").charAt(0).toUpperCase()}
+            </span>
           )}
         </div>
 
-        <h1>THRONES Profile</h1>
-        <p className="profile-subtitle">CREATE YOUR WORLD.</p>
+        <h1>{profile.display_name || "THRONES User"}</h1>
 
-        <label>Profile Photo</label>
-        <input
-          type="file"
-          accept="image/*"
-          onChange={(e) => setPhoto(e.target.files?.[0] || null)}
-        />
+        <p className="my-profile-username">
+          @{profile.username || "username"}
+        </p>
 
-        <label>Username</label>
-        <input
-          type="text"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          placeholder="Enter username"
-          maxLength={30}
-        />
+        <p className="my-profile-bio">
+          {profile.bio || "Welcome to my THRONES world."}
+        </p>
 
-        <label>Display Name</label>
-        <input
-          type="text"
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          placeholder="Your display name"
-          maxLength={50}
-        />
+        <div className="my-profile-stats">
 
-        <label>Bio</label>
-        <textarea
-          value={bio}
-          onChange={(e) => setBio(e.target.value)}
-          placeholder="Tell the world about yourself..."
-          maxLength={160}
-          rows={4}
-        />
-
-        <div className="profile-stats">
           <div>
-            <strong>{profile?.followers_count || 0}</strong>
+            <strong>{videos.length}</strong>
+            <span>Posts</span>
+          </div>
+
+          <div>
+            <strong>{followers}</strong>
             <span>Followers</span>
           </div>
+
           <div>
-            <strong>{profile?.following_count || 0}</strong>
+            <strong>{following}</strong>
             <span>Following</span>
           </div>
+
         </div>
 
-        <button onClick={saveProfile} disabled={saving}>
-          {saving ? "Saving..." : "Save Profile"}
-        </button>
+        <div className="my-profile-actions">
 
-        {message && <p className="profile-message">{message}</p>}
-      </div>
+          <Link href="/profile/edit">
+            Edit Profile
+          </Link>
+
+          <Link href={`/user/${profile.id}`}>
+            View Public Profile
+          </Link>
+
+        </div>
+
+      </section>
+
+      <section className="my-profile-content">
+
+        <h2>My Videos</h2>
+
+        {normalVideos.length === 0 ? (
+          <p>No published videos yet.</p>
+        ) : (
+          <div className="my-profile-grid">
+            {normalVideos.map((video) => (
+              <Link
+                href={`/watch/${video.id}`}
+                key={video.id}
+                className="my-profile-video"
+              >
+                {video.thumbnail_url ? (
+                  <img src={video.thumbnail_url} alt={video.title} />
+                ) : (
+                  <video src={video.video_url} preload="metadata" />
+                )}
+
+                <strong>{video.title}</strong>
+                <small>{video.views || 0} views</small>
+              </Link>
+            ))}
+          </div>
+        )}
+
+        <h2>My Shorts</h2>
+
+        {shorts.length === 0 ? (
+          <p>No published Shorts yet.</p>
+        ) : (
+          <div className="my-profile-grid">
+            {shorts.map((video) => (
+              <Link
+                href="/shorts"
+                key={video.id}
+                className="my-profile-video"
+              >
+                {video.thumbnail_url ? (
+                  <img src={video.thumbnail_url} alt={video.title} />
+                ) : (
+                  <video src={video.video_url} preload="metadata" />
+                )}
+
+                <strong>{video.title}</strong>
+                <small>{video.views || 0} views</small>
+              </Link>
+            ))}
+          </div>
+        )}
+
+      </section>
+
     </main>
   );
 }
