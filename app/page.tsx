@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { supabase } from "./lib/supabase";
 import VideoFeed from "./components/VideoFeed";
+import NotificationBell from "./components/NotificationBell";
+import Link from "next/link";
 
 type UserProfile = {
   username: string | null;
