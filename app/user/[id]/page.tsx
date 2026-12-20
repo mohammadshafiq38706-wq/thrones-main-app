@@ -912,22 +912,22 @@ export default function PublicCreatorProfile() {
       </section>
 
       {/* BOTTOM NAVIGATION */}
+<Link href="/" style={styles.navItem}>
+  <span>⌂</span>
+  Home
+</Link>
+    
+<Link href="/explore" style={styles.navItem}>
+  <span>⌕</span>
+  Explore
+</Link>
 
-      <nav style={styles.bottomNav}>
-        <Link href="/" style={styles.navItem}>
-          <span>⌂</
-Home
-        </Link>
+<Link href="/shorts" style={styles.navItem}>
+  <span>▶</span>
+  Short
+</Link>
 
-        <Link href="/explore" style={styles.navItem}>
-          <span>⌕</span>
-          Explore
-        </Link>
-
-        <Link href="/shorts" style={styles.navItem}>
-          <span>▶</span>
-          Shorts
-        </Link>
+        
 
         <Link href="/profile" style={styles.navItem}>
           <span>◉</span>
