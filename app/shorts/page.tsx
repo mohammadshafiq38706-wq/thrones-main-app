@@ -1,5 +1,6 @@
 "use client";
 
+import BottomNavigation from "../components/BottomNavigation";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
