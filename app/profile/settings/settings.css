@@ -1,10 +1,16 @@
+/* =====================================
+   THRONES SETTINGS — MIDNIGHT ROYAL
+===================================== */
+
 .th-settings-page {
   min-height: 100vh;
-  background: #0B0D12;
-  color: #fff;
+  background: #090D18;
+  color: #F4F7FF;
   padding: 25px 18px 50px;
   font-family: Arial, sans-serif;
 }
+
+/* HEADER */
 
 .th-settings-header {
   display: flex;
@@ -16,20 +22,23 @@
 
 .th-settings-back {
   font-size: 30px;
-  color: #00E5A8;
+  color: #63E6BE;
   text-decoration: none;
 }
 
 .th-settings-header h1 {
   font-size: 25px;
   margin: 0;
+  color: #F4F7FF;
 }
 
 .th-settings-header p {
   font-size: 12px;
-  color: #8993A8;
+  color: #98A5BC;
   margin-top: 5px;
 }
+
+/* SECTIONS */
 
 .th-settings-section {
   max-width: 750px;
@@ -37,11 +46,13 @@
 }
 
 .th-settings-section h2 {
-  color: #00E5A8;
-  font-size: 11px;
+  color: #8B7CFF;
+  font-size: 12px;
   letter-spacing: 2px;
   margin-bottom: 12px;
 }
+
+/* SETTINGS ITEMS */
 
 .th-settings-item {
   display: flex;
@@ -49,12 +60,18 @@
   gap: 13px;
   padding: 16px;
   margin-bottom: 9px;
-  background: #151A25;
+  background: #151F31;
   border: 1px solid #ffffff12;
   border-radius: 13px;
-  color: white;
+  color: #F4F7FF;
   text-decoration: none;
   min-width: 0;
+  transition: 0.2s ease;
+}
+
+.th-settings-item:hover {
+  border-color: #8B7CFF70;
+  background: #1A2540;
 }
 
 .th-settings-icon {
@@ -63,8 +80,8 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  background: #356BFF20;
-  color: #00E5A8;
+  background: #8B7CFF20;
+  color: #8B7CFF;
   border-radius: 11px;
   font-size: 19px;
 }
@@ -82,18 +99,18 @@
 .th-settings-item span {
   display: block;
   font-size: 11px;
-  color: #8993A8;
+  color: #98A5BC;
   margin-top: 5px;
   overflow-wrap: anywhere;
 }
 
 .th-settings-item b {
-  color: #00E5A8;
+  color: #63E6BE;
   font-size: 22px;
 }
 
 .th-settings-item .th-settings-status {
-  color: #00E5A8;
+  color: #63E6BE;
   font-size: 10px;
   font-weight: bold;
 }
@@ -101,6 +118,80 @@
 .th-account-id {
   word-break: break-all;
 }
+
+/* INPUTS AND SELECTS */
+
+.th-settings-page input:not([type="checkbox"]),
+.th-settings-page select {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 13px;
+  margin-top: 9px;
+  background: #090D18;
+  color: #F4F7FF;
+  border: 1px solid #ffffff20;
+  border-radius: 9px;
+  outline: none;
+  font-size: 13px;
+}
+
+.th-settings-page input:focus,
+.th-settings-page select:focus {
+  border-color: #8B7CFF;
+}
+
+.th-settings-page select option {
+  background: #151F31;
+  color: #F4F7FF;
+}
+
+/* CHECKBOXES */
+
+.th-settings-page input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: #8B7CFF;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* BUTTONS */
+
+.th-settings-page button {
+  font-family: inherit;
+}
+
+.th-settings-page button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.th-settings-page button:not(.th-logout-btn) {
+  cursor: pointer;
+}
+
+/* SAVE BUTTON */
+
+.th-settings-page button[type="submit"],
+.th-settings-save-btn {
+  background: linear-gradient(135deg, #8B7CFF, #63E6BE);
+  color: #090D18;
+  border: none;
+  border-radius: 11px;
+  padding: 14px 20px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.th-settings-page button[type="submit"]:hover,
+.th-settings-save-btn:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+/* LOGOUT */
 
 .th-logout-btn {
   display: block;
@@ -121,24 +212,48 @@
   opacity: 0.5;
 }
 
+/* BLOCKED USERS */
+
+.th-settings-page button {
+  transition: 0.2s ease;
+}
+
 .th-settings-version {
   text-align: center;
-  color: #596174;
+  color: #98A5BC;
+  opacity: 0.6;
   font-size: 10px;
   letter-spacing: 2px;
   margin-top: 30px;
 }
 
+/* LOADING */
+
 .th-settings-loading {
   min-height: 100vh;
   display: grid;
   place-items: center;
-  background: #0B0D12;
-  color: #00E5A8;
+  background: #090D18;
+  color: #63E6BE;
 }
+
+/* RESPONSIVE */
 
 @media (max-width: 480px) {
   .th-settings-page {
     padding: 20px 13px 40px;
+  }
+
+  .th-settings-header h1 {
+    font-size: 22px;
+  }
+
+  .th-settings-item {
+    padding: 13px;
+  }
+
+  .th-settings-icon {
+    width: 36px;
+    height: 36px;
   }
 }
