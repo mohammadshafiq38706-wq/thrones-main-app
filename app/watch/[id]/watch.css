@@ -452,3 +452,177 @@
     height: 75px;
   }
 }
+/* THRONES V23 ADD TO PLAYLIST */
+
+.watch-playlist-btn {
+  background: #172b35 !important;
+  border: 1px solid #00e5a8 !important;
+  color: #00e5a8 !important;
+}
+
+.watch-playlist-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.78);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 18px;
+  backdrop-filter: blur(7px);
+}
+
+.watch-playlist-modal {
+  width: 100%;
+  max-width: 460px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: #141822;
+  border: 1px solid #303849;
+  border-radius: 18px;
+  padding: 23px;
+  color: #fff;
+  box-shadow: 0 20px 80px rgba(0, 0, 0, 0.6);
+}
+
+.watch-playlist-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.watch-playlist-modal-header h2 {
+  margin: 0 0 7px;
+  font-size: 22px;
+}
+
+.watch-playlist-modal-header p {
+  margin: 0;
+  color: #9ca6ba;
+  font-size: 12px;
+}
+
+.watch-playlist-close {
+  width: 34px;
+  height: 34px;
+  background: #252b38;
+  border: none;
+  color: #fff;
+  border-radius: 50%;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.watch-create-playlist-link {
+  display: block;
+  padding: 13px;
+  text-align: center;
+  background: #172b35;
+  border: 1px solid #00e5a8;
+  color: #00e5a8;
+  border-radius: 9px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 800;
+  margin-bottom: 17px;
+}
+
+.watch-playlist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.watch-playlist-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: #0b0d12;
+  border: 1px solid #303849;
+  border-radius: 10px;
+  color: #fff;
+  cursor: pointer;
+  text-align: left;
+}
+
+.watch-playlist-item.added {
+  border-color: #00e5a8;
+  background: #10251f;
+}
+
+.watch-playlist-item:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.watch-playlist-item-icon {
+  font-size: 23px;
+  color: #356bff;
+}
+
+.watch-playlist-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.watch-playlist-item-info strong {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.watch-playlist-item-info small {
+  color: #929db0;
+  font-size: 10px;
+}
+
+.watch-playlist-item-status {
+  color: #00e5a8;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.watch-playlist-message {
+  padding: 25px 10px;
+  text-align: center;
+  color: #aeb8ca;
+  font-size: 13px;
+}
+
+.watch-playlist-message a {
+  display: inline-block;
+  color: #00e5a8;
+  margin-top: 10px;
+}
+
+.watch-playlist-feedback {
+  margin-top: 15px;
+  padding: 12px;
+  background: #10251f;
+  color: #00e5a8;
+  border: 1px solid #17634e;
+  border-radius: 8px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.watch-view-playlists-link {
+  display: block;
+  text-align: center;
+  color: #9ca6ba;
+  font-size: 12px;
+  text-decoration: none;
+  margin-top: 20px;
+}
+
+.watch-view-playlists-link:hover {
+  color: #00e5a8;
+}
