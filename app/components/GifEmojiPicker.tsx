@@ -102,6 +102,7 @@ export default function GifEmojiPicker({
 
         {onClose && (
           <button
+            type="button"
             className="picker-close"
             onClick={onClose}
             aria-label="Close picker"
@@ -113,6 +114,7 @@ export default function GifEmojiPicker({
 
       <div className="picker-tabs">
         <button
+          type="button"
           className={activeTab === "emoji" ? "active" : ""}
           onClick={() => setActiveTab("emoji")}
         >
@@ -120,6 +122,7 @@ export default function GifEmojiPicker({
         </button>
 
         <button
+          type="button"
           className={activeTab === "gif" ? "active" : ""}
           onClick={() => setActiveTab("gif")}
         >
@@ -146,6 +149,7 @@ export default function GifEmojiPicker({
           <div className="emoji-categories">
             {emojiCategories.map((category) => (
               <button
+                type="button"
                 key={category.name}
                 className={
                   activeCategory === category.name ? "selected" : ""
@@ -164,6 +168,7 @@ export default function GifEmojiPicker({
           <div className="emoji-grid">
             {filteredEmojis.map((emoji, index) => (
               <button
+                type="button"
                 key={`${emoji}-${index}`}
                 onClick={() => handleEmoji(emoji)}
                 title="Select emoji"
