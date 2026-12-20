@@ -11,6 +11,7 @@ import {
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
+import GifEmojiPicker from "../../components/GifEmojiPicker";
 import "./watch.css";
 
 type Video = {
@@ -56,7 +57,6 @@ export default function WatchPage() {
 
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  // View Tracking
   const watchSecondsRef = useRef(0);
   const lastTimeRef = useRef<number | null>(null);
   const viewSubmittedRef = useRef(false);
@@ -79,7 +79,10 @@ export default function WatchPage() {
   const [loading, setLoading] = useState(true);
   const [sendingComment, setSendingComment] = useState(false);
 
-  // Playlist States
+  // GIF / Emoji
+  const [showGifEmoji, setShowGifEmoji] = useState(false);
+
+  // Playlist
   const [playlistModalOpen, setPlaylistModalOpen] = useState(false);
   const [userPlaylists, setUserPlaylists] = useState<Playlist[]>([]);
   const [selectedPlaylistIds, setSelectedPlaylistIds] = useState<string[]>([]);
@@ -93,15 +96,12 @@ export default function WatchPage() {
       lastTimeRef.current = null;
       viewSubmittedRef.current = false;
       trackingVideoRef.current = videoId;
-
       loadVideo();
     }
   }, [videoId]);
 
-  // Guest Viewer ID
   function getGuestViewerKey() {
     const storageKey = "thrones_guest_viewer_id";
-
     let key = localStorage.getItem(storageKey);
 
     if (!key) {
@@ -116,7 +116,6 @@ export default function WatchPage() {
     return key;
   }
 
-  // Record Real View
   async function recordView() {
     if (viewSubmittedRef.current) return;
     if (!videoId || trackingVideoRef.current !== videoId) return;
@@ -144,9 +143,7 @@ export default function WatchPage() {
 
       if (data === true) {
         setVideo((previous) => {
-          if (!previous || previous.id !== videoId) {
-            return previous;
-          }
+          if (!previous || previous.id !== videoId) return previous;
 
           return {
             ...previous,
@@ -158,13 +155,9 @@ export default function WatchPage() {
       console.error("View tracking failed:", error);
       viewSubmittedRef.current = false;
     }
-  }
-
-  function handleVideoPlay() {
+   function handleVideoPlay() {
     const currentVideo = videoRef.current;
-
     if (!currentVideo) return;
-
     lastTimeRef.current = currentVideo.currentTime;
   }
 
@@ -291,7 +284,6 @@ export default function WatchPage() {
         .limit(8);
 
       setRelatedVideos(relatedData || []);
-
     } catch (error) {
       console.error("Watch page error:", error);
     } finally {
@@ -325,17 +317,28 @@ export default function WatchPage() {
       profiles = profileData || [];
     }
 
-    const result = data.map((comment) => ({
-      ...comment,
-      profile: profiles.find(
-        (profile) => profile.id === comment.user_id
-      ),
-    }));
-
-    setComments(result);
+    setComments(
+      data.map((comment) => ({
+        ...comment,
+        profile: profiles.find(
+          (profile) => profile.id === comment.user_id
+        ),
+      }))
+    );
   }
 
-  // OPEN PLAYLIST MODAL
+  function handleGifEmojiSelect(item: {
+    type: "emoji" | "gif";
+    value: string;
+  }) {
+    if (item.type === "emoji") {
+      setCommentText((previous) => previous + item.value);
+      return;
+    }
+
+    alert("GIF sending integration will be added in the next step.");
+  }
+
   async function openPlaylistModal() {
     if (!userId) {
       router.push("/login");
@@ -356,7 +359,6 @@ export default function WatchPage() {
       if (error) throw error;
 
       const myPlaylists = (playlists || []) as Playlist[];
-
       setUserPlaylists(myPlaylists);
 
       if (myPlaylists.length > 0) {
@@ -377,7 +379,6 @@ export default function WatchPage() {
       } else {
         setSelectedPlaylistIds([]);
       }
-
     } catch (error: any) {
       console.error("Playlist loading error:", error);
       setPlaylistMessage(
@@ -388,7 +389,6 @@ export default function WatchPage() {
     }
   }
 
-  // ADD OR REMOVE VIDEO FROM PLAYLIST
   async function togglePlaylist(playlist: Playlist) {
     if (!userId) {
       router.push("/login");
@@ -441,36 +441,41 @@ export default function WatchPage() {
       setPlaylistActionId("");
     }
   }
-
   async function handleLike() {
     if (!userId) {
       router.push("/login");
       return;
     }
 
-    if (liked) {
-      const { error } = await supabase
-        .from("video_likes")
-        .delete()
-        .eq("video_id", videoId)
-        .eq("user_id", userId);
+    if (!video) return;
 
-      if (!error) {
+    try {
+      if (liked) {
+        const { error } = await supabase
+          .from("video_likes")
+          .delete()
+          .eq("video_id", videoId)
+          .eq("user_id", userId);
+
+        if (error) throw error;
+
         setLiked(false);
-        setLikesCount((count) => Math.max(0, count - 1));
-      }
-    } else {
-      const { error } = await supabase
-        .from("video_likes")
-        .insert({
-          video_id: videoId,
-          user_id: userId,
-        });
+        setLikesCount((previous) => Math.max(0, previous - 1));
+      } else {
+        const { error } = await supabase
+          .from("video_likes")
+          .insert({
+            video_id: videoId,
+            user_id: userId,
+          });
 
-      if (!error) {
+        if (error) throw error;
+
         setLiked(true);
-        setLikesCount((count) => count + 1);
+        setLikesCount((previous) => previous + 1);
       }
+    } catch (error) {
+      console.error("Like error:", error);
     }
   }
 
@@ -480,23 +485,31 @@ export default function WatchPage() {
       return;
     }
 
-    if (saved) {
-      const { error } = await supabase
-        .from("saved_videos")
-        .delete()
-        .eq("video_id", videoId)
-        .eq("user_id", userId);
+    try {
+      if (saved) {
+        const { error } = await supabase
+          .from("saved_videos")
+          .delete()
+          .eq("video_id", videoId)
+          .eq("user_id", userId);
 
-      if (!error) setSaved(false);
-    } else {
-      const { error } = await supabase
-        .from("saved_videos")
-        .insert({
-          video_id: videoId,
-          user_id: userId,
-        });
+        if (error) throw error;
 
-      if (!error) setSaved(true);
+        setSaved(false);
+      } else {
+        const { error } = await supabase
+          .from("saved_videos")
+          .insert({
+            video_id: videoId,
+            user_id: userId,
+          });
+
+        if (error) throw error;
+
+        setSaved(true);
+      }
+    } catch (error) {
+      console.error("Save error:", error);
     }
   }
 
@@ -508,115 +521,134 @@ export default function WatchPage() {
 
     if (!creator || creator.id === userId) return;
 
-    if (following) {
-      const { error } = await supabase
-        .from("creator_follows")
-        .delete()
-        .eq("follower_id", userId)
-        .eq("creator_id", creator.id);
+    try {
+      if (following) {
+        const { error } = await supabase
+          .from("creator_follows")
+          .delete()
+          .eq("follower_id", userId)
+          .eq("creator_id", creator.id);
 
-      if (!error) setFollowing(false);
-    } else {
-      const { error } = await supabase
-        .from("creator_follows")
-        .insert({
-          follower_id: userId,
-          creator_id: creator.id,
-        });
+        if (error) throw error;
 
-      if (!error) setFollowing(true);
+        setFollowing(false);
+      } else {
+        const { error } = await supabase
+          .from("creator_follows")
+          .insert({
+            follower_id: userId,
+            creator_id: creator.id,
+          });
+
+        if (error) throw error;
+
+        setFollowing(true);
+      }
+    } catch (error) {
+      console.error("Follow error:", error);
     }
   }
 
-  async function handleComment(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function handleCommentSubmit(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
 
     if (!userId) {
       router.push("/login");
       return;
     }
 
-    const text = commentText.trim();
+    const message = commentText.trim();
 
-    if (!text) return;
+    if (!message) return;
 
     setSendingComment(true);
 
-    const { error } = await supabase
-      .from("video_comments")
-      .insert({
-        video_id: videoId,
-        user_id: userId,
-        comment_text: text,
-      });
+    try {
+      const { error } = await supabase
+        .from("video_comments")
+        .insert({
+          video_id: videoId,
+          user_id: userId,
+          comment_text: message,
+        });
 
-    if (!error) {
+      if (error) throw error;
+
       setCommentText("");
-      await loadComments();
-    } else {
-      alert("Comment could not be posted.");
-    }
+      setShowGifEmoji(false);
 
-    setSendingComment(false);
+      await loadComments();
+    } catch (error) {
+      console.error("Comment error:", error);
+      alert("Comment post nahi ho paya.");
+    } finally {
+      setSendingComment(false);
+    }
   }
 
   async function handleShare() {
-    const url = window.location.href;
+    const shareUrl = window.location.href;
 
     try {
       if (navigator.share) {
         await navigator.share({
           title: video?.title || "THRONES Video",
-          url,
+          text: "Watch this video on THRONES!",
+          url: shareUrl,
         });
       } else {
-        await navigator.clipboard.writeText(url);
+        await navigator.clipboard.writeText(shareUrl);
         alert("Video link copied!");
       }
-    } catch {
-      // Sharing cancelled
+    } catch (error) {
+      console.error("Share error:", error);
     }
   }
 
   if (loading) {
     return (
-      <div className="watch-loading">
-        <div className="watch-loader" />
-        <p>Loading Video...</p>
-      </div>
+      <main className="watch-page">
+        <div className="watch-loading">
+          Loading video...
+        </div>
+      </main>
     );
   }
 
   if (!video) {
     return (
-      <div className="watch-loading">
-        <h2>Video Not Found</h2>
-        <p>This video may have been removed or is unavailable.</p>
-        <Link href="/">Back to Home</Link>
-      </div>
+      <main className="watch-page">
+        <div className="watch-loading">
+          <h2>Video not found</h2>
+          <Link href="/">Go to Home</Link>
+        </div>
+      </main>
     );
   }
 
   const creatorName =
-    creator?.display_name || "THRONES Creator";
+    creator?.display_name ||
+    creator?.username ||
+    "THRONES Creator";
 
   return (
     <main className="watch-page">
-
       <header className="watch-header">
         <Link href="/" className="watch-logo">
-          THRONES<span>.</span>
+          THRONES
         </Link>
 
-        <Link href="/profile" className="watch-profile-link">
-          My Profile
-        </Link>
+        <div className="watch-header-actions">
+          <Link href="/search">Search</Link>
+          <Link href="/notifications">Notifications</Link>
+          <Link href="/profile">Profile</Link>
+        </div>
       </header>
 
       <div className="watch-layout">
-
         <section className="watch-main">
-
           <div className="watch-player">
             <video
               ref={videoRef}
@@ -626,300 +658,289 @@ export default function WatchPage() {
               playsInline
               preload="metadata"
               onPlay={handleVideoPlay}
-              onPause={handleVideoPause}
-              onSeeking={() => {
-                lastTimeRef.current = null;
-              }}
               onTimeUpdate={handleTimeUpdate}
+              onPause={handleVideoPause}
+              onEnded={recordView}
             />
           </div>
 
-          <div className="watch-details">
-
+          <div className="watch-video-info">
             <h1>{video.title}</h1>
 
-            <p className="watch-views">
-              {Number(video.views || 0).toLocaleString()} views
-              {" · "}
-              {new Date(video.created_at).toLocaleDateString()}
-            </p>
-
-            {creator && (
-              <div className="watch-creator">
-
-                <Link
-                  href={`/user/${creator.id}`}
-                  className="watch-creator-info"
-                >
-                  {creator.avatar_url ? (
-                    <img
-                      src={creator.avatar_url}
-                      alt={creatorName}
-                    />
-                  ) : (
-                    <div className="watch-avatar-placeholder">
-                      {creatorName.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-
-                  <div>
-                    <strong>{creatorName}</strong>
-                    <span>
-                      @{creator.username || "thronesuser"}
-                    </span>
-                  </div>
-                </Link>
-
-                {userId !== creator.id && (
-                  <button
-                    className={`watch-follow-btn ${
-                      following ? "following" : ""
-                    }`}
-                    onClick={handleFollow}
-                  >
-                    {following ? "Following" : "Follow"}
-                  </button>
-                )}
-
-              </div>
-            )}
+            <div className="watch-video-meta">
+              <span>
+                {Number(video.views || 0).toLocaleString()} views
+              </span>
+              <span>
+                {new Date(video.created_at).toLocaleDateString()}
+              </span>
+            </div>
 
             <div className="watch-actions">
-
               <button
-                className={liked ? "selected" : ""}
+                type="button"
                 onClick={handleLike}
+                className={liked ? "active" : ""}
               >
-                {liked ? "♥" : "♡"} {likesCount.toLocaleString()}
+                {liked ? "♥ Liked" : "♡ Like"} ({likesCount})
               </button>
 
-              <button onClick={handleShare}>
-                ↗ Share
+              <button type="button" onClick={handleSave}>
+                {saved ? "✓ Saved" : "▣ Save"}
               </button>
 
               <button
-                className={saved ? "selected" : ""}
-                onClick={handleSave}
-              >
-                {saved ? "★ Saved" : "☆ Save"}
-              </button>
-
-              <button
+                type="button"
                 onClick={openPlaylistModal}
-                className="watch-playlist-btn"
               >
                 ▤ Add to Playlist
               </button>
 
+              <button type="button" onClick={handleShare}>
+                ↗ Share
+              </button>
+            </div>
+
+            <div className="watch-creator">
+              <Link href={`/user/${creator?.id || video.user_id}`}>
+                {creator?.avatar_url ? (
+                  <img
+                    src={creator.avatar_url}
+                    alt={creatorName}
+                  />
+                ) : (
+                  <div className="watch-avatar-placeholder">
+                    {creatorName.charAt(0).toUpperCase()}
+                  </div>
+                )}
+              </Link>
+
+              <div className="watch-creator-details">
+                <Link href={`/user/${creator?.id || video.user_id}`}>
+                  <strong>{creatorName}</strong>
+                </Link>
+                <span>Creator</span>
+              </div>
+
+              {userId !== video.user_id && (
+                <button
+                  type="button"
+                  onClick={handleFollow}
+                  className="watch-follow-btn"
+                >
+                  {following ? "Following" : "Follow"}
+                </button>
+              )}
             </div>
 
             <div className="watch-description">
-              <h3>Description</h3>
               <p>
                 {video.description || "No description available."}
               </p>
             </div>
-
           </div>
 
           <section className="watch-comments">
-
             <h2>
               Comments ({comments.length})
             </h2>
 
             <form
+              onSubmit={handleCommentSubmit}
               className="watch-comment-form"
-              onSubmit={handleComment}
             >
-              <input
-                type="text"
-                placeholder="Add a comment..."
+              <textarea
                 value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                maxLength={2000}
+                onChange={(event) =>
+                  setCommentText(event.target.value)
+                }
+                placeholder="Write a comment..."
+                rows={3}
               />
 
-              <button
-                type="submit"
-                disabled={sendingComment || !commentText.trim()}
-              >
-                {sendingComment ? "Posting..." : "Post"}
-              </button>
+              <div className="watch-comment-tools">
+                <button
+                  type="button"
+                  className="watch-emoji-toggle"
+                  onClick={() =>
+                    setShowGifEmoji((previous) => !previous)
+                  }
+                >
+                  😊 GIF / Emoji
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={sendingComment || !commentText.trim()}
+                >
+                  {sendingComment ? "Posting..." : "Post Comment"}
+                </button>
+              </div>
+
+              {showGifEmoji && (
+                <div className="watch-gif-emoji-container">
+                  <GifEmojiPicker
+                    onSelect={handleGifEmojiSelect}
+                    onClose={() => setShowGifEmoji(false)}
+                  />
+                </div>
+              )}
             </form>
 
             <div className="watch-comment-list">
-
               {comments.length === 0 ? (
                 <p className="watch-no-comments">
                   No comments yet. Be the first to comment!
                 </p>
               ) : (
-                comments.map((comment) => (
-                  <div
-                    className="watch-comment"
-                    key={comment.id}
-                  >
-
-                    {comment.profile?.avatar_url ? (
-                      <img
-                        src={comment.profile.avatar_url}
-                        alt="User"
-                      />
-                    ) : (
-                      <div className="watch-comment-avatar">
-                        {(comment.profile?.display_name || "U")
-                          .charAt(0)
-                          .toUpperCase()}
-                      </div>
-                    )}
-
-                    <div className="watch-comment-body">
-                      <strong>
-                        {comment.profile?.display_name || "THRONES User"}
-                      </strong>
-
-                      <p>{comment.comment_text}</p>
-
-                      <span>
-                        {new Date(comment.created_at).toLocaleString()}
-                      </span>
-                    </div>
-
-                  </div>
-                ))
-              )}
-
-            </div>
-
-          </section>
-
-        </section>
-
-        <aside className="watch-related">
-
-          <h2>More Videos</h2>
-
-          {relatedVideos.map((item) => (
-            <Link
-              href={`/watch/${item.id}`}
-              className="watch-related-card"
-              key={i              key={item.id}
-            >
-              {item.thumbnail_url ? (
-                <img
-                  src={item.thumbnail_url}
-                  alt={item.title}
-                />
-              ) : (
-                <div className="watch-related-placeholder">
-                  THRONES
-                </div>
-              )}
-
-              <div>
-                <strong>{item.title}</strong>
-                <span>
-                  {Number(item.views || 0).toLocaleString()} views
-                </span>
-              </div>
-            </Link>
-          ))}
-
-        </aside>
-
-      </div>
-
-      {/* PLAYLIST MODAL */}
-      {playlistModalOpen && (
-        <div
-          className="playlist-modal-overlay"
-          onClick={() => setPlaylistModalOpen(false)}
-        >
-          <div
-            className="playlist-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="playlist-modal-header">
-              <h2>Add to Playlist</h2>
-
-              <button
-                onClick={() => setPlaylistModalOpen(false)}
-              >
-                ✕
-              </button>
-            </div>
-
-            <Link
-              href="/playlists/create"
-              className="playlist-create-link"
-            >
-              ＋ Create New Playlist
-            </Link>
-
-            {playlistLoading ? (
-              <p className="playlist-modal-message">
-                Loading playlists...
-              </p>
-            ) : userPlaylists.length === 0 ? (
-              <p className="playlist-modal-message">
-                You haven't created any playlists yet.
-              </p>
-            ) : (
-              <div className="playlist-modal-list">
-                {userPlaylists.map((playlist) => {
-                  const isAdded =
-                    selectedPlaylistIds.includes(playlist.id);
+                comments.map((comment) => {
+                  const name =
+                    comment.profile?.display_name ||
+                    comment.profile?.username ||
+                    "User";
 
                   return (
-                    <button
-                      key={playlist.id}
-                      className={`playlist-modal-item ${
-                        isAdded ? "added" : ""
-                      }`}
-                      onClick={() => togglePlaylist(playlist)}
-                      disabled={playlistActionId === playlist.id}
+                    <div
+                      className="watch-comment-item"
+                      key={comment.id}
                     >
-                      <span>
-                        <strong>{playlist.title}</strong>
-                        <small>
-                          {playlist.visibility === "public"
-                            ? "Public"
-                            : "Private"}
-                        </small>
-                      </span>
+                      {comment
+.profile?.avatar_url ? (
+  <img
+    src={comment.profile.avatar_url}
+    alt={name}
+  />
+) : (
+  <div className="watch-comment-avatar">
+    {name.charAt(0).toUpperCase()}
+  </div>
+)}
 
-                      <span>
+<div className="watch-comment-content">
+  <strong>{name}</strong>
+  <p>{comment.comment_text}</p>
+  <small>
+    {new Date(comment.created_at).toLocaleString()}
+  </small>
+</div>
+</div>
+);
+})
+)}
+</div>
+</section>
+</section>
 
-                      <span>
-                        {playlistActionId === playlist.id
-                          ? "..."
-                          : isAdded
-                          ? "✓ Added"
-                          : "+ Add"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+<aside className="watch-sidebar">
+  <h2>Related Videos</h2>
 
-            {playlistMessage && (
-              <p className="playlist-modal-message">
-                {playlistMessage}
-              </p>
-            )}
-
-            <Link
-              href="/playlists"
-              className="playlist-view-all"
-            >
-              View All My Playlists
-            </Link>
+  {relatedVideos.map((item) => (
+    <Link
+      href={`/watch/${item.id}`}
+      className="watch-related-card"
+      key={item.id}
+    >
+      <div className="watch-related-thumbnail">
+        {item.thumbnail_url ? (
+          <img
+            src={item.thumbnail_url}
+            alt={item.title}
+          />
+        ) : (
+          <div className="watch-related-placeholder">
+            THRONES
           </div>
+        )}
+      </div>
+
+      <div className="watch-related-info">
+        <strong>{item.title}</strong>
+        <span>
+          {Number(item.views || 0).toLocaleString()} views
+        </span>
+      </div>
+    </Link>
+  ))}
+</aside>
+</div>
+
+{playlistModalOpen && (
+  <div
+    className="playlist-modal-overlay"
+    onClick={() => setPlaylistModalOpen(false)}
+  >
+    <div
+      className="playlist-modal"
+      onClick={(event) => event.stopPropagation()}
+    >
+      <div className="playlist-modal-header">
+        <h2>Add to Playlist</h2>
+
+        <button
+          type="button"
+          onClick={() => setPlaylistModalOpen(false)}
+        >
+          ✕
+        </button>
+      </div>
+
+      {playlistLoading ? (
+        <p>Loading playlists...</p>
+      ) : userPlaylists.length === 0 ? (
+        <div className="playlist-empty">
+          <p>You haven't created any playlists yet.</p>
+          <Link href="/playlists/create">
+            + Create Playlist
+          </Link>
+        </div>
+      ) : (
+        <div className="playlist-modal-list">
+          {userPlaylists.map((playlist) => {
+            const isAdded =
+              selectedPlaylistIds.includes(playlist.id);
+
+            return (
+              <button
+                type="button"
+                key={playlist.id}
+                className="playlist-modal-item"
+                onClick={() => togglePlaylist(playlist)}
+                disabled={playlistActionId === playlist.id}
+              >
+                <span>{playlist.title}</span>
+
+                <span>
+                  {playlistActionId === playlist.id
+                    ? "Please wait..."
+                    : isAdded
+                      ? "✓ Added"
+                      : "+ Add"}
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
 
-    </main>
-  );
+      {playlistMessage && (
+        <p className="playlist-modal-message">
+          {playlistMessage}
+        </p>
+      )}
+
+      <div className="playlist-modal-footer">
+        <Link href="/playlists/create">
+          +
+Create New Playlist
+        </Link>
+
+        <Link href="/playlists">
+          View All My Playlists
+        </Link>
+      </div>
+    </div>
+  </div>
+)}
+</main>
+);
 }
