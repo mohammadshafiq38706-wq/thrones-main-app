@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
+import NotificationBell from "../components/NotificationBell";
 
 type Video = {
   id: string;
@@ -101,21 +102,26 @@ export default function ShortsPage() {
         const video = videoRefs.current[id];
 
         if (entry.isIntersecting && entry.intersectionRatio >= 0.7) {
-          video?.play().then(() => setPlaying(id)).catch(() => {});
+          video?.play()
+            .then(() => setPlaying(id))
+            .catch(() => {});
         } else {
           video?.pause();
-          if (playing === id) setPlaying("");
+          setPlaying((current) => current === id ? "" : current);
         }
       });
     }, { threshold: [0.7] });
 
-    document.querySelectorAll(".short-card").forEach((el) => observer.observe(el));
+    document.querySelectorAll(".short-card").forEach((el) => {
+      observer.observe(el);
+    });
 
     return () => observer.disconnect();
   }, [videos]);
 
   async function loadShorts() {
     setLoading(true);
+    setMessage("");
 
     const { data: auth } = await supabase.auth.getUser();
     const uid = auth.user?.id || "";
@@ -250,9 +256,7 @@ export default function ShortsPage() {
           share_method: method,
         });
 
-        if (error) {
-          console.error("Share tracking:", error.message);
-        } else {
+        if (!error) {
           setVideos((old) => old.map((v) =>
             v.id === video.id ? { ...v, shares: v.shares + 1 } : v
           ));
@@ -285,7 +289,9 @@ export default function ShortsPage() {
 
     setComments(rows.map((r) => ({
       ...r,
-      creator: profiles?.find((p: any) => p.id === r.user_id)?.display_name || "THRONES User",
+      creator:
+        profiles?.find((p: any) => p.id === r.user_id)?.display_name ||
+        "THRONES User",
     })));
   }
 
@@ -315,7 +321,9 @@ export default function ShortsPage() {
         setHeartAnimation(video.id);
         setTimeout(() => setHeartAnimation(""), 750);
       }
+
       lastTap.current = 0;
+
       if (tapTimer.current) clearTimeout(tapTimer.current);
       return;
     }
@@ -339,14 +347,46 @@ export default function ShortsPage() {
   return (
     <main className="shorts-page">
 
+      {/* UPDATED HEADER */}
+
       <header className="shorts-header">
-        <Link href="/" className="shorts-logo">THRONES</Link>
+
+        <Link href="/" className="shorts-logo">
+          THRONES
+        </Link>
+
         <strong>SHORTS</strong>
-        <Link href="/profile" className="shorts-wallet">Profile</Link>
+
+        <div className="shorts-header-actions">
+
+          <Link href="/search" className="shorts-search-link" aria-label="Search">
+            <Icon name="search" />
+          </Link>
+
+          <NotificationBell />
+
+          <Link href="/explore" className="shorts-explore-link">
+            Explore
+          </Link>
+
+          <Link href="/profile" className="shorts-wallet">
+            Profile
+          </Link>
+
+        </div>
+
       </header>
 
       {loading ? (
-        <div className="shorts-loading">Loading Shorts...</div>
+        <div className="shorts-loading">
+          Loading Shorts...
+        </div>
+      ) : message ? (
+        <div className="shorts-empty">
+          <h2>Unable to Load Shorts</h2>
+          <p>{message}</p>
+          <button onClick={loadShorts}>Try Again</button>
+        </div>
       ) : videos.length === 0 ? (
         <div className="shorts-empty">
           <h2>No Shorts Yet</h2>
@@ -355,11 +395,19 @@ export default function ShortsPage() {
         </div>
       ) : (
         <section className="shorts-feed">
+
           {videos.map((video) => (
-            <article className="short-card" data-id={video.id} key={video.id}>
+
+            <article
+              className="short-card"
+              data-id={video.id}
+              key={video.id}
+            >
 
               <video
-                ref={(el) => { videoRefs.current[video.id] = el; }}
+                ref={(el) => {
+                  videoRefs.current[video.id] = el;
+                }}
                 src={video.video_url}
                 poster={video.thumbnail_url || undefined}
                 className="short-video"
@@ -377,7 +425,9 @@ export default function ShortsPage() {
                 </div>
               )}
 
-              <div className="short-top-label">THRONES · SHORTS</div>
+              <div className="short-top-label">
+                THRONES · SHORTS
+              </div>
 
               <div className="short-actions">
 
@@ -386,7 +436,9 @@ export default function ShortsPage() {
                   onClick={() => toggleLike(video)}
                   aria-label="Like video"
                 >
-                  <span className="engage-icon"><Icon name="heart" filled={video.liked} /></span>
+                  <span className="engage-icon">
+                    <Icon name="heart" filled={video.liked} />
+                  </span>
                   <small>{formatCount(video.likes)}</small>
                 </button>
 
@@ -395,7 +447,9 @@ export default function ShortsPage() {
                   onClick={() => openComments(video.id)}
                   aria-label="Comments"
                 >
-                  <span className="engage-icon"><Icon name="comment" /></span>
+                  <span className="engage-icon">
+                    <Icon name="comment" />
+                  </span>
                   <small>{formatCount(video.comments)}</small>
                 </button>
 
@@ -404,7 +458,9 @@ export default function ShortsPage() {
                   onClick={() => shareVideo(video)}
                   aria-label="Share video"
                 >
-                  <span className="engage-icon"><Icon name="share" /></span>
+                  <span className="engage-icon">
+                    <Icon name="share" />
+                  </span>
                   <small>{formatCount(video.shares)}</small>
                 </button>
 
@@ -413,7 +469,9 @@ export default function ShortsPage() {
                   onClick={() => toggleSave(video)}
                   aria-label="Save video"
                 >
-                  <span className="engage-icon"><Icon name="bookmark" filled={video.saved} /></span>
+                  <span className="engage-icon">
+                    <Icon name="bookmark" filled={video.saved} />
+                  </span>
                   <small>{video.saved ? "Saved" : "Save"}</small>
                 </button>
 
@@ -426,29 +484,48 @@ export default function ShortsPage() {
                   )}
                   aria-label="Music information"
                 >
-                  <span className="engage-icon"><Icon name="music" /></span>
+                  <span className="engage-icon">
+                    <Icon name="music" />
+                  </span>
                   <small>Music</small>
                 </button>
 
               </div>
 
               <div className="short-details">
-                <div className="short-creator">
-                  {video.avatar
-                    ? <img src={video.avatar} alt="" />
-                    : <div className="short-avatar">T</div>}
+
+                {/* CLICKABLE CREATOR PROFILE */}
+
+                <Link
+                  href={`/user/${video.user_id}`}
+                  className="short-creator"
+                >
+
+                  {video.avatar ? (
+                    <img src={video.avatar} alt="" />
+                  ) : (
+                    <div className="short-avatar">T</div>
+                  )}
+
                   <strong>{video.creator}</strong>
-                </div>
+
+                </Link>
 
                 <h3>{video.title}</h3>
+
                 <p>{video.description}</p>
 
                 <div className="short-music">
                   <Icon name="music" />
-                  <span>{video.music_title || "Original Audio"}</span>
+                  <span>
+                    {video.music_title || "Original Audio"}
+                  </span>
                 </div>
 
-                <small>{formatCount(Number(video.views || 0))} views</small>
+                <small>
+                  {formatCount(Number(video.views || 0))} views
+                </small>
+
               </div>
 
               {playing === video.id && (
@@ -456,48 +533,93 @@ export default function ShortsPage() {
               )}
 
             </article>
+
           ))}
+
         </section>
       )}
 
+      {/* COMMENTS */}
+
       {commentVideo && (
-        <div className="comment-overlay" onClick={() => setCommentVideo("")}>
-          <div className="comment-panel" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="comment-overlay"
+          onClick={() => setCommentVideo("")}
+        >
+          <div
+            className="comment-panel"
+            onClick={(e) => e.stopPropagation()}
+          >
+
             <div className="comment-heading">
               <strong>Comments</strong>
-              <button onClick={() => setCommentVideo("")}>✕</button>
+              <button onClick={() => setCommentVideo("")}>
+                ✕
+              </button>
             </div>
 
             <div className="comment-list">
-              {comments.length === 0
-                ? <p>No comments yet. Be the first!</p>
-                : comments.map((c) => (
+
+              {comments.length === 0 ? (
+                <p>No comments yet. Be the first!</p>
+              ) : (
+                comments.map((c) => (
                   <div className="comment-item" key={c.id}>
                     <strong>{c.creator}</strong>
                     <p>{c.comment}</p>
                   </div>
-                ))}
+                ))
+              )}
+
             </div>
 
             <div className="comment-input">
+
               <input
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
                 placeholder="Add a comment..."
                 maxLength={2000}
               />
-              <button onClick={postComment}>Post</button>
+
+              <button onClick={postComment}>
+                Post
+              </button>
+
             </div>
+
           </div>
         </div>
       )}
 
+      {/* BOTTOM NAVIGATION */}
+
       <nav className="thrones-bottom-nav">
-        <Link href="/"><Icon name="home" /><small>Home</small></Link>
-        <Link href="/explore"><Icon name="search" /><small>Explore</small></Link>
-        <Link href="/create" className="nav-create"><Icon name="plus" /></Link>
-        <Link href="/shorts" className="nav-active"><Icon name="shorts" /><small>Shorts</small></Link>
-        <Link href="/profile"><Icon name="user" /><small>Profile</small></Link>
+
+        <Link href="/">
+          <Icon name="home" />
+          <small>Home</small>
+        </Link>
+
+        <Link href="/explore">
+          <Icon name="search" />
+          <small>Explore</small>
+        </Link>
+
+        <Link href="/create" className="nav-create">
+          <Icon name="plus" />
+        </Link>
+
+        <Link href="/shorts" className="nav-active">
+          <Icon name="shorts" />
+          <small>Shorts</small>
+        </Link>
+
+        <Link href="/profile">
+          <Icon name="user" />
+          <small>Profile</small>
+        </Link>
+
       </nav>
 
     </main>
