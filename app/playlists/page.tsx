@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
 import "./create.css";
 
@@ -18,9 +17,12 @@ type Playlist = {
   creatorName?: string;
 };
 
-export default function PlaylistsPage() {
-  const router = useRouter();
+type VideoThumb = {
+  id: string;
+  thumbnail_url: string | null;
+};
 
+export default function PlaylistsPage() {
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [userId, setUserId] = useState("");
   const [loading, setLoading] = useState(true);
@@ -82,7 +84,7 @@ export default function PlaylistsPage() {
         ...new Set((items || []).map((item) => item.video_id)),
       ];
 
-      let videos: any[] = [];
+      let videos: VideoThumb[] = [];
 
       if (videoIds.length > 0) {
         const { data: videoData } = await supabase
@@ -90,7 +92,7 @@ export default function PlaylistsPage() {
           .select("id, thumbnail_url")
           .in("id", videoIds);
 
-        videos = videoData || [];
+        videos = (videoData || []) as VideoThumb[];
       }
 
       const { data: profiles } = await supabase
@@ -125,9 +127,10 @@ export default function PlaylistsPage() {
       });
 
       setPlaylists(enriched);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Playlist loading error:", err);
-      setError(err.message || "Playlists load nahi ho payi.");
+      const message = err instanceof Error ? err.message : "";
+      setError(message || "Playlists load nahi ho payi.");
     } finally {
       setLoading(false);
     }
@@ -135,8 +138,7 @@ export default function PlaylistsPage() {
 
   const filteredPlaylists = playlists.filter((playlist) => {
     if (filter === "mine") return playlist.user_id === userId;
-    if (filter === "public")
-      return playlist.visibility === "public";
+    if (filter === "public") return playlist.visibility === "public";
     return true;
   });
 
@@ -155,23 +157,16 @@ export default function PlaylistsPage() {
 
       <section className="playlists-hero">
         <div>
-          <span className="playlist-eyebrow">
-            YOUR PERSONAL COLLECTION
-          </span>
+          <span className="playlist-eyebrow">YOUR PERSONAL COLLECTION</span>
 
           <h1>
             Your <span>Playlists</span>
           </h1>
 
-          <p>
-            Collect your favorite videos. Create your own world.
-          </p>
+          <p>Collect your favorite videos. Create your own world.</p>
         </div>
 
-        <Link
-          href="/playlists/create"
-          className="create-playlist-btn"
-        >
+        <Link href="/playlists/create" className="create-playlist-btn">
           + Create Playlist
         </Link>
       </section>
@@ -201,9 +196,7 @@ export default function PlaylistsPage() {
         </div>
 
         {loading ? (
-          <div className="playlist-message">
-            Loading Playlists...
-          </div>
+          <div className="playlist-message">Loading Playlists...</div>
         ) : error ? (
           <div className="playlist-message playlist-error">
             {error}
@@ -215,14 +208,9 @@ export default function PlaylistsPage() {
 
             <h2>No Playlists Yet</h2>
 
-            <p>
-              Create your first playlist and save videos you love.
-            </p>
+            <p>Create your first playlist and save videos you love.</p>
 
-            <Link
-              href="/playlists/create"
-              className="create-playlist-btn"
-            >
+            <Link href="/playlists/create" className="create-playlist-btn">
               Create Your First Playlist
             </Link>
           </div>
@@ -236,14 +224,9 @@ export default function PlaylistsPage() {
               >
                 <div className="playlist-cover">
                   {playlist.thumbnail ? (
-                    <img
-                      src={playlist.thumbnail}
-                      alt={playlist.title}
-                    />
+                    <img src={playlist.thumbnail} alt={playlist.title} />
                   ) : (
-                    <div className="playlist-cover-placeholder">
-                      THRONES
-                    </div>
+                    <div className="playlist-cover-placeholder">THRONES</div>
                   )}
 
                   <div className="playlist-video-count">
@@ -255,10 +238,7 @@ export default function PlaylistsPage() {
                   <div>
                     <h3>{playlist.title}</h3>
 
-                    <p>
-                      {playlist.description ||
-                        "No description added"}
-                    </p>
+                    <p>{playlist.description || "No description added"}</p>
 
                     <span className="playlist-creator">
                       By {playlist.creatorName}
@@ -266,13 +246,9 @@ export default function PlaylistsPage() {
                   </div>
 
                   <span
-                    className={`playlist-visibility ${
-                      playlist.visibility
-                    }`}
+                    className={`playlist-visibility ${playlist.visibility}`}
                   >
-                    {playlist.visibility === "public"
-                      ? "PUBLIC"
-                      : "PRIVATE"}
+                    {playlist.visibility === "public" ? "PUBLIC" : "PRIVATE"}
                   </span>
                 </div>
               </Link>
