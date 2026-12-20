@@ -1015,8 +1015,11 @@ export default function WatchPage() {
             />
 
             <GifEmojiPicker
-              onEmojiSelect={handleEmojiSelect}
-            />
+  onSelect={(item) => {
+    if (item.type === "emoji") handleEmojiSelect(item.value);
+  }}
+/>
+  
 
             <div className="thrones-reply-actions">
 
