@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
-import "./create.css";
+import "./playlists.css";
 
 type Playlist = {
   id: string;
