@@ -1,0 +1,205 @@
+.thrones-picker {
+  width: 100%;
+  max-width: 380px;
+  background: #090d18;
+  border: 1px solid #29334b;
+  border-radius: 18px;
+  padding: 16px;
+  color: #f4f7ff;
+  font-family: Arial, sans-serif;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.4);
+}
+
+.thrones-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.thrones-picker-header h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.thrones-picker-header p {
+  margin: 5px 0 0;
+  color: #98a5bc;
+  font-size: 12px;
+}
+
+.picker-close {
+  background: #151f31;
+  border: none;
+  color: white;
+  font-size: 25px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.picker-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.picker-tabs button {
+  flex: 1;
+  padding: 11px;
+  border: 1px solid #29334b;
+  border-radius: 10px;
+  background: #151f31;
+  color: #98a5bc;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.picker-tabs button.active {
+  background: #8b7cff;
+  color: #090d18;
+  border-color: #8b7cff;
+}
+
+.picker-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #151f31;
+  border: 1px solid #29334b;
+  border-radius: 10px;
+  padding: 0 12px;
+  margin-bottom: 14px;
+}
+
+.picker-search span {
+  font-size: 23px;
+  color: #98a5bc;
+}
+
+.picker-search input {
+  width: 100%;
+  height: 42px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: white;
+  font-size: 14px;
+}
+
+.picker-search input::placeholder {
+  color: #98a5bc;
+}
+
+.emoji-categories {
+  display: flex;
+  gap: 5px;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  overflow-x: auto;
+}
+
+.emoji-categories button {
+  min-width: 42px;
+  height: 38px;
+  background: #151f31;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.emoji-categories button.selected {
+  border-color: #8b7cff;
+  background: #292447;
+}
+
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+  max-height: 190px;
+  overflow-y: auto;
+  padding: 3px;
+}
+
+.emoji-grid button {
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  font-size: 24px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.emoji-grid button:hover {
+  background: #29334b;
+  transform: scale(1.12);
+}
+
+.gif-coming-soon {
+  min-height: 210px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 15px;
+}
+
+.gif-icon {
+  width: 65px;
+  height: 55px;
+  display: grid;
+  place-items: center;
+  background: #8b7cff;
+  color: #090d18;
+  border-radius: 12px;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.gif-coming-soon h3 {
+  margin: 15px 0 5px;
+}
+
+.gif-coming-soon p {
+  color: #98a5bc;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.gif-coming-soon span {
+  color: #63e6be;
+  font-size: 11px;
+}
+
+.picker-empty {
+  text-align: center;
+  color: #98a5bc;
+  padding: 30px 10px;
+  font-size: 13px;
+}
+
+.picker-footer {
+  border-top: 1px solid #29334b;
+  margin-top: 15px;
+  padding-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  color: #98a5bc;
+  font-size: 10px;
+}
+
+.picker-footer span:first-child {
+  color: #8b7cff;
+  font-weight: bold;
+}
+
+@media (max-width: 420px) {
+  .thrones-picker {
+    max-width: 100%;
+    padding: 12px;
+  }
+}
