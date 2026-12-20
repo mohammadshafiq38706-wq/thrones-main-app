@@ -149,6 +149,7 @@ export default function ShortsPage() {
   const [heartAnimation, setHeartAnimation] = useState("");
   const [message, setMessage] = useState("");
   const [posting, setPosting] = useState(false);
+  const [commentsLoading, setCommentsLoading] = useState(false);
 
   const videoRefs = useRef<
     Record<string, HTMLVideoElement | null>
@@ -160,11 +161,13 @@ export default function ShortsPage() {
     ReturnType<typeof setTimeout> | null
   >(null);
 
+  // LOAD SHORTS
+
   useEffect(() => {
     loadShorts();
   }, []);
 
-  // Automatic video playback
+  // AUTOMATIC VIDEO PLAYBACK
 
   useEffect(() => {
     if (!videos.length) return;
@@ -204,7 +207,7 @@ export default function ShortsPage() {
     return () => observer.disconnect();
   }, [videos]);
 
-  // Load Shorts
+  // LOAD SHORTS FROM DATABASE
 
   async function loadShorts() {
     setLoading(true);
@@ -259,9 +262,11 @@ export default function ShortsPage() {
             .in("video_id", ids)
         : Promise.resolve({ data: [] }),
 
+      // CORRECT COMMENTS TABLE
+
       ids.length
         ? supabase
-            .from("video_comments")
+            .from("comments")
             .select("video_id")
             .in("video_id", ids)
         : Promise.resolve({ data: [] }),
@@ -328,7 +333,7 @@ export default function ShortsPage() {
     setLoading(false);
   }
 
-  // Format counts
+  // FORMAT COUNTS
 
   function formatCount(n: number) {
     if (n >= 1000000) {
@@ -341,127 +346,146 @@ export default function ShortsPage() {
 
     return String(n);
   }
-  // LIKE SHORT
+
+    // TOGGLE LIKE
 
   async function toggleLike(video: Video) {
     if (!userId) {
-      alert("Please login first.");
+      setMessage("Please login to like videos.");
       return;
     }
 
-    const next = !video.liked;
+    if (video.liked) {
+      const { error } = await supabase
+        .from("video_likes")
+        .delete()
+        .eq("video_id", video.id)
+        .eq("user_id", userId);
 
-    setVideos((old) =>
-      old.map((v) =>
-        v.id === video.id
-          ? {
-              ...v,
-              liked: next,
-              likes: Math.max(
-                0,
-                v.likes + (next ? 1 : -1)
-              ),
-            }
-          : v
-      )
-    );
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
 
-    const result = next
-      ? await supabase.from("video_likes").insert({
+      setVideos((prev) =>
+        prev.map((v) =>
+          v.id === video.id
+            ? {
+                ...v,
+                liked: false,
+                likes: Math.max(0, v.likes - 1),
+              }
+            : v
+        )
+      );
+    } else {
+      const { error } = await supabase
+        .from("video_likes")
+        .insert({
           video_id: video.id,
           user_id: userId,
-        })
-      : await supabase
-          .from("video_likes")
-          .delete()
-          .eq("video_id", video.id)
-          .eq("user_id", userId);
+        });
 
-    if (result.error) {
-      alert(result.error.message);
-      loadShorts();
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+
+      setVideos((prev) =>
+        prev.map((v) =>
+          v.id === video.id
+            ? {
+                ...v,
+                liked: true,
+                likes: v.likes + 1,
+              }
+            : v
+        )
+      );
     }
   }
 
-  // SAVE SHORT
+  // TOGGLE SAVE
 
   async function toggleSave(video: Video) {
     if (!userId) {
-      alert("Please login first.");
+      setMessage("Please login to save videos.");
       return;
     }
 
-    const next = !video.saved;
+    if (video.saved) {
+      const { error } = await supabase
+        .from("saved_videos")
+        .delete()
+        .eq("video_id", video.id)
+        .eq("user_id", userId);
 
-    setVideos((old) =>
-      old.map((v) =>
-        v.id === video.id
-          ? { ...v, saved: next }
-          : v
-      )
-    );
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
 
-    const result = next
-      ? await supabase.from("saved_videos").insert({
+      setVideos((prev) =>
+        prev.map((v) =>
+          v.id === video.id
+            ? { ...v, saved: false }
+            : v
+        )
+      );
+    } else {
+      const { error } = await supabase
+        .from("saved_videos")
+        .insert({
           video_id: video.id,
           user_id: userId,
-        })
-      : await supabase
-          .from("saved_videos")
-          .delete()
-          .eq("video_id", video.id)
-          .eq("user_id", userId);
+        });
 
-    if (result.error) {
-      alert(result.error.message);
-      loadShorts();
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+
+      setVideos((prev) =>
+        prev.map((v) =>
+          v.id === video.id
+            ? { ...v, saved: true }
+            : v
+        )
+      );
     }
   }
 
-  // SHARE SHORT
+  // SHARE VIDEO
 
   async function shareVideo(video: Video) {
-    const url =
-      `${window.location.origin}/shorts?video=${video.id}`;
-
-    let method: "native" | "copy_link" = "native";
+    const url = `${window.location.origin}/shorts?id=${video.id}`;
 
     try {
       if (navigator.share) {
         await navigator.share({
           title: video.title,
-          text: "Watch this Short on THRONES!",
+          text: video.description,
           url,
         });
       } else {
         await navigator.clipboard.writeText(url);
-        method = "copy_link";
-        alert("Link copied!");
+        setMessage("Link copied successfully!");
       }
 
-      if (userId) {
-        const { error } = await supabase
-          .from("video_shares")
-          .insert({
-            video_id: video.id,
-            user_id: userId,
-            share_method: method,
-          });
+      await supabase.from("video_shares").insert({
+        video_id: video.id,
+        user_id: userId || null,
+      });
 
-        if (!error) {
-          setVideos((old) =>
-            old.map((v) =>
-              v.id === video.id
-                ? { ...v, shares: v.shares + 1 }
-                : v
-            )
-          );
-        }
-      }
-    } catch (error: any) {
-      if (error.name !== "AbortError") {
-        alert("Unable to share this video.");
-      }
+      setVideos((prev) =>
+        prev.map((v) =>
+          v.id === video.id
+            ? { ...v, shares: v.shares + 1 }
+            : v
+        )
+      );
+    } catch (error) {
+      console.error("Share error:", error);
     }
   }
 
@@ -469,233 +493,225 @@ export default function ShortsPage() {
 
   async function openComments(videoId: string) {
     setCommentVideo(videoId);
+    setComments([]);
     setCommentText("");
-    setGifUrl("");
     setShowEmojiPicker(false);
     setShowGifInput(false);
+    setCommentsLoading(true);
 
     const { data, error } = await supabase
-      .from("video_comments")
-      .select("id,comment,user_id,created_at")
+      .from("comments")
+      .select("id,content,user_id,created_at")
       .eq("video_id", videoId)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: true });
 
     if (error) {
-      alert(error.message);
+      console.error("Comments loading error:", error);
+      setMessage(error.message);
+      setCommentsLoading(false);
       return;
     }
 
-    const rows = data || [];
-
-    const ids = [
-      ...new Set(rows.map((r) => r.user_id)),
+    const userIds = [
+      ...new Set((data || []).map((c) => c.user_id)),
     ];
 
-    const { data: profiles } = ids.length
+    const { data: profiles } = userIds.length
       ? await supabase
           .from("profiles")
-          .select("id,display_name,username,avatar_url")
-          .in("id", ids)
+          .select("id,username,display_name")
+          .in("id", userIds)
       : { data: [] };
 
-    setComments(
-      rows.map((r) => {
-        const profile = profiles?.find(
-          (p: any) => p.id === r.user_id
-        );
+    const formatted: Comment[] = (data || []).map((c) => {
+      const profile = profiles?.find(
+        (p: any) => p.id === c.user_id
+      );
 
-        return {
-          ...r,
-          creator:
-            profile?.display_name ||
-            profile?.username ||
-            "THRONES User",
-          isGif: r.comment.startsWith("GIF:"),
-        };
-      })
-    );
+      return {
+        id: c.id,
+        comment: c.content,
+        user_id: c.user_id,
+        created_at: c.created_at,
+        creator:
+          profile?.display_name ||
+          profile?.username ||
+          "User",
+      };
+    });
+
+    setComments(formatted);
+    setCommentsLoading(false);
   }
 
-  // EMOJI SELECT
+  // SELECT EMOJI
 
   function selectEmoji(emoji: string) {
-    setCommentText((old) => old + emoji);
-    setShowEmojiPicker(false);
+    setCommentText((prev) => prev + emoji);
   }
 
-  // POST TEXT OR GIF COMMENT
+  // POST COMMENT
 
   async function postComment() {
     if (!userId) {
-      alert("Please login first.");
+      setMessage("Please login to comment.");
       return;
     }
 
-    if (posting) return;
+    const finalComment = commentText.trim();
 
-    const text = commentText.trim();
-    const gif = gifUrl.trim();
-
-    if (!text && !gif) return;
-
-    let finalComment = text;
-
-    if (gif) {
-      try {
-        const parsed = new URL(gif);
-
-        if (
-          parsed.protocol !== "https:" ||
-          !/\.(gif)(\?.*)?$/i.test(parsed.href)
-        ) {
-          alert(
-            "Please enter a direct HTTPS GIF image URL ending in .gif"
-          );
-          return;
-        }
-
-        finalComment = `GIF:${parsed.href}`;
-
-        if (text) {
-          finalComment += ` ${text}`;
-        }
-      } catch {
-        alert("Please enter a valid GIF URL.");
-        return;
-      }
+    if (!finalComment || !commentVideo || posting) {
+      return;
     }
 
     setPosting(true);
 
-    const { error } = await supabase
-      .from("video_comments")
+    const { data, error } = await supabase
+      .from("comments")
       .insert({
         video_id: commentVideo,
         user_id: userId,
-        comment: finalComment,
-      });
-
-    setPosting(false);
+        content: finalComment,
+      })
+      .select("id,content,user_id,created_at")
+      .single();
 
     if (error) {
-      alert(error.message);
+      setMessage(error.message);
+      setPosting(false);
       return;
     }
 
-    setCommentText("");
-    setGifUrl("");
-    setShowGifInput(false);
-    setShowEmojiPicker(false);
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("username,display_name")
+      .eq("id", userId)
+      .maybeSingle();
 
-    await openComments(commentVideo);
-    await loadShorts();
+    const newComment: Comment = {
+      id: data.id,
+      comment: data.content,
+      user_id: data.user_id,
+      created_at: data.created_at,
+      creator:
+        profile?.display_name ||
+        profile?.username ||
+        "You",
+    };
+
+    setComments((prev) => [...prev, newComment]);
+
+    setVideos((prev) =>
+      prev.map((v) =>
+        v.id === commentVideo
+          ? { ...v, comments: v.comments + 1 }
+          : v
+      )
+    );
+
+    setCommentText("");
+    setPosting(false);
+    setShowEmojiPicker(false);
   }
 
-  // DOUBLE TAP LIKE / SINGLE TAP PLAY
+  // VIDEO TAP / DOUBLE TAP
 
   function handleVideoTap(video: Video) {
     const now = Date.now();
 
     if (now - lastTap.current < 300) {
-      if (!video.liked) {
-        toggleLike(video);
-      }
-
       setHeartAnimation(video.id);
+      toggleLike(video);
 
       setTimeout(() => {
         setHeartAnimation("");
-      }, 750);
+      }, 700);
 
       lastTap.current = 0;
-
-      if (tapTimer.current) {
-        clearTimeout(tapTimer.current);
-      }
-
       return;
     }
 
     lastTap.current = now;
 
+    if (tapTimer.current) {
+      clearTimeout(tapTimer.current);
+    }
+
     tapTimer.current = setTimeout(() => {
-      const el = videoRefs.current[video.id];
+      const element = videoRefs.current[video.id];
 
-      if (!el) return;
+      if (!element) return;
 
-      if (el.paused) {
-        el.play()
-          .then(() => setPlaying(video.id))
-          .catch(() => {});
+      if (element.paused) {
+        element.play().catch(() => {});
+        setPlaying(video.id);
       } else {
-        el.pause();
+        element.pause();
         setPlaying("");
       }
     }, 300);
   }
 
-  // CLOSE COMMENT PANEL
+  // CLOSE COMMENTS
 
   function closeComments() {
     setCommentVideo("");
+    setComments([]);
     setCommentText("");
-    setGifUrl("");
     setShowEmojiPicker(false);
+    setShowGifInput(false);
+    setGifUrl("");
+  }
+
+  // GIF INPUT
+
+  function openGifInput() {
+    setShowGifInput((prev) => !prev);
+    setShowEmojiPicker(false);
+  }
+
+  function addGif() {
+    const url = gifUrl.trim();
+
+    if (!url) return;
+
+    setCommentText((prev) =>
+      prev ? `${prev} ${url}` : url
+    );
+
+    setGifUrl("");
     setShowGifInput(false);
   }
 
-  // GIF IMAGE RENDER DATA
-
-  function getGifUrl(comment: string) {
-    if (!comment.startsWith("GIF:")) return null;
-
-    const match = comment.match(
-      /^GIF:(https:\/\/\S+?\.gif(?:\?\S*)?)/i
-    );
-
-    return match?.[1] || null;
-  }
-
-  function getCommentText(comment: string) {
-    if (!comment.startsWith("GIF:")) return comment;
-
-    return comment.replace(
-      /^GIF:https:\/\/\S+?\.gif(?:\?\S*)?\s*/i,
-      ""
-    );
-  }
-  // OPEN SHORT FROM SHARED LINK
+  // SHARED SHORT LINK
 
   useEffect(() => {
-    const selectedId = searchParams.get("video");
+    const id = searchParams.get("id");
 
-    if (!selectedId || !videos.length) return;
+    if (!id || !videos.length) return;
 
-    const timer = setTimeout(() => {
-      const element = document.querySelector(
-        `[data-id="${selectedId}"]`
-      );
+    const target = document.querySelector(
+      `[data-id="${id}"]`
+    );
 
-      element?.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-      });
-    }, 500);
+    target?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }, [searchParams, videos]);
 
-    return () => clearTimeout(timer);
-  }, [videos, searchParams]);
+  // ACTIVE VIDEO
 
   const activeVideo = videos.find(
-    (video) => video.id === commentVideo
+    (v) => v.id === commentVideo
   );
 
-  return (
+    return (
     <main className="shorts-page">
 
       {/* HEADER */}
 
       <header className="shorts-header">
-
         <Link href="/" className="shorts-logo">
           THRONES
         </Link>
@@ -703,74 +719,53 @@ export default function ShortsPage() {
         <strong>SHORTS</strong>
 
         <div className="shorts-header-actions">
-
-          <Link
-            href="/search"
-            className="shorts-search-link"
-            aria-label="Search"
-          >
+          <Link href="/search" aria-label="Search">
             <Icon name="search" />
           </Link>
 
           <NotificationBell />
-
-          <Link
-            href="/explore"
-            className="shorts-explore-link"
-          >
-            Explore
-          </Link>
-
-          <Link
-            href="/profile"
-            className="shorts-wallet"
-          >
-            Profile
-          </Link>
-
         </div>
-
       </header>
+
+      {/* MESSAGE */}
+
+      {message && (
+        <div className="shorts-message">
+          {message}
+          <button onClick={() => setMessage("")}>
+            ×
+          </button>
+        </div>
+      )}
 
       {/* LOADING */}
 
-      {loading ? (
-
+      {loading && (
         <div className="shorts-loading">
-          <div className="shorts-loader" />
-          <h3>Loading THRONES Shorts...</h3>
-          <p>Preparing your entertainment</p>
+          <div className="shorts-spinner" />
+          <p>Loading Shorts...</p>
         </div>
+      )}
 
-      ) : message ? (
+      {/* ERROR / EMPTY */}
 
+      {!loading && !videos.length && (
         <div className="shorts-empty">
-          <h2>Unable to Load Shorts</h2>
-          <p>{message}</p>
+          <h2>No Shorts Found</h2>
+          <p>Published Shorts will appear here.</p>
+
           <button onClick={loadShorts}>
             Try Again
           </button>
         </div>
+      )}
 
-      ) : videos.length === 0 ? (
+      {/* SHORTS FEED */}
 
-        <div className="shorts-empty">
-          <h2>No Shorts Yet</h2>
-          <p>Be the first creator to upload a Short.</p>
-
-          <Link href="/create">
-            Create Your First Short
-          </Link>
-        </div>
-
-      ) : (
-
-        /* SHORTS FEED */
-
+      {!loading && videos.length > 0 && (
         <section className="shorts-feed">
 
           {videos.map((video) => (
-
             <article
               className="short-card"
               data-id={video.id}
@@ -779,418 +774,287 @@ export default function ShortsPage() {
 
               {/* VIDEO */}
 
-              <video
-                ref={(el) => {
-                  videoRefs.current[video.id] = el;
-                }}
-                src={video.video_url}
-                poster={video.thumbnail_url || undefined}
-                className="short-video"
-                loop
-                playsInline
-                preload="metadata"
-                onClick={() => handleVideoTap(video)}
-              />
+              <div className="short-video-container">
 
-              <div className="short-gradient" />
+                <video
+                  ref={(el) => {
+                    videoRefs.current[video.id] = el;
+                  }}
+                  src={video.video_url}
+                  poster={video.thumbnail_url || undefined}
+                  className="short-video"
+                  loop
+                  playsInline
+                  muted={false}
+                  preload="metadata"
+                  onClick={() => handleVideoTap(video)}
+                />
 
-              {/* PLAY / PAUSE */}
+                {/* PLAY / PAUSE */}
 
-              {playing !== video.id && (
-                <div className="short-play-indicator">
-                  <Icon name="play" />
-                </div>
-              )}
+                {playing !== video.id && (
+                  <div
+                    className="short-play-icon"
+                    onClick={() => handleVideoTap(video)}
+                  >
+                    <Icon name="play" />
+                  </div>
+                )}
 
-              {/* DOUBLE TAP HEART */}
+                {/* DOUBLE TAP LIKE */}
 
-              {heartAnimation === video.id && (
-                <div className="double-heart">
-                  <Icon name="heart" filled />
-                </div>
-              )}
+                {heartAnimation === video.id && (
+                  <div className="short-heart-animation">
+                    <Icon name="heart" filled />
+                  </div>
+                )}
 
-              <div className="short-top-label">
-                THRONES · SHORTS
-              </div>
+                {/* RIGHT ACTIONS */}
 
-              {/* ACTION BUTTONS */}
+                <div className="short-actions">
 
-              <div className="short-actions">
-
-                <button
-                  className={`engage-button ${
-                    video.liked ? "engaged liked" : ""
-                  }`}
-                  onClick={() => toggleLike(video)}
-                  aria-label="Like video"
-                >
-                  <span className="engage-icon">
+                  <button
+                    onClick={() => toggleLike(video)}
+                    className={video.liked ? "active" : ""}
+                    aria-label="Like"
+                  >
                     <Icon
                       name="heart"
                       filled={video.liked}
                     />
-                  </span>
+                    <span>{formatCount(video.likes)}</span>
+                  </button>
 
-                  <small>
-                    {formatCount(video.likes)}
-                  </small>
-                </button>
-
-                <button
-                  className="engage-button"
-                  onClick={() => openComments(video.id)}
-                  aria-label="Comments"
-                >
-                  <span className="engage-icon">
+                  <button
+                    onClick={() => openComments(video.id)}
+                    aria-label="Comments"
+                  >
                     <Icon name="comment" />
-                  </span>
+                    <span>{formatCount(video.comments)}</span>
+                  </button>
 
-                  <small>
-                    {formatCount(video.comments)}
-                  </small>
-                </button>
-
-                <button
-                  className="engage-button"
-                  onClick={() => shareVideo(video)}
-                  aria-label="Share video"
-                >
-                  <span className="engage-icon">
-                    <Icon name="share" />
-                  </span>
-
-                  <small>
-                    {formatCount(video.shares)}
-                  </small>
-                </button>
-
-                <button
-                  className={`engage-button ${
-                    video.saved ? "engaged saved" : ""
-                  }`}
-                  onClick={() => toggleSave(video)}
-                  aria-label="Save video"
-                >
-                  <span className="engage-icon">
+                  <button
+                    onClick={() => toggleSave(video)}
+                    className={video.saved ? "active" : ""}
+                    aria-label="Save"
+                  >
                     <Icon
                       name="bookmark"
                       filled={video.saved}
                     />
-                  </span>
+                    <span>Save</span>
+                  </button>
 
-                  <small>
-                    {video.saved ? "Saved" : "Save"}
-                  </small>
-                </button>
+                  <button
+                    onClick={() => shareVideo(video)}
+                    aria-label="Share"
+                  >
+                    <Icon name="share" />
+                    <span>{formatCount(video.shares)}</span>
+                  </button>
 
-                <button
-                  className="engage-button music-button"
-                  onClick={() =>
-                    alert(
-                      video.music_title
-                        ? `${video.music_title} — ${
-                            video.music_artist || "Original Audio"
-                          }`
-                        : "Original Audio"
-                    )
-                  }
-                >
-                  <span className="engage-icon">
-                    <Icon name="music" />
-                  </span>
+                </div>
 
-                  <small>Music</small>
-                </button>
+                {/* VIDEO DETAILS */}
 
-              </div>
+                <div className="short-details">
 
-              {/* VIDEO DETAILS */}
+                  <Link
+                    href={`/profile/${video.user_id}`}
+                    className="short-creator"
+                  >
+                    {video.avatar ? (
+                      <img
+                        src={video.avatar}
+                        alt={video.creator}
+                      />
+                    ) : (
+                      <div className="short-avatar-placeholder">
+                        {video.creator.charAt(0).toUpperCase()}
+                      </div>
+                    )}
 
-              <div className="short-details">
+                    <strong>{video.creator}</strong>
+                  </Link>
 
-                <Link
-                  href={`/user/${video.user_id}`}
-                  className="short-creator"
-                >
+                  <h3>{video.title}</h3>
 
-                  {video.avatar ? (
-                    <img
-                      src={video.avatar}
-                      alt={video.creator}
-                    />
-                  ) : (
-                    <div className="short-avatar">
-                      {video.creator.charAt(0).toUpperCase()}
+                  {video.description && (
+                    <p>{video.description}</p>
+                  )}
+
+                  {video.music_title && (
+                    <div className="short-music">
+                      <Icon name="music" />
+                      <span>
+                        {video.music_title}
+                        {video.music_artist
+                          ? ` · ${video.music_artist}`
+                          : ""}
+                      </span>
                     </div>
                   )}
 
-                  <strong>{video.creator}</strong>
-
-                </Link>
-
-                <h3>{video.title}</h3>
-
-                <p>{video.description}</p>
-
-                <div className="short-music">
-                  <Icon name="music" />
-
-                  <span>
-                    {video.music_title || "Original Audio"}
-                  </span>
                 </div>
-
-                <small>
-                  {formatCount(Number(video.views || 0))} views
-                </small>
 
               </div>
 
-              {playing === video.id && (
-                <div className="short-playing-dot" />
-              )}
-
             </article>
-
           ))}
 
         </section>
-
       )}
 
       {/* COMMENTS OVERLAY */}
 
       {commentVideo && (
-
         <div
-          className="comment-overlay"
+          className="short-comments-backdrop"
           onClick={closeComments}
         >
-
-          <div
-            className="comment-panel"
+          <section
+            className="short-comments-panel"
             onClick={(e) => e.stopPropagation()}
           >
 
-            {/* COMMENT HEADER */}
+            {/* COMMENTS HEADER */}
 
-            <div className="comment-heading">
-
-              <div>
-                <strong>Comments</strong>
-
-                <small>
-                  {comments.length} conversations
-                </small>
-              </div>
+            <div className="short-comments-header">
+              <h3>
+                Comments ({activeVideo?.comments || comments.length})
+              </h3>
 
               <button
                 onClick={closeComments}
                 aria-label="Close comments"
               >
-                ✕
+                ×
               </button>
-
             </div>
 
-            {/* COMMENT LIST */}
+            {/* COMMENTS LIST */}
 
-            <div className="comment-list">
+            <div className="short-comments-list">
 
-              {comments.length === 0 ? (
-
-                <div className="comment-empty">
-                  <div>💬</div>
-                  <h3>No comments yet</h3>
-                  <p>Start the conversation!</p>
+              {commentsLoading && (
+                <div className="short-comments-loading">
+                  Loading comments...
                 </div>
+              )}
 
-              ) : (
+              {!commentsLoading && comments.length === 0 && (
+                <div className="short-no-comments">
+                  <h4>No comments yet</h4>
+                  <p>Be the first to comment.</p>
+                </div>
+              )}
 
-                comments.map((c) => {
-
-                  const gif = getGifUrl(c.comment);
-                  const text = getCommentText(c.comment);
-
-                  return (
-
-                    <div
-                      className="comment-item"
-                      key={c.id}
-                    >
-
-                      <div className="comment-avatar">
-                        {c.creator.charAt(0).toUpperCase()}
-                      </div>
-
-                      <div className="comment-content">
-
-                        <strong>{c.creator}</strong>
-
-                        {gif && (
-                          <img
-                            src={gif}
-                            alt="GIF reply"
-                            className="comment-gif"
-                            loading="lazy"
-                          />
-                        )}
-
-                        {text && (
-                          <p>{text}</p>
-                        )}
-
-                      </div>
-
+              {!commentsLoading &&
+                comments.map((comment) => (
+                  <div
+                    className="short-comment"
+                    key={comment.id}
+                  >
+                    <div className="short-comment-avatar">
+                      {comment.creator.charAt(0).toUpperCase()}
                     </div>
 
-                  );
-
-                })
-
-              )}
+                    <div className="short-comment-content">
+                      <strong>{comment.creator}</strong>
+                      <p>{comment.comment}</p>
+                      <small>
+                        {new Date(
+                          comment.created_at
+                        ).toLocaleString()}
+                      </small>
+                    </div>
+                  </div>
+                ))}
 
             </div>
 
             {/* EMOJI PICKER */}
 
             {showEmojiPicker && (
-
-              <div className="emoji-picker">
-
-                <div className="picker-heading">
-                  <strong>Choose Emoji</strong>
-
+              <div className="short-emoji-picker">
+                {EMOJIS.map((emoji) => (
                   <button
-                    onClick={() => setShowEmojiPicker(false)}
+                    key={emoji}
+                    onClick={() => selectEmoji(emoji)}
                   >
-                    ✕
+                    {emoji}
                   </button>
-                </div>
-
-                <div className="emoji-grid">
-
-                  {EMOJIS.map((emoji) => (
-
-                    <button
-                      key={emoji}
-                      onClick={() => selectEmoji(emoji)}
-                    >
-                      {emoji}
-                    </button>
-
-                  ))}
-
-                </div>
-
+                ))}
               </div>
-
             )}
 
-            {/* GIF URL PICKER */}
+            {/* GIF INPUT */}
 
             {showGifInput && (
-
-              <div className="gif-picker">
-
-                <div className="picker-heading">
-                  <strong>Add GIF</strong>
-
-                  <button
-                    onClick={() => setShowGifInput(false)}
-                  >
-                    ✕
-                  </button>
-                </div>
-
+              <div className="short-gif-input">
                 <input
                   type="url"
+                  placeholder="Paste GIF URL"
                   value={gifUrl}
                   onChange={(e) => setGifUrl(e.target.value)}
-                  placeholder="Paste direct GIF image URL..."
                 />
 
-                <p>
-                  Use a direct HTTPS image URL ending in .gif
-                </p>
-
-                {gifUrl && (
-                  <img
-                    src={gifUrl}
-                    alt="GIF preview"
-                    className="gif-preview"
-                  />
-                )}
-
+                <button onClick={addGif}>
+                  Add
+                </button>
               </div>
-
             )}
 
             {/* COMMENT INPUT */}
 
-            <div className="comment-input-area">
+            <div className="short-comment-input">
 
-              <div className="comment-tools">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowEmojiPicker((prev) => !prev);
+                  setShowGifInput(false);
+                }}
+                aria-label="Emoji"
+              >
+                😊
+              </button>
 
-                <button
-                  onClick={() => {
-                    setShowEmojiPicker(!showEmojiPicker);
-                    setShowGifInput(false);
-                  }}
-                  aria-label="Add emoji"
-                >
-                  😊
-                </button>
+              <button
+                type="button"
+                onClick={openGifInput}
+                aria-label="GIF"
+              >
+                GIF
+              </button>
 
-                <button
-                  onClick={() => {
-                    setShowGifInput(!showGifInput);
-                    setShowEmojiPicker(false);
-                  }}
-                  aria-label="Add GIF"
-                >
-                  GIF
-                </button>
-
-              </div>
-
-              <div className="comment-input">
-
-                <input
-                  value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      postComment();
-                    }
-                  }}
-                  placeholder="Write a comment..."
-                  maxLength={2000}
-                />
-
-                <button
-                  onClick={postComment}
-                  disabled={
-                    posting ||
-                    (!commentText.trim() && !gifUrl.trim())
+              <input
+                type="text"
+                placeholder="Write a comment..."
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    postComment();
                   }
-                >
-                  {posting ? "..." : "Send"}
-                </button>
+                }}
+              />
 
-              </div>
+              <button
+                type="button"
+                onClick={postComment}
+                disabled={!commentText.trim() || posting}
+              >
+                {posting ? "..." : "Post"}
+              </button>
 
             </div>
 
-          </div>
-
+          </section>
         </div>
-
       )}
 
-      {/* SHARED BOTTOM NAVIGATION */}
+      {/* BOTTOM NAVIGATION */}
 
       <BottomNavigation />
 
