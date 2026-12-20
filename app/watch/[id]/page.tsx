@@ -1,6 +1,6 @@
 "use client";
 
-import BottomNavigation from "../components/BottomNavigation";
+import BottomNavigation from "../../components/BottomNavigation";
 import {
   useEffect,
   useState,
@@ -1466,7 +1466,8 @@ export default function WatchPage() {
             </button>
           </div>
         </div>
-      )}
+      )
+}<BottomNavigation />
     </main>
   );
 }
