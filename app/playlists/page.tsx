@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
-import "./playlists.css";
+import "./create.css";
 
 type Playlist = {
   id: string;
