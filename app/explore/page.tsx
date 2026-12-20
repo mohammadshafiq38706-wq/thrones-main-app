@@ -1,11 +1,10 @@
 "use client";
 
-<NotificationBell />
-import NotificationBell from "../components/NotificationBell";
-
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
+import NotificationBell from "../components/NotificationBell";
+import "./explore.css";
 
 type Video = {
   id: string;
@@ -64,21 +63,27 @@ export default function ExplorePage() {
       `)
       .eq("status", "published")
       .order("created_at", { ascending: false })
-      .limit(50);
+      .limit(60);
 
     if (error) {
-      setError("Videos load nahi ho sake. Please try again.");
+      setError("Videos load nahi ho sake.");
       setLoading(false);
       return;
     }
 
     const videoData = (data || []) as Video[];
 
-    const userIds = [...new Set(videoData.map((v) => v.user_id))];
+    const userIds = [
+      ...new Set(videoData.map((v) => v.user_id)),
+    ];
 
-    let profiles: Record<
+    const profiles: Record<
       string,
-      { display_name: string | null; username: string | null; avatar_url: string | null }
+      {
+        display_name: string | null;
+        username: string | null;
+        avatar_url: string | null;
+      }
     > = {};
 
     if (userIds.length > 0) {
@@ -110,14 +115,17 @@ export default function ExplorePage() {
   }
 
   const filteredVideos = videos.filter((video) => {
+    const text = search.toLowerCase();
+
     const matchesSearch =
-      video.title.toLowerCase().includes(search.toLowerCase()) ||
-      (video.description || "").toLowerCase().includes(search.toLowerCase()) ||
-      (video.creator || "").toLowerCase().includes(search.toLowerCase());
+      video.title.toLowerCase().includes(text) ||
+      (video.description || "").toLowerCase().includes(text) ||
+      (video.creator || "").toLowerCase().includes(text);
 
     const matchesCategory =
       category === "All" ||
-      (video.category || "").toLowerCase() === category.toLowerCase();
+      (video.category || "").toLowerCase() ===
+        category.toLowerCase();
 
     return matchesSearch && matchesCategory;
   });
@@ -126,41 +134,46 @@ export default function ExplorePage() {
     <main className="explore-page">
 
       {/* HEADER */}
+
       <header className="explore-header">
 
         <Link href="/" className="explore-logo">
-          <span>T</span> THRONES
+          <span>T</span>
+          THRONES
         </Link>
 
-        <Link href="/profile" className="explore-profile">
-          Profile
-        </Link>
+        <div className="explore-header-actions">
+
+          <Link href="/search" className="explore-search-icon">
+            ⌕
+          </Link>
+
+          <NotificationBell />
+
+          <Link href="/profile" className="explore-profile">
+            Profile
+          </Link>
+
+        </div>
 
       </header>
 
-      {/* HERO */}
-      <section className="explore-hero">
+      {/* SEARCH */}
 
-        <span className="explore-eyebrow">
-          DISCOVER YOUR UNIVERSE
-        </span>
+      <section className="explore-top">
 
-        <h1>
-          Explore <span>THRONES.</span>
-        </h1>
+        <div className="explore-heading">
+          <span>DISCOVER YOUR UNIVERSE</span>
+          <h1>Explore</h1>
+        </div>
 
-        <p>
-          Discover videos, creators and trending content.
-        </p>
-
-        {/* SEARCH */}
         <div className="explore-search">
 
           <span>⌕</span>
 
           <input
             type="search"
-            placeholder="Search videos or creators..."
+            placeholder="Search videos and creators..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -175,14 +188,17 @@ export default function ExplorePage() {
 
       </section>
 
-      {/* CATEGORIES */}
+      {/* CATEGORY FILTER */}
+
       <section className="explore-categories">
 
         {categories.map((item) => (
           <button
             key={item}
             onClick={() => setCategory(item)}
-            className={category === item ? "selected" : ""}
+            className={
+              category === item ? "selected" : ""
+            }
           >
             {item}
           </button>
@@ -190,115 +206,156 @@ export default function ExplorePage() {
 
       </section>
 
-      {/* VIDEO SECTION */}
-      <section className="explore-content">
+      {/* FEED HEADING */}
 
-        <div className="explore-section-heading">
+      <section className="explore-feed-section">
 
+        <div className="explore-feed-heading">
           <div>
-            <span>FRESH CONTENT</span>
             <h2>
-              {search ? "Search Results" : "Latest Videos"}
+              {search ? "Search Results" : "Discover"}
             </h2>
+            <p>Discover something extraordinary.</p>
           </div>
 
-          <button onClick={loadVideos}>
-            ↻ Refresh
+          <button
+            className="explore-refresh"
+            onClick={loadVideos}
+          >
+            ↻
           </button>
-
         </div>
 
-        {loading ? (
+        {/* LOADING */}
 
+        {loading && (
           <div className="explore-message">
             <div className="explore-loader"></div>
-            Loading videos...
+            Loading discoveries...
           </div>
+        )}
 
-        ) : error ? (
+        {/* ERROR */}
 
+        {!loading && error && (
           <div className="explore-message">
             {error}
-            <button onClick={loadVideos}>Try Again</button>
+            <button onClick={loadVideos}>
+              Try Again
+            </button>
           </div>
+        )}
 
-        ) : filteredVideos.length === 0 ? (
+        {/* EMPTY */}
 
-          <div className="explore-empty">
-            <div>✦</div>
-            <h3>No Videos Found</h3>
-            <p>
-              Videos will appear here when creators publish them.
-            </p>
-          </div>
+        {!loading &&
+          !error &&
+          filteredVideos.length === 0 && (
+            <div className="explore-empty">
+              <div>✦</div>
+              <h3>Nothing to Discover Yet</h3>
+              <p>
+                Try another search or category.
+              </p>
+            </div>
+          )}
 
-        ) : (
+        {/* INSTAGRAM STYLE GRID */}
 
-          <div className="explore-video-grid">
+        {!loading &&
+          !error &&
+          filteredVideos.length > 0 && (
 
-            {filteredVideos.map((video) => (
+            <div className="explore-instagram-grid">
 
-              <article className="explore-video-card" key={video.id}>
+              {filteredVideos.map((video, index) => (
 
-                <div className="explore-video-player">
+                <Link
+                  href={`/watch/${video.id}`}
+                  className={`explore-tile tile-${index % 10}`}
+                  key={video.id}
+                  title={video.title}
+                >
 
-                  <video
-                    controls
-                    playsInline
-                    preload="none"
-                    poster={video.thumbnail_url || undefined}
-                  >
-                    <source src={video.video_url} />
-                    Your browser does not support video playback.
-                  </video>
+                  <div className="explore-tile-media">
 
-                </div>
-
-                <div className="explore-video-info">
-
-                  <div className="explore-creator-avatar">
-
-                    {video.avatar ? (
-                      <img src={video.avatar} alt={video.creator} />
+                    {video.thumbnail_url ? (
+                      <img
+                        src={video.thumbnail_url}
+                        alt={video.title}
+                        loading="lazy"
+                      />
                     ) : (
-                      (video.creator || "T").charAt(0).toUpperCase()
+                      <video
+                        src={video.video_url}
+                        muted
+                        playsInline
+                        preload="none"
+                      />
                     )}
 
-                  </div>
+                    <div className="explore-tile-overlay">
 
-                  <div className="explore-video-details">
+                      <div className="explore-tile-play">
+                        ▶
+                      </div>
 
-                    <h3>{video.title}</h3>
+                      <div className="explore-tile-info">
 
-                    <p>{video.creator}</p>
+                        <div className="explore-tile-creator">
 
-                    <div className="explore-video-meta">
-                      <span>
-                        {Number(video.views || 0).toLocaleString()} views
-                      </span>
+                          {video.avatar ? (
+                            <img
+                              src={video.avatar}
+                              alt=""
+                            />
+                          ) : (
+                            <span>
+                              {(video.creator || "T")
+                                .charAt(0)
+                                .toUpperCase()}
+                            </span>
+                          )}
 
-                      <span>•</span>
+                          <strong>
+                            {video.creator}
+                          </strong>
 
-                      <span>
-                        {video.category || "Entertainment"}
-                      </span>
+                        </div>
+
+                        <h3>{video.title}</h3>
+
+                        <div className="explore-tile-stats">
+                          <span>
+                            ▶ {Number(video.views || 0).toLocaleString()}
+                          </span>
+
+                          <span>
+                            ♥ {Number(video.likes_count || 0).toLocaleString()}
+                          </span>
+                        </div>
+
+                      </div>
+
+                    </div>
+
+                    <div className="explore-tile-category">
+                      {video.category || "Entertainment"}
                     </div>
 
                   </div>
 
-                </div>
+                </Link>
 
-              </article>
+              ))}
 
-            ))}
-
-          </div>
-
-        )}
+            </div>
+          )}
 
       </section>
 
       {/* BOTTOM NAVIGATION */}
+
       <nav className="thrones-bottom-nav">
 
         <Link href="/" className="thrones-nav-item">
@@ -306,12 +363,18 @@ export default function ExplorePage() {
           <span>Home</span>
         </Link>
 
-        <Link href="/explore" className="thrones-nav-item nav-active">
+        <Link
+          href="/explore"
+          className="thrones-nav-item nav-active"
+        >
           <span>⌕</span>
           <span>Explore</span>
         </Link>
 
-        <Link href="/create" className="thrones-nav-item create-nav-item">
+        <Link
+          href="/create"
+          className="thrones-nav-item create-nav-item"
+        >
           <div className="create-nav-circle">+</div>
           <span>Create</span>
         </Link>
