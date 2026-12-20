@@ -41,9 +41,9 @@ type BlockedUser = {
   id: string;
   blocked_user_id: string;
   profile?: {
-    username?: string;
-    display_name?: string;
-    avatar_url?: string;
+    username?: string | null;
+    display_name?: string | null;
+    avatar_url?: string | null;
   };
 };
 
@@ -79,6 +79,130 @@ const defaultNotifications: NotificationSettings = {
 };
 
 // =====================================
+// TOGGLE LIST CONFIG
+// =====================================
+
+const privacyItems: {
+  key: keyof PrivacySettings;
+  title: string;
+  description: string;
+  disabled?: boolean;
+}[] = [
+  {
+    key: "is_private",
+    title: "Private Profile",
+    description: "Only approved followers can view private content.",
+  },
+  {
+    key: "allow_followers",
+    title: "Allow Followers",
+    description: "Allow users to follow your profile.",
+  },
+  {
+    key: "allow_comments",
+    title: "Allow Comments",
+    description: "Allow comments on your content.",
+  },
+  {
+    key: "allow_messages",
+    title: "Allow Messages",
+    description: "Available when Messages launches.",
+    disabled: true,
+  },
+  {
+    key: "show_activity_status",
+    title: "Activity Status",
+    description: "Show your activity status.",
+  },
+  {
+    key: "show_liked_videos",
+    title: "Show Liked Videos",
+    description: "Allow others to see liked videos.",
+  },
+  {
+    key: "show_saved_videos",
+    title: "Show Saved Videos",
+    description: "Allow others to see saved videos.",
+  },
+];
+
+const notificationItems: {
+  key: keyof NotificationSettings;
+  title: string;
+  description: string;
+}[] = [
+  {
+    key: "likes_notifications",
+    title: "Likes Notifications",
+    description: "Get notified when someone likes your content.",
+  },
+  {
+    key: "comments_notifications",
+    title: "Comments",
+    description: "Get notified when someone comments on your video.",
+  },
+  {
+    key: "replies_notifications",
+    title: "Replies",
+    description: "Get notified when someone replies to your comment.",
+  },
+  {
+    key: "followers_notifications",
+    title: "New Followers",
+    description: "Get notified when someone follows you.",
+  },
+  {
+    key: "mentions_notifications",
+    title: "Mentions",
+    description: "Get notified when someone mentions you.",
+  },
+  {
+    key: "system_notifications",
+    title: "System Notifications",
+    description: "Important updates and announcements from THRONES.",
+  },
+];
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// =====================================
+// REUSABLE TOGGLE (component ke bahar)
+// =====================================
+
+function SettingToggle({
+  title,
+  description,
+  checked,
+  disabled,
+  onChange,
+}: {
+  title: string;
+  description: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <label
+      className={`th-settings-toggle${disabled ? " disabled" : ""}`}
+    >
+      <div>
+        <strong>{title}</strong>
+        <span>{description}</span>
+      </div>
+
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+    </label>
+  );
+}
+
+// =====================================
 // MAIN COMPONENT
 // =====================================
 
@@ -109,7 +233,7 @@ export default function ProfileSettings() {
   const [blockedUsers, setBlockedUsers] =
     useState<BlockedUser[]>([]);
 
-  const [blockUserId, setBlockUserId] = useState("");
+  const [blockInput, setBlockInput] = useState("");
 
   // MESSAGE
   const [message, setMessage] = useState("");
@@ -117,7 +241,7 @@ export default function ProfileSettings() {
     useState<"success" | "error" | "">("");
 
   // =====================================
-  // MESSAGE HELPER
+  // HELPERS
   // =====================================
 
   function showMessage(
@@ -128,13 +252,26 @@ export default function ProfileSettings() {
     setMessageType(type);
   }
 
+  function setPrivacyField<K extends keyof PrivacySettings>(
+    key: K,
+    value: PrivacySettings[K]
+  ) {
+    setPrivacy((previous) => ({ ...previous, [key]: value }));
+  }
+
+  function setNotificationField<K extends keyof NotificationSettings>(
+    key: K,
+    value: NotificationSettings[K]
+  ) {
+    setNotifications((previous) => ({ ...previous, [key]: value }));
+  }
+
   // =====================================
   // LOAD ACCOUNT
   // =====================================
 
   useEffect(() => {
     loadAccount();
-
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -171,11 +308,7 @@ export default function ProfileSettings() {
       }
     } catch (error) {
       console.error("Settings loading error:", error);
-
-      showMessage(
-        "Unable to load settings.",
-        "error"
-      );
+      showMessage("Unable to load settings.", "error");
     } finally {
       setLoading(false);
     }
@@ -201,10 +334,8 @@ export default function ProfileSettings() {
       setAccount({
         language: data.language || "en",
         theme: data.theme || "midnight_royal",
-        email_notifications:
-          data.email_notifications ?? true,
-        push_notifications:
-          data.push_notifications ?? true,
+        email_notifications: data.email_notifications ?? true,
+        push_notifications: data.push_notifications ?? true,
         account_status: data.account_status || "active",
       });
 
@@ -249,12 +380,9 @@ export default function ProfileSettings() {
         allow_followers: data.allow_followers ?? true,
         allow_comments: data.allow_comments ?? true,
         allow_messages: data.allow_messages ?? true,
-        show_activity_status:
-          data.show_activity_status ?? true,
-        show_liked_videos:
-          data.show_liked_videos ?? true,
-        show_saved_videos:
-          data.show_saved_videos ?? false,
+        show_activity_status: data.show_activity_status ?? true,
+        show_liked_videos: data.show_liked_videos ?? true,
+        show_saved_videos: data.show_saved_videos ?? false,
       });
 
       return true;
@@ -294,18 +422,12 @@ export default function ProfileSettings() {
 
     if (data) {
       setNotifications({
-        likes_notifications:
-          data.likes_notifications ?? true,
-        comments_notifications:
-          data.comments_notifications ?? true,
-        replies_notifications:
-          data.replies_notifications ?? true,
-        followers_notifications:
-          data.followers_notifications ?? true,
-        mentions_notifications:
-          data.mentions_notifications ?? true,
-        system_notifications:
-          data.system_notifications ?? true,
+        likes_notifications: data.likes_notifications ?? true,
+        comments_notifications: data.comments_notifications ?? true,
+        replies_notifications: data.replies_notifications ?? true,
+        followers_notifications: data.followers_notifications ?? true,
+        mentions_notifications: data.mentions_notifications ?? true,
+        system_notifications: data.system_notifications ?? true,
       });
 
       return true;
@@ -319,11 +441,7 @@ export default function ProfileSettings() {
       });
 
     if (insertError) {
-      console.error(
-        "Notification settings insert:",
-        insertError
-      );
-
+      console.error("Notification settings insert:", insertError);
       return false;
     }
 
@@ -353,26 +471,17 @@ export default function ProfileSettings() {
       return true;
     }
 
-    const blockedIds = rows.map(
-      (item) => item.blocked_user_id
-    );
+    const blockedIds = rows.map((item) => item.blocked_user_id);
 
-    const {
-      data: profiles,
-      error: profileError,
-    } = await supabase
+    const { data: profiles, error: profileError } = await supabase
       .from("profiles")
       .select("id, username, display_name, avatar_url")
       .in("id", blockedIds);
 
     if (profileError) {
-      console.error(
-        "Blocked profiles error:",
-        profileError
-      );
+      console.error("Blocked profiles error:", profileError);
     }
 
-    const result: BlockedUser[] = rows.map
     const result: BlockedUser[] = rows.map((item) => ({
       ...item,
       profile: profiles?.find(
@@ -385,10 +494,8 @@ export default function ProfileSettings() {
   }
 
   // =====================================
-  // PART 2 CONTINUES
-  // =====================================
-  // =====================================
   // SAVE ALL SETTINGS
+  // account_status yahan se nahi bheja jata (security)
   // =====================================
 
   async function saveSettings() {
@@ -399,57 +506,46 @@ export default function ProfileSettings() {
 
     try {
       const results = await Promise.all([
-        supabase
-          .from("user_settings")
-          .upsert(
-            {
-              user_id: userId,
-              ...account,
-            },
-            { onConflict: "user_id" }
-          ),
+        supabase.from("user_settings").upsert(
+          {
+            user_id: userId,
+            language: account.language,
+            theme: account.theme,
+            email_notifications: account.email_notifications,
+            push_notifications: account.push_notifications,
+          },
+          { onConflict: "user_id" }
+        ),
 
-        supabase
-          .from("user_privacy_settings")
-          .upsert(
-            {
-              user_id: userId,
-              ...privacy,
-            },
-            { onConflict: "user_id" }
-          ),
+        supabase.from("user_privacy_settings").upsert(
+          {
+            user_id: userId,
+            ...privacy,
+          },
+          { onConflict: "user_id" }
+        ),
 
-        supabase
-          .from("notification_preferences")
-          .upsert(
-            {
-              user_id: userId,
-              ...notifications,
-            },
-            { onConflict: "user_id" }
-          ),
+        supabase.from("notification_preferences").upsert(
+          {
+            user_id: userId,
+            ...notifications,
+          },
+          { onConflict: "user_id" }
+        ),
       ]);
 
-      const failed = results.find(
-        (result) => result.error
-      );
+      const failed = results.find((result) => result.error);
 
       if (failed?.error) {
         throw failed.error;
       }
 
-      showMessage(
-        "All settings saved successfully!",
-        "success"
-      );
-
+      showMessage("All settings saved successfully!", "success");
     } catch (error) {
       console.error("Save settings error:", error);
 
       showMessage(
-        error instanceof Error
-          ? error.message
-          : "Settings save failed.",
+        error instanceof Error ? error.message : "Settings save failed.",
         "error"
       );
     } finally {
@@ -458,21 +554,35 @@ export default function ProfileSettings() {
   }
 
   // =====================================
+  // FIND USER (username ya user ID se)
+  // =====================================
+
+  async function resolveUserId(input: string): Promise<string | null> {
+    const value = input.trim().replace(/^@/, "");
+
+    if (!value) return null;
+
+    if (UUID_PATTERN.test(value)) return value;
+
+    const escaped = value.replace(/[%_\\]/g, "\\$&");
+
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id")
+      .ilike("username", escaped)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    return data?.id || null;
+  }
+
+  // =====================================
   // BLOCK USER
   // =====================================
 
   async function blockUser() {
-    if (!userId || !blockUserId.trim() || blocking) {
-      return;
-    }
-
-    const targetId = blockUserId.trim();
-
-    if (targetId === userId) {
-      showMessage(
-        "You cannot block yourself.",
-        "error"
-      );
+    if (!userId || !blockInput.trim() || blocking) {
       return;
     }
 
@@ -480,49 +590,49 @@ export default function ProfileSettings() {
     setMessage("");
 
     try {
-      const { data: existing, error: checkError } =
-        await supabase
-          .from("user_blocks")
-          .select("id")
-          .eq("blocker_id", userId)
-          .eq("blocked_user_id", targetId)
-          .maybeSingle();
+      const targetId = await resolveUserId(blockInput);
+
+      if (!targetId) {
+        showMessage("User not found.", "error");
+        return;
+      }
+
+      if (targetId === userId) {
+        showMessage("You cannot block yourself.", "error");
+        return;
+      }
+
+      const { data: existing, error: checkError } = await supabase
+        .from("user_blocks")
+        .select("id")
+        .eq("blocker_id", userId)
+        .eq("blocked_user_id", targetId)
+        .maybeSingle();
 
       if (checkError) throw checkError;
 
       if (existing) {
-        showMessage(
-          "This user is already blocked.",
-          "error"
-        );
+        showMessage("This user is already blocked.", "error");
         return;
       }
 
-      const { error } = await supabase
-        .from("user_blocks")
-        .insert({
-          blocker_id: userId,
-          blocked_user_id: targetId,
-        });
+      const { error } = await supabase.from("user_blocks").insert({
+        blocker_id: userId,
+        blocked_user_id: targetId,
+      });
 
       if (error) throw error;
 
-      setBlockUserId("");
+      setBlockInput("");
 
       await loadBlockedUsers(userId);
 
-      showMessage(
-        "User blocked successfully.",
-        "success"
-      );
-
+      showMessage("User blocked successfully.", "success");
     } catch (error) {
       console.error("Block user error:", error);
 
       showMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to block user.",
+        error instanceof Error ? error.message : "Unable to block user.",
         "error"
       );
     } finally {
@@ -554,30 +664,26 @@ export default function ProfileSettings() {
 
       await loadBlockedUsers(userId);
 
-      showMessage(
-        "User unblocked successfully.",
-        "success"
-      );
-
+      showMessage("User unblocked successfully.", "success");
     } catch (error) {
       console.error("Unblock user error:", error);
 
       showMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to unblock user.",
+        error instanceof Error ? error.message : "Unable to unblock user.",
         "error"
       );
     }
   }
 
   // =====================================
-  // LOGOUT
+  // LOGOUT (is device / saare devices)
   // =====================================
 
-  async function logout() {
+  async function logout(allDevices: boolean) {
     const confirmed = window.confirm(
-      "Are you sure you want to logout?"
+      allDevices
+        ? "Logout from all devices?"
+        : "Are you sure you want to logout?"
     );
 
     if (!confirmed) return;
@@ -585,57 +691,24 @@ export default function ProfileSettings() {
     setLoggingOut(true);
 
     try {
-      const { error } = await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut(
+        allDevices ? { scope: "global" } : undefined
+      );
 
       if (error) throw error;
 
       router.replace("/login");
       router.refresh();
-
     } catch (error) {
       console.error("Logout error:", error);
 
-      alert(
-        error instanceof Error
-          ? error.message
-          : "Logout failed."
+      showMessage(
+        error instanceof Error ? error.message : "Logout failed.",
+        "error"
       );
 
       setLoggingOut(false);
     }
-  }
-
-  // =====================================
-  // REUSABLE TOGGLE
-  // =====================================
-
-  function PrivacyToggle({
-    title,
-    description,
-    checked,
-    onChange,
-  }: {
-    title: string;
-    description: string;
-    checked: boolean;
-    onChange: (value: boolean) => void;
-  }) {
-    return (
-      <label className="th-settings-toggle">
-        <div>
-          <strong>{title}</strong>
-          <span>{description}</span>
-        </div>
-
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={(event) =>
-            onChange(event.target.checked)
-          }
-        />
-      </label>
-    );
   }
 
   // =====================================
@@ -656,15 +729,10 @@ export default function ProfileSettings() {
 
   return (
     <main className="th-settings-page">
-
       {/* HEADER */}
 
       <header className="th-settings-header">
-
-        <Link
-          href="/profile"
-          className="th-settings-back"
-        >
+        <Link href="/profile" className="th-settings-back">
           ←
         </Link>
 
@@ -672,26 +740,25 @@ export default function ProfileSettings() {
           <h1>Settings</h1>
           <p>Manage your THRONES account</p>
         </div>
-
       </header>
+
+      {message && (
+        <div className={`th-settings-message ${messageType}`}>
+          {message}
+        </div>
+      )}
 
       {/* ACCOUNT SETTINGS */}
 
       <section className="th-settings-section">
-
         <h2>ACCOUNT SETTINGS</h2>
 
-        <Link
-          href="/profile/edit"
-          className="th-settings-item"
-        >
+        <Link href="/profile/edit" className="th-settings-item">
           <div className="th-settings-icon">✎</div>
 
           <div>
             <strong>Edit Profile</strong>
-            <span>
-              Change name, username, bio and photo
-            </span>
+            <span>Change name, username, bio and photo</span>
           </div>
 
           <b>›</b>
@@ -711,27 +778,20 @@ export default function ProfileSettings() {
 
           <div>
             <strong>Account ID</strong>
-            <span className="th-account-id">
-              {userId}
-            </span>
+            <span className="th-account-id">{userId}</span>
           </div>
         </div>
 
         {/* LANGUAGE */}
 
         <div className="th-settings-control">
-          <label htmlFor="th-language">
-            Language
-          </label>
+          <label htmlFor="th-language">Language</label>
 
           <select
             id="th-language"
             value={account.language}
             onChange={(event) =>
-              setAccount({
-                ...account,
-                language: event.target.value,
-              })
+              setAccount({ ...account, language: event.target.value })
             }
           >
             <option value="en">English</option>
@@ -742,432 +802,157 @@ export default function ProfileSettings() {
         {/* APPEARANCE */}
 
         <div className="th-settings-control">
-          <label htmlFor="th-theme">
-            Appearance
-          </label>
+          <label htmlFor="th-theme">Appearance</label>
 
           <select
             id="th-theme"
             value={account.theme}
             onChange={(event) =>
-              setAccount({
-                ...account,
-                theme: event.target.value,
-              })
+              setAccount({ ...account, theme: event.target.value })
             }
           >
-            <option value="midnight_royal">
-              Midnight Royal
-            </option>
-
-            <option value="dark">
-              Dark
-            </option>
-
-            <option value="light">
-              Light
-            </option>
+            <option value="midnight_royal">THRONES Default</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
           </select>
         </div>
-
       </section>
 
       {/* PRIVACY SETTINGS */}
 
       <section className="th-settings-section">
+        <h2>PRIVACY</h2>
 
-        <h2>PRIVACY & SECURITY</h2>
-
-        <PrivacyToggle
-          title="Private Profile"
-          description="Only approved followers can view private content."
-          checked={privacy.is_private}
-          onChange={(value) =>
-            setPrivacy({
-              ...privacy,
-              is_private: value,
-            })
-          }
-        />
-
-        <PrivacyToggle
-          title="Allow Followers"
-          description="Allow users to follow your profile."
-          checked={privacy.allow_followers}
-          onChange={(value) =>
-            setPrivacy({
-              ...privacy,
-              allow_followers: value,
-            })
-          }
-        />
-
-        <PrivacyToggle
-          title="Allow Comments"
-          description="Allow comments on your content."
-          checked={privacy.allow_comments}
-          onChange={(value) =>
-            setPrivacy({
-              ...privacy,
-              allow_comments: value,
-            })
-          }
-        />
-
-        <PrivacyToggle
-          title="Allow Messages"
-          description="Allow other users to message you."
-          checked={privacy.allow_messages}
-          onChange={(value) =>
-            setPrivacy({
-              ...privacy,
-              allow_messages: value,
-            })
-          }
-        />
-
-        <PrivacyToggle
-          title="Activity Status"
-          description="Show your activity status."
-          checked={privacy.show_activity_status}
-          onChange={(value) =>
-            setPrivacy({
-              ...privacy,
-              show_activity_status: value,
-            })
-          }
-        />
-
-        <PrivacyToggle
-          title="Show Liked Videos"
-          description="Allow others to see liked videos."
-          checked={privacy.show_liked_videos}
-          onChange={(value) =>
-            setPrivacy({
-              ...privacy,
-              show_liked_videos: value,
-            })
-          }
-        />
-
-        <PrivacyToggle
-          title="Show Saved Videos"
-          description="Allow others to see saved videos."
-          checked={privacy.show_saved_videos}
-          onChange={(value) =>
-            setPrivacy({
-              ...privacy,
-              show_saved_videos: value,
-            })
-          }
-        />
-
+        {privacyItems.map((item) => (
+          <SettingToggle
+            key={item.key}
+            title={item.title}
+            description={item.description}
+            checked={privacy[item.key]}
+            disabled={item.disabled}
+            onChange={(value) => setPrivacyField(item.key, value)}
+          />
+        ))}
       </section>
 
-  // =====================================
-  // PART 3 CONTINUES
-  // =====================================
       {/* NOTIFICATION SETTINGS */}
 
       <section className="th-settings-section">
-
         <h2>NOTIFICATION PREFERENCES</h2>
 
-        <PrivacyToggle
-          title="Likes Notifications"
-          description="Get notified when someone likes your content."
-          checked={notifications.likes_notifications}
-          onChange={(value) =>
-            setNotifications({
-              ...notifications,
-              likes_notifications: value,
-            })
-          }
-        />
-
-        <PrivacyToggle
-          title="Comments Notifications"
-          description="Get notified about new comments."
-          checked={notifications.comments_notifications}
-          onChange={(value) =>
-            setNotifications({
-              ...notifications,
-              comments_notifications: value,
-            })
-          }
-        />
-
-        <PrivacyToggle
-          title="Replies Notifications"
-          description="Get notified when someone replies to you."
-          checked={notifications.replies_notifications}
-          onChange={(value) =>
-            setNotifications({
-              ...notifications,
-              replies_notifications: value,
-            })
-          }
-        />
-
-        <PrivacyToggle
-          title="New Followers"
-          description="Get notified about new followers and requests."
-          checked={notifications.followers_notifications}
-          onChange={(value) =>
-            setNotifications({
-              ...notifications,
-              followers_notifications: value,
-            })
-          }
-        />
-
-        <PrivacyToggle
-          title="Mentions"
-          description="Get notified when someone mentions you."
-          checked={notifications.mentions_notifications}
-          onChange={(value) =>
-            setNotifications({
-              ...notifications,
-              mentions_notifications: value,
-            })
-          }
-        />
-
-        <PrivacyToggle
-          title="System Notifications"
-          description="Important THRONES account updates."
-          checked={notifications.system_notifications}
-          onChange={(value) =>
-            setNotifications({
-              ...notifications,
-              system_notifications: value,
-            })
-          }
-        />
-
-        <PrivacyToggle
-          title="Email Notifications"
-          description="Receive account-related emails."
-          checked={account.email_notifications}
-          onChange={(value) =>
-            setAccount({
-              ...account,
-              email_notifications: value,
-            })
-          }
-        />
-
-        <PrivacyToggle
-          title="Push Notifications"
-          description="Receive browser or device notifications."
-          checked={account.push_notifications}
-          onChange={(value) =>
-            setAccount({
-              ...account,
-              push_notifications: value,
-            })
-          }
-        />
-
+        {notificationItems.map((item) => (
+          <SettingToggle
+            key={item.key}
+            title={item.title}
+            description={item.description}
+            checked={notifications[item.key]}
+            onChange={(value) =>
+              setNotificationField(item.key, value)
+            }
+          />
+        ))}
       </section>
 
       {/* BLOCKED USERS */}
 
       <section className="th-settings-section">
-
         <h2>BLOCKED USERS</h2>
 
-        <p className="th-settings-empty">
-          Enter the account ID of the user you want to block.
-        </p>
-
-        <div className="th-block-user-form">
-
+        <div className="th-blocked-form">
           <input
             type="text"
-            value={blockUserId}
-            onChange={(event) =>
-              setBlockUserId(event.target.value)
-            }
-            placeholder="Enter user ID"
+            value={blockInput}
+            onChange={(event) => setBlockInput(event.target.value)}
+            placeholder="Username ya User ID"
+            aria-label="Username or user ID to block"
           />
 
           <button
             type="button"
             onClick={blockUser}
-            disabled={
-              !blockUserId.trim() || blocking
-            }
+            disabled={blocking || !blockInput.trim()}
           >
-            {blocking ? "Blocking..." : "Block User"}
+            {blocking ? "Blocking..." : "Block"}
           </button>
-
         </div>
 
         {blockedUsers.length === 0 ? (
-
-          <p className="th-settings-empty">
-            No blocked users yet.
-          </p>
-
+          <p className="th-settings-empty">No blocked users.</p>
         ) : (
+          <div className="th-blocked-list">
+            {blockedUsers.map((item) => {
+              const name =
+                item.profile?.display_name ||
+                item.profile?.username ||
+                "THRONES User";
 
-          <div className="th-blocked-users-list">
-
-            {blockedUsers.map((blocked) => (
-
-              <div
-                className="th-blocked-user"
-                key={blocked.id}
-              >
-
-                <div className="th-blocked-user-info">
-
-                  {blocked.profile?.avatar_url ? (
-
-                    <img
-                      src={blocked.profile.avatar_url}
-                      alt="User avatar"
-                    />
-
-                  ) : (
-
-                    <span className="th-blocked-avatar">
-                      U
-                    </span>
-
-                  )}
-
-                  <div>
-
-                    <strong>
-                      {blocked.profile?.display_name ||
-                        blocked.profile?.username ||
-                        "THRONES User"}
-                    </strong>
-
-                    <span>
-                      @{blocked.profile?.username || "user"}
-                    </span>
-
+              return (
+                <div className="th-blocked-row" key={item.id}>
+                  <div className="th-blocked-avatar">
+                    {item.profile?.avatar_url ? (
+                      <img src={item.profile.avatar_url} alt={name} />
+                    ) : (
+                      <span>{name.charAt(0).toUpperCase()}</span>
+                    )}
                   </div>
 
+                  <div className="th-blocked-info">
+                    <strong>{name}</strong>
+                    {item.profile?.username && (
+                      <span>@{item.profile.username}</span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => unblockUser(item.blocked_user_id)}
+                  >
+                    Unblock
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    unblockUser(blocked.blocked_user_id)
-                  }
-                >
-                  Unblock
-                </button>
-
-              </div>
-
-            ))}
-
+              );
+            })}
           </div>
-
         )}
-
       </section>
 
-      {/* STATUS MESSAGE */}
-
-      {message && (
-
-        <div
-          className="th-settings-message"
-          role="status"
-          style={{
-            color:
-              messageType === "error"
-                ? "#FF6565"
-                : "#63E6BE",
-            borderColor:
-              messageType === "error"
-                ? "rgba(255,101,101,0.35)"
-                : "rgba(99,230,190,0.25)",
-          }}
-        >
-          {message}
-        </div>
-
-      )}
-
-      {/* SAVE SETTINGS */}
-
-      <button
-        type="button"
-        className="th-save-settings-btn"
-        onClick={saveSettings}
-        disabled={saving}
-      >
-        {saving
-          ? "Saving Settings..."
-          : "Save All Settings"}
-      </button>
-
-      {/* MORE */}
+      {/* SECURITY */}
 
       <section className="th-settings-section">
+        <h2>SECURITY</h2>
 
-        <h2>MORE</h2>
-
-        <Link
-          href="/"
-          className="th-settings-item"
+        <button
+          type="button"
+          className="th-settings-secondary"
+          onClick={() => logout(true)}
+          disabled={loggingOut}
         >
-          <div className="th-settings-icon">
-            ⌂
-          </div>
+          Logout From All Devices
+        </button>
 
-          <div>
-            <strong>Back to Home</strong>
-            <span>Return to THRONES homepage.</span>
-          </div>
-
-          <b>›</b>
-        </Link>
-
-        <Link
-          href="/profile"
-          className="th-settings-item"
+        <button
+          type="button"
+          className="th-settings-danger"
+          onClick={() => logout(false)}
+          disabled={loggingOut}
         >
-          <div className="th-settings-icon">
-            ◉
-          </div>
-
-          <div>
-            <strong>My Profile</strong>
-            <span>View your creator profile.</span>
-          </div>
-
-          <b>›</b>
-        </Link>
-
+          {loggingOut ? "Logging out..." : "Logout"}
+        </button>
       </section>
 
-      {/* LOGOUT */}
+      {/* SAVE BAR */}
 
-      <button
-        type="button"
-        className="th-logout-btn"
-        onClick={logout}
-        disabled={loggingOut}
-      >
-        {loggingOut
-          ? "Logging Out..."
-          : "Logout"}
-      </button>
-
-      {/* FOOTER */}
-
-      <p className="th-settings-version">
-        THRONES · BEYOND ENTERTAINMENT
-      </p>
-
+      <div className="th-settings-savebar">
+        <button
+          type="button"
+          className="th-settings-save"
+          onClick={saveSettings}
+          disabled={saving}
+        >
+          {saving ? "Saving..." : "Save Settings"}
+        </button>
+      </div>
     </main>
   );
 }
+
