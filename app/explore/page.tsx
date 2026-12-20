@@ -1,5 +1,8 @@
 "use client";
 
+<NotificationBell />
+import NotificationBell from "../components/NotificationBell";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
