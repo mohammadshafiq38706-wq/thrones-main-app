@@ -1,0 +1,111 @@
+/* =====================================
+   THRONES PUBLIC CREATOR PROFILE
+   MIDNIGHT ROYAL THEME
+===================================== */
+
+@keyframes thronesSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* PAGE */
+
+.th-public-profile {
+  min-height: 100vh;
+  background: #090D18;
+  color: #F4F7FF;
+  overflow-x: hidden;
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 600px) {
+  .th-public-profile {
+    padding-bottom: 85px;
+  }
+
+  .th-public-profile .th-profile-container {
+    padding: 25px 15px;
+  }
+
+  .th-public-profile .th-profile-header {
+    gap: 15px;
+  }
+
+  .th-public-profile .th-avatar {
+    width: 90px;
+    height: 90px;
+  }
+
+  .th-public-profile .th-display-name {
+    font-size: 22px;
+  }
+
+  .th-public-profile .th-stats {
+    gap: 25px;
+  }
+
+  .th-public-profile .th-action-buttons {
+    gap: 8px;
+  }
+
+  .th-public-profile .th-video-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .th-public-profile .th-bottom-nav {
+    height: 62px;
+  }
+}
+
+/* TABLET */
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .th-public-profile .th-video-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* BUTTON INTERACTIONS */
+
+.th-public-profile button {
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.th-public-profile button:active {
+  transform: scale(0.96);
+}
+
+.th-public-profile button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* VIDEO HOVER */
+
+.th-public-profile .th-video-card {
+  transition: transform 0.25s ease;
+}
+
+.th-public-profile .th-video-card:hover {
+  transform: translateY(-4px);
+}
+
+/* LINKS */
+
+.th-public-profile a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* SCROLLBAR */
+
+.th-public-profile::-webkit-scrollbar {
+  width: 6px;
+}
+
+.th-public-profile::-webkit-scrollbar-thumb {
+  background: #8B7CFF;
+  border-radius: 10px;
+}
