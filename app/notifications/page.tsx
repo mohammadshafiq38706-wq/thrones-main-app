@@ -1,10 +1,12 @@
 "use client";
 
+<NotificationBell />
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
 import "./notifications.css";
+import NotificationBell from "../components/NotificationBell";
 
 type Notification = {
   id: string;
