@@ -1,5 +1,7 @@
 "use client";
 
+import "./shorts.css";
+
 import BottomNavigation from "../components/BottomNavigation";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
