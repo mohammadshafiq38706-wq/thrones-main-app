@@ -2761,3 +2761,67 @@ button {
   text-decoration: none;
   font-size: 20px;
 }
+/* THRONES SHORTS V22 HEADER */
+
+.shorts-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.shorts-search-link {
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.shorts-search-link svg {
+  width: 23px;
+  height: 23px;
+}
+
+.shorts-explore-link {
+  color: #00E5A8;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.shorts-header-actions .thrones-notification-bell {
+  flex-shrink: 0;
+}
+
+.short-creator {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  color: white;
+  text-decoration: none;
+}
+
+.short-creator:hover {
+  color: #00E5A8;
+}
+
+.short-creator img {
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+@media (max-width: 480px) {
+  .shorts-header-actions {
+    gap: 7px;
+  }
+
+  .shorts-explore-link {
+    font-size: 10px;
+  }
+
+  .shorts-logo {
+    font-size: 14px;
+  }
+}
