@@ -1,8 +1,7 @@
 "use client";
 
-
 import BottomNavigation from "../components/BottomNavigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
 import "./profile.css";
@@ -30,158 +29,285 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [videos, setVideos] = useState<Video[]>([]);
   const [likedVideos, setLikedVideos] = useState<Video[]>([]);
+
   const [followers, setFollowers] = useState(0);
   const [following, setFollowing] = useState(0);
+
   const [activeTab, setActiveTab] = useState<Tab>("posts");
+
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [sharing, setSharing] = useState(false);
 
-  useEffect(() => {
-    loadProfile();
-  }, []);
-
-  async function loadProfile() {
+  const loadProfile = useCallback(async () => {
     setLoading(true);
+    setError("");
 
     try {
       const {
         data: { user },
+        error: authError,
       } = await supabase.auth.getUser();
 
+      if (authError) {
+        throw authError;
+      }
+
       if (!user) {
+        setProfile(null);
+        setVideos([]);
+        setLikedVideos([]);
         setLoading(false);
         return;
       }
 
-      const { data: profileData } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle();
+      // PROFILE
+      const { data: profileData, error: profileError } =
+        await supabase
+          .from("profiles")
+          .select(
+            "id, username, display_name, bio, avatar_url"
+          )
+          .eq("id", user.id)
+          .maybeSingle();
+
+      if (profileError) {
+        throw profileError;
+      }
+
+      if (!profileData) {
+        setProfile(null);
+        setVideos([]);
+        setLikedVideos([]);
+        setError("Profile not found. Please complete your profile.");
+        return;
+      }
 
       setProfile(profileData);
 
-      const { data: videoData } = await supabase
-        .from("videos")
-        .select("id,title,video_url,thumbnail_url,views,is_short")
-        .eq("user_id", user.id)
-        .eq("status", "published")
-        .order("created_at", { ascending: false });
+      // USER VIDEOS
+      const { data: videoData, error: videoError } =
+        await supabase
+          .from("videos")
+          .select(
+            "id, title, video_url, thumbnail_url, views, is_short"
+          )
+          .eq("user_id", user.id)
+          .eq("status", "published")
+          .order("created_at", { ascending: false });
+
+      if (videoError) {
+        throw videoError;
+      }
 
       setVideos(videoData || []);
 
-      const { count: followerCount } = await supabase
-        .from("creator_follows")
-        .select("*", { count: "exact", head: true })
-        .eq("creator_id", user.id);
+      // FOLLOWERS
+      const { count: followerCount, error: followerError } =
+        await supabase
+          .from("creator_follows")
+          .select("*", {
+            count: "exact",
+            head: true,
+          })
+          .eq("creator_id", user.id);
 
-      const { count: followingCount } = await supabase
-        .from("creator_follows")
-        .select("*", { count: "exact", head: true })
-        .eq("follower_id", user.id);
+      if (followerError) {
+        throw followerError;
+      }
 
       setFollowers(followerCount || 0);
+
+      // FOLLOWING
+      const { count: followingCount, error: followingError } =
+        await supabase
+          .from("creator_follows")
+          .select("*", {
+            count: "exact",
+            head: true,
+          })
+          .eq("follower_id", user.id);
+
+      if (followingError) {
+        throw followingError;
+      }
+
       setFollowing(followingCount || 0);
 
-      const { data: likedData } = await supabase
-        .from("video_likes")
-        .select("video_id")
-        .eq("user_id", user.id);
+      // LIKED VIDEOS
+      const { data: likedData, error: likedError } =
+        await supabase
+          .from("video_likes")
+          .select("video_id")
+          .eq("user_id", user.id);
+
+      if (likedError) {
+        throw likedError;
+      }
 
       if (likedData && likedData.length > 0) {
         const ids = likedData.map((item) => item.video_id);
 
-        const { data: likedVideoData } = await supabase
-          .from("videos")
-          .select("id,title,video_url,thumbnail_url,views,is_short")
-          .in("id", ids)
-          .eq("status", "published");
+        const { data: likedVideoData, error: likedVideoError } =
+          await supabase
+            .from("videos")
+            .select(
+              "id, title, video_url, thumbnail_url, views, is_short"
+            )
+            .in("id", ids)
+            .eq("status", "published")
+            .order("created_at", { ascending: false });
+
+        if (likedVideoError) {
+          throw likedVideoError;
+        }
 
         setLikedVideos(likedVideoData || []);
       } else {
         setLikedVideos([]);
       }
-    } catch (error) {
-      console.error("Profile loading error:", error);
+    } catch (err) {
+      console.error("Profile loading error:", err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load your profile."
+      );
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
+  useEffect(() => {
+    loadProfile();
+  }, [loadProfile]);
+
+  // SHARE PROFILE
   async function shareProfile() {
-    if (!profile) return;
+    if (!profile || sharing) return;
+
+    setSharing(true);
 
     const url = `${window.location.origin}/user/${profile.id}`;
 
-    if (navigator.share) {
-      try {
+    try {
+      if (navigator.share) {
         await navigator.share({
           title: "THRONES Profile",
-          text: `Check out ${profile.display_name || "this creator"} on THRONES`,
+          text: `Check out ${
+            profile.display_name || "this creator"
+          } on THRONES`,
           url,
         });
-      } catch {
-        // Sharing cancelled
-      }
-    } else {
-      try {
+      } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(url);
         alert("Profile link copied!");
-      } catch {
-        alert("Unable to copy profile link.");
+      } else {
+        window.prompt("Copy your profile link:", url);
       }
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        err.name !== "AbortError"
+      ) {
+        console.error("Share error:", err);
+        window.prompt("Copy your profile link:", url);
+      }
+    } finally {
+      setSharing(false);
     }
   }
 
+  // LOADING
   if (loading) {
     return (
-      <div className="th-profile-loading">
-        <div className="th-loader" />
-        <p>Loading THRONES Profile...</p>
-      </div>
+      <main className="th-profile-page">
+        <div className="th-profile-loading">
+          <div className="th-loader" />
+          <p>Loading THRONES Profile...</p>
+        </div>
+
+        <BottomNavigation />
+      </main>
     );
   }
 
+  // LOGIN REQUIRED
   if (!profile) {
     return (
-      <div className="th-profile-loading">
-        <h2>Login Required</h2>
-        <Link href="/login">Login to THRONES</Link>
-      </div>
+      <main className="th-profile-page">
+        <div className="th-profile-loading">
+          <h2>
+            {error ? "Profile Unavailable" : "Login Required"}
+          </h2>
+
+          <p>
+            {error ||
+              "Please login to access your THRONES Profile."}
+          </p>
+
+          {error ? (
+            <button onClick={loadProfile}>
+              Try Again
+            </button>
+          ) : (
+            <Link href="/login">
+              Login to THRONES
+            </Link>
+          )}
+        </div>
+
+        <BottomNavigation />
+      </main>
     );
   }
 
-  const displayName = profile.display_name || "THRONES User";
+  const displayName =
+    profile.display_name || "THRONES User";
+
+  const posts = videos.filter(
+    (video) => !video.is_short
+  );
+
+  const shorts = videos.filter(
+    (video) => video.is_short
+  );
 
   const visibleVideos =
     activeTab === "posts"
-      ? videos.filter((video) => !video.is_short)
+      ? posts
       : activeTab === "shorts"
-        ? videos.filter((video) => video.is_short)
+        ? shorts
         : likedVideos;
 
   return (
     <main className="th-profile-page">
 
-      {/* Background Effects */}
+      {/* BACKGROUND */}
       <div className="th-profile-glow th-glow-one" />
       <div className="th-profile-glow th-glow-two" />
 
-      {/* Header */}
+      {/* HEADER */}
       <header className="th-profile-header">
         <Link href="/" className="th-profile-logo">
           THRONES<span>.</span>
         </Link>
 
-        <Link href="/profile/settings" className="th-settings-btn">
+        <Link
+          href="/settings"
+          className="th-settings-btn"
+          aria-label="Settings"
+        >
           ⚙
         </Link>
       </header>
 
-      {/* Profile Card */}
+      {/* PROFILE CARD */}
       <section className="th-profile-card">
 
         <div className="th-profile-cover">
           <div className="th-cover-orb" />
+
           <span className="th-cover-label">
             CREATE YOUR WORLD
           </span>
@@ -189,12 +315,13 @@ export default function ProfilePage() {
 
         <div className="th-profile-main">
 
-          {/* Avatar */}
+          {/* AVATAR */}
           <div className="th-profile-avatar-wrap">
+
             {profile.avatar_url ? (
               <img
                 src={profile.avatar_url}
-                alt="Profile"
+                alt={`${displayName} profile`}
                 className="th-profile-avatar"
               />
             ) : (
@@ -204,58 +331,87 @@ export default function ProfilePage() {
             )}
 
             <span className="th-online-dot" />
+
           </div>
 
+          {/* NAME */}
           <div className="th-profile-name-row">
+
             <div>
               <h1>{displayName}</h1>
+
               <p className="th-profile-username">
                 @{profile.username || "thronesuser"}
               </p>
             </div>
 
-            <span className="th-creator-badge">✦ CREATOR</span>
+            <span className="th-creator-badge">
+              ✦ CREATOR
+            </span>
+
           </div>
 
+          {/* BIO */}
           <p className="th-profile-bio">
-            {profile.bio || "Welcome to my THRONES world. ✨"}
+            {profile.bio ||
+              "Welcome to my THRONES world. ✨"}
           </p>
 
-          {/* Stats */}<div className="th-profile-stats">
+          {/* STATS */}
+          <div className="th-profile-stats">
 
-  <div className="th-stat">
-    <strong>{videos.length}</strong>
-    <span>Posts</span>
-  </div>
+            <div className="th-stat">
+              <strong>
+                {posts.length.toLocaleString()}
+              </strong>
+              <span>Posts</span>
+            </div>
 
-  <Link href="/profile/followers" className="th-stat">
-    <strong>{followers.toLocaleString()}</strong>
-    <span>Followers</span>
-  </Link>
+            <Link
+              href="/profile/followers"
+              className="th-stat"
+            >
+              <strong>
+                {followers.toLocaleString()}
+              </strong>
+              <span>Followers</span>
+            </Link>
 
-  <Link href="/profile/following" className="th-stat">
-    <strong>{following.toLocaleString()}</strong>
-    <span>Following</span>
-  </Link>
+            <Link
+              href="/profile/following"
+              className="th-stat"
+            >
+              <strong>
+                {following.toLocaleString()}
+              </strong>
+              <span>Following</span>
+            </Link>
 
-</div>
+          </div>
 
-          {/* Actions */}
+          {/* ACTIONS */}
           <div className="th-profile-actions">
 
-            <Link href="/profile/edit" className="th-edit-btn">
+            <Link
+              href="/profile/edit"
+              className="th-edit-btn"
+            >
               Edit Profile
             </Link>
 
             <button
               onClick={shareProfile}
               className="th-share-btn"
+              disabled={sharing}
             >
-              ↗ Share Profile
+              {sharing
+                ? "Sharing..."
+                : "↗ Share Profile"}
             </button>
 
           </div>
 
+          {/* PUBLIC PROFILE */}
           <Link
             href={`/user/${profile.id}`}
             className="th-public-profile-link"
@@ -266,39 +422,62 @@ export default function ProfilePage() {
         </div>
       </section>
 
-      {/* Content */}
+      {/* CONTENT */}
       <section className="th-profile-content">
 
         <div className="th-content-heading">
+
           <div>
             <h2>My Content</h2>
             <p>Your creative universe</p>
           </div>
 
-          <Link href="/create" className="th-create-btn">
+          <Link
+            href="/create"
+            className="th-create-btn"
+          >
             + Create
           </Link>
+
         </div>
 
-        {/* Tabs */}
+        {/* DATA ERROR */}
+        {error && (
+          <div className="th-empty-content">
+            <h3>Some profile data could not load</h3>
+            <p>{error}</p>
+
+            <button onClick={loadProfile}>
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* TABS */}
         <div className="th-profile-tabs">
 
           <button
-            className={activeTab === "posts" ? "active" : ""}
+            className={
+              activeTab === "posts" ? "active" : ""
+            }
             onClick={() => setActiveTab("posts")}
           >
             ▦ Posts
           </button>
 
           <button
-            className={activeTab === "shorts" ? "active" : ""}
+            className={
+              activeTab === "shorts" ? "active" : ""
+            }
             onClick={() => setActiveTab("shorts")}
           >
             ▷ Shorts
           </button>
 
           <button
-            className={activeTab === "liked" ? "active" : ""}
+            className={
+              activeTab === "liked" ? "active" : ""
+            }
             onClick={() => setActiveTab("liked")}
           >
             ♡ Liked
@@ -306,18 +485,40 @@ export default function ProfilePage() {
 
         </div>
 
-        {/* Video Grid */}
+        {/* EMPTY STATE */}
         {visibleVideos.length === 0 ? (
 
           <div className="th-empty-content">
-            <div className="th-empty-icon">✦</div>
-            <h3>No content yet</h3>
-            <p>Your creative journey starts here.</p>
-            <Link href="/create">Upload Your First Video</Link>
+
+            <div className="th-empty-icon">
+              ✦
+            </div>
+
+            <h3>
+              {activeTab === "posts"
+                ? "No Posts Yet"
+                : activeTab === "shorts"
+                  ? "No Shorts Yet"
+                  : "No Liked Videos"}
+            </h3>
+
+            <p>
+              {activeTab === "liked"
+                ? "Videos you like will appear here."
+                : "Your creative journey starts here."}
+            </p>
+
+            {activeTab !== "liked" && (
+              <Link href="/create">
+                Upload Your First Video
+              </Link>
+            )}
+
           </div>
 
         ) : (
 
+          /* VIDEO GRID */
           <div className="th-profile-grid">
 
             {visibleVideos.map((video) => (
@@ -334,6 +535,7 @@ export default function ProfilePage() {
                     <img
                       src={video.thumbnail_url}
                       alt={video.title}
+                      loading="lazy"
                     />
                   ) : (
                     <div className="th-video-placeholder">
@@ -342,18 +544,29 @@ export default function ProfilePage() {
                   )}
 
                   {video.is_short && (
-                    <span className="th-short-label">SHORT</span>
+                    <span className="th-short-label">
+                      SHORT
+                    </span>
                   )}
 
-                  <span className="th-video-play">▶</span>
+                  <span className="th-video-play">
+                    ▶
+                  </span>
 
                 </div>
 
                 <div className="th-video-info">
+
                   <h3>{video.title}</h3>
+
                   <span>
-                    ◉ {Number(video.views || 0).toLocaleString()} views
+                    ◉{" "}
+                    {Number(
+                      video.views || 0
+                    ).toLocaleString()}{" "}
+                    views
                   </span>
+
                 </div>
 
               </Link>
@@ -366,34 +579,8 @@ export default function ProfilePage() {
 
       </section>
 
-      {/* Bottom Navigation */}
-      <nav className="th-profile-bottom-nav">
-
-        <Link href="/">
-          <span>⌂</span>
-          Home
-        </Link>
-
-        <Link href="/explore">
-          <span>⌕</span>
-          Explore
-        </Link>
-
-        <Link href="/create" className="th-nav-create">
-          <span>+</span>
-</Link>
-
-        <Link href="/shorts">
-          <span>▷</span>
-          Shorts
-        </Link>
-
-        <Link href="/profile" className="th-nav-active">
-          <span>◉</span>
-          Profile
-        </Link>
-
-      </nav>
+      {/* SHARED BOTTOM NAVIGATION */}
+      <BottomNavigation />
 
     </main>
   );
