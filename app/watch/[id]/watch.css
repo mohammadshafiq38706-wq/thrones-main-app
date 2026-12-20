@@ -626,3 +626,45 @@
 .watch-view-playlists-link:hover {
   color: #00e5a8;
 }
+.watch-comment-area {
+  position: relative;
+  width: 100%;
+}
+
+.watch-comment-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.watch-emoji-toggle {
+  min-width: 42px;
+  height: 42px;
+  border: 1px solid #29334b;
+  border-radius: 10px;
+  background: #151f31;
+  color: white;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.watch-gif-emoji-container {
+  margin-top: 12px;
+  position: relative;
+  z-index: 20;
+}
+
+.watch-gif-emoji-container .thrones-picker {
+  width: 100%;
+  max-width: 380px;
+}
+
+@media (max-width: 480px) {
+  .watch-comment-form {
+    gap: 5px;
+  }
+
+  .watch-emoji-toggle {
+    min-width: 38px;
+  }
+}
