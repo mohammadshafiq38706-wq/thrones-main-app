@@ -5,7 +5,6 @@ import {
   useState,
   useRef,
   type FormEvent,
-  type SyntheticEvent,
 } from "react";
 
 import { useParams, useRouter } from "next/navigation";
@@ -20,33 +19,36 @@ type Video = {
   title: string;
   description: string | null;
   video_url: string;
-  thumbnail_url: string | null;
-  views: number;
-  likes_count: number;
-  is_short: boolean;
-  created_at: string;
+  thumbnail_url?: string | null;
+  category?: string | null;
+  created_at?: string;
 };
 
 type Profile = {
   id: string;
-  username: string | null;
-  display_name: string | null;
-  avatar_url: string | null;
+  username?: string | null;
+  full_name?: string | null;
+  avatar_url?: string | null;
 };
 
 type Comment = {
   id: string;
+  video_id: string;
   user_id: string;
   comment_text: string;
   created_at: string;
+  parent_comment_id: string | null;
+  is_pinned: boolean;
+  edited_at: string | null;
   profile?: Profile;
+  likes_count: number;
+  liked_by_me: boolean;
 };
 
 type Playlist = {
   id: string;
-  user_id: string;
-  title: string;
-  visibility: "public" | "private";
+  name: string;
+  description?: string | null;
 };
 
 export default function WatchPage() {
@@ -55,146 +57,75 @@ export default function WatchPage() {
 
   const videoId = params.id as string;
 
-  const videoRef = useRef<HTMLVideoElement>(null);
-
-  const watchSecondsRef = useRef(0);
-  const lastTimeRef = useRef<number | null>(null);
-  const viewSubmittedRef = useRef(false);
-  const trackingVideoRef = useRef<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const [video, setVideo] = useState<Video | null>(null);
   const [creator, setCreator] = useState<Profile | null>(null);
-  const [relatedVideos, setRelatedVideos] = useState<Video[]>([]);
+
   const [comments, setComments] = useState<Comment[]>([]);
+  const [relatedVideos, setRelatedVideos] = useState<Video[]>([]);
 
   const [userId, setUserId] = useState<string | null>(null);
 
+  const [loading, setLoading] = useState(true);
+  const [commentLoading, setCommentLoading] = useState(false);
+
+  const [commentText, setCommentText] = useState("");
+  const [replyText, setReplyText] = useState("");
+
+  const [replyingTo, setReplyingTo] = useState<Comment | null>(null);
+
+  const [editingCommentId, setEditingCommentId] =
+    useState<string | null>(null);
+
+  const [editingText, setEditingText] = useState("");
+
+  const [commentSort, setCommentSort] =
+    useState<"newest" | "top">("newest");
+
+  const [commentActionId, setCommentActionId] =
+    useState<string | null>(null);
+
+  const [expandedReplies, setExpandedReplies] =
+    useState<string[]>([]);
+
+  const [reportingCommentId, setReportingCommentId] =
+    useState<string | null>(null);
+
+  const [reportReason, setReportReason] = useState("Spam");
+
+  const [reportDetails, setReportDetails] = useState("");
+
+  const [commentMessage, setCommentMessage] = useState("");
+
   const [liked, setLiked] = useState(false);
+  const [likesCount, setLikesCount] = useState(0);
+
   const [saved, setSaved] = useState(false);
   const [following, setFollowing] = useState(false);
 
-  const [likesCount, setLikesCount] = useState(0);
-  const [commentText, setCommentText] = useState("");
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [showPlaylistModal, setShowPlaylistModal] = useState(false);
 
-  const [loading, setLoading] = useState(true);
-  const [sendingComment, setSendingComment] = useState(false);
+  const [playlistVideoIds, setPlaylistVideoIds] =
+    useState<string[]>([]);
 
-  // GIF / Emoji
-  const [showGifEmoji, setShowGifEmoji] = useState(false);
+  const [viewCount, setViewCount] = useState(0);
 
-  // Playlist
-  const [playlistModalOpen, setPlaylistModalOpen] = useState(false);
-  const [userPlaylists, setUserPlaylists] = useState<Playlist[]>([]);
-  const [selectedPlaylistIds, setSelectedPlaylistIds] = useState<string[]>([]);
-  const [playlistLoading, setPlaylistLoading] = useState(false);
-  const [playlistActionId, setPlaylistActionId] = useState("");
-  const [playlistMessage, setPlaylistMessage] = useState("");
+  // -----------------------------
+  // INITIAL LOAD
+  // -----------------------------
 
   useEffect(() => {
     if (videoId) {
-      watchSecondsRef.current = 0;
-      lastTimeRef.current = null;
-      viewSubmittedRef.current = false;
-      trackingVideoRef.current = videoId;
       loadVideo();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId]);
 
-  function getGuestViewerKey() {
-    const storageKey = "thrones_guest_viewer_id";
-    let key = localStorage.getItem(storageKey);
-
-    if (!key) {
-      key =
-        typeof crypto !== "undefined" && crypto.randomUUID
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-      localStorage.setItem(storageKey, key);
-    }
-
-    return key;
-  }
-
-  async function recordView() {
-    if (viewSubmittedRef.current) return;
-    if (!videoId || trackingVideoRef.current !== videoId) return;
-    if (watchSecondsRef.current < 10) return;
-
-    viewSubmittedRef.current = true;
-
-    try {
-      const viewerKey = getGuestViewerKey();
-
-      const { data, error } = await supabase.rpc("record_video_view", {
-        p_video_id: videoId,
-        p_viewer_key: viewerKey,
-        p_watch_seconds: Math.floor(watchSecondsRef.current),
-      });
-
-      if (error) {
-        console.error("View tracking error:", error);
-        viewSubmittedRef.current = false;
-        return;
-      }
-
-      if (data === true) {
-        setVideo((previous) => {
-          if (!previous || previous.id !== videoId) return previous;
-
-          return {
-            ...previous,
-            views: Number(previous.views || 0) + 1,
-          };
-        });
-      }
-    } catch (error) {
-      console.error("View tracking failed:", error);
-      viewSubmittedRef.current = false;
-    }
-  }
-
-  function handleVideoPlay() {
-    const currentVideo = videoRef.current;
-    if (!currentVideo) return;
-    lastTimeRef.current = currentVideo.currentTime;
-  }
-
-  function handleTimeUpdate(event: SyntheticEvent<HTMLVideoElement>) {
-    const currentVideo = event.currentTarget;
-
-    if (currentVideo.paused || currentVideo.seeking) {
-      lastTimeRef.current = currentVideo.currentTime;
-      return;
-    }
-
-    if (viewSubmittedRef.current) return;
-    if (trackingVideoRef.current !== videoId) return;
-
-    const currentTime = currentVideo.currentTime;
-
-    if (lastTimeRef.current === null) {
-      lastTimeRef.current = currentTime;
-      return;
-    }
-
-    const difference = currentTime - lastTimeRef.current;
-
-    if (difference > 0 && difference <= 2) {
-      watchSecondsRef.current += difference;
-    }
-
-    lastTimeRef.current = currentTime;
-
-    if (watchSecondsRef.current >= 10) {
-      recordView();
-    }
-  }
-
-  function handleVideoPause() {
-    lastTimeRef.current = null;
-  }
+  // -----------------------------
+  // LOAD VIDEO
+  // -----------------------------
 
   async function loadVideo() {
     setLoading(true);
@@ -204,14 +135,14 @@ export default function WatchPage() {
         data: { user },
       } = await supabase.auth.getUser();
 
-      setUserId(user?.id || null);
+      const currentUserId = user?.id || null;
+      setUserId(currentUserId);
 
       const { data: videoData, error } = await supabase
         .from("videos")
         .select("*")
         .eq("id", videoId)
-        .eq("status", "published")
-        .maybeSingle();
+        .single();
 
       if (error || !videoData) {
         setVideo(null);
@@ -219,120 +150,555 @@ export default function WatchPage() {
         return;
       }
 
-      setVideo(videoData);
+      setVideo(videoData as Video);
 
       const { data: creatorData } = await supabase
         .from("profiles")
-        .select("id,username,display_name,avatar_url")
+        .select("*")
         .eq("id", videoData.user_id)
         .maybeSingle();
 
-      setCreator(creatorData);
+      setCreator(creatorData as Profile | null);
 
-      const { count: likeCount } = await supabase
+      const { count: totalLikes } = await supabase
         .from("video_likes")
         .select("*", { count: "exact", head: true })
         .eq("video_id", videoId);
 
-      setLikesCount(likeCount || 0);
+      setLikesCount(totalLikes || 0);
 
-      if (user) {
+      if (currentUserId) {
         const { data: likeData } = await supabase
           .from("video_likes")
           .select("id")
           .eq("video_id", videoId)
-          .eq("user_id", user.id)
+          .eq("user_id", currentUserId)
           .maybeSingle();
 
         setLiked(!!likeData);
 
-        const { data: savedData } = await supabase
+        const { data: saveData } = await supabase
           .from("saved_videos")
           .select("id")
           .eq("video_id", videoId)
-          .eq("user_id", user.id)
+          .eq("user_id", currentUserId)
           .maybeSingle();
 
-        setSaved(!!savedData);
+        setSaved(!!saveData);
 
         const { data: followData } = await supabase
           .from("creator_follows")
           .select("id")
-          .eq("follower_id", user.id)
           .eq("creator_id", videoData.user_id)
+          .eq("follower_id", currentUserId)
           .maybeSingle();
 
         setFollowing(!!followData);
-      } else {
-        setLiked(false);
-        setSaved(false);
-        setFollowing(false);
       }
 
-      await loadComments();
+      await loadComments(currentUserId);
 
       const { data: relatedData } = await supabase
         .from("videos")
-        .select(
-          "id,user_id,title,description,video_url,thumbnail_url,views,likes_count,is_short,created_at"
-        )
+        .select("*")
         .eq("status", "published")
         .neq("id", videoId)
-        .order("created_at", { ascending: false })
-        .limit(8);
+        .limit(10);
 
-      setRelatedVideos(relatedData || []);
+      setRelatedVideos((relatedData || []) as Video[]);
+
     } catch (error) {
-      console.error("Watch page error:", error);
+      console.error("Video loading error:", error);
     } finally {
       setLoading(false);
     }
   }
 
-  async function loadComments() {
-    const { data, error } = await supabase
-      .from("video_comments")
-      .select("id,user_id,comment_text,created_at")
-      .eq("video_id", videoId)
-      .order("created_at", { ascending: false })
-      .limit(100);
+  // -----------------------------
+  // LOAD COMMENTS + REPLIES
+  // -----------------------------
 
-    if (error || !data) {
-      setComments([]);
+  async function loadComments(currentUserId: string | null = userId) {
+    setCommentLoading(true);
+
+    try {
+      const { data, error } = await supabase
+        .from("video_comments")
+        .select(`
+          id,
+          video_id,
+          user_id,
+          comment_text,
+          created_at,
+          parent_comment_id,
+          is_pinned,
+          edited_at
+        `)
+        .eq("video_id", videoId)
+        .order("created_at", { ascending: false })
+        .limit(200);
+
+      if (error) throw error;
+
+      const rows = data || [];
+
+      if (rows.length === 0) {
+        setComments([]);
+        return;
+      }
+
+      const userIds = [
+        ...new Set(rows.map((item) => item.user_id)),
+      ];
+
+      const commentIds = rows.map((item) => item.id);
+
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("*")
+        .in("id", userIds);
+
+      const { data: commentLikes } = await supabase
+        .from("video_comment_likes")
+        .select("comment_id,user_id")
+        .in("comment_id", commentIds);
+
+      const finalComments: Comment[] = rows.map((item) => {
+        const profile = profiles?.find(
+          (p) => p.id === item.user_id
+        );
+
+        const likes = (commentLikes || []).filter(
+          (like) => like.comment_id === item.id
+        );
+
+        return {
+          ...item,
+          profile: profile as Profile | undefined,
+          likes_count: likes.length,
+          liked_by_me: !!currentUserId &&
+            likes.some((like) => like.user_id === currentUserId),
+        };
+      });
+
+      setComments(finalComments);
+
+    } catch (error) {
+      console.error("Comments loading error:", error);
+    } finally {
+      setCommentLoading(false);
+    }
+  }
+
+  // -----------------------------
+  // GIF / EMOJI
+  // -----------------------------
+
+  function handleEmojiSelect(emoji: string) {
+    if (replyingTo) {
+      setReplyText((previous) => previous + emoji);
+    } else {
+      setCommentText((previous) => previous + emoji);
+    }
+  }
+
+  // -----------------------------
+  // POST COMMENT
+  // -----------------------------
+
+  async function handleCommentSubmit(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (!userId) {
+      router.push("/login");
       return;
     }
 
-    const userIds = [...new Set(data.map((item) => item.user_id))];
+    const text = commentText.trim();
 
-    let profiles: Profile[] = [];
+    if (!text) return;
 
-    if (userIds.length > 0) {
-      const { data: profileData } = await supabase
-        .from("profiles")
-        .select("id,username,display_name,avatar_url")
-        .in("id", userIds);
+    const { error } = await supabase
+      .from("video_comments")
+      .insert({
+        video_id: videoId,
+        user_id: userId,
+        comment_text: text,
+        parent_comment_id: null,
+      });
 
-      profiles = profileData || [];
+    if (error) {
+      setCommentMessage("Comment post nahi hua.");
+      return;
     }
 
-    setComments(
-      data.map((comment) => ({
-        ...comment,
-        profile: profiles.find((profile) => profile.id === comment.user_id),
-      }))
+    setCommentText("");
+    setCommentMessage("Comment posted successfully.");
+
+    await loadComments(userId);
+  }
+
+  // -----------------------------
+  // POST REPLY
+  // -----------------------------
+
+  async function handleReplySubmit(
+    event: FormEvent<HTMLFormElement>,
+    parentId: string
+  ) {
+    event.preventDefault();
+
+    if (!userId) {
+      router.push("/login");
+      return;
+    }
+
+    const text = replyText.trim();
+
+    if (!text) return;
+
+    const { error } = await supabase
+      .from("video_comments")
+      .insert({
+        video_id: videoId,
+        user_id: userId,
+        comment_text: text,
+        parent_comment_id: parentId,
+      });
+
+    if (error) {
+      setCommentMessage("Reply post nahi hua.");
+      return;
+    }
+
+    setReplyText("");
+    setReplyingTo(null);
+
+    setExpandedReplies((previous) =>
+      previous.includes(parentId)
+        ? previous
+        : [...previous, parentId]
+    );
+
+    await loadComments(userId);
+  }
+
+  // -----------------------------
+  // LIKE / UNLIKE COMMENT
+  // -----------------------------
+
+  async function handleCommentLike(comment: Comment) {
+    if (!userId) {
+      router.push("/login");
+      return;
+    }
+
+    setCommentActionId(comment.id);
+
+    try {
+      if (comment.liked_by_me) {
+        const { error } = await supabase
+          .from("video_comment_likes")
+          .delete()
+          .eq("comment_id", comment.id)
+          .eq("user_id", userId);
+
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("video_comment_likes")
+          .insert({
+            comment_id: comment.id,
+            user_id: userId,
+          });
+
+        if (error) throw error;
+      }
+
+      await loadComments(userId);
+
+    } catch (error) {
+      console.error("Comment like error:", error);
+    } finally {
+      setCommentActionId(null);
+    }
+  }
+
+  // -----------------------------
+  // EDIT COMMENT
+  // -----------------------------
+
+  async function handleEditComment(commentId: string) {
+    if (!userId) return;
+
+    const text = editingText.trim();
+
+    if (!text) return;
+
+    const { error } = await supabase
+      .from("video_comments")
+      .update({
+        comment_text: text,
+        edited_at: new Date().toISOString(),
+      })
+      .eq("id", commentId)
+      .eq("user_id", userId);
+
+    if (error) {
+      setCommentMessage("Comment edit nahi hua.");
+      return;
+    }
+
+    setEditingCommentId(null);
+    setEditingText("");
+
+    await loadComments(userId);
+  }
+
+  // -----------------------------
+  // DELETE COMMENT
+  // -----------------------------
+
+  async function handleDeleteComment(commentId: string) {
+    if (!userId) return;
+
+    const confirmed = window.confirm(
+      "Kya aap is comment ko delete karna chahte hain?"
+    );
+
+    if (!confirmed) return;
+
+    const { error } = await supabase
+      .from("video_comments")
+      .delete()
+      .eq("id", commentId)
+      .eq("user_id", userId);
+
+    if (error) {
+      setCommentMessage("Comment delete nahi hua.");
+      return;
+    }
+
+    await loadComments(userId);
+  }
+
+  // -----------------------------
+  // PIN / UNPIN COMMENT
+  // -----------------------------
+
+  async function handlePinComment(comment: Comment) {
+    if (!userId || !video || userId !== video.user_id) {
+      return;
+    }
+
+    const { error } = await supabase
+      .from("video_comments")
+      .update({
+        is_pinned: !comment.is_pinned,
+      })
+      .eq("id", comment.id);
+
+    if (error) {
+      setCommentMessage("Pin update nahi hua. Database permission check karein.");
+      return;
+    }
+
+    await loadComments(userId);
+  }
+
+  // -----------------------------
+  // REPORT COMMENT
+  // -----------------------------
+
+  async function handleReportComment(
+    event: FormEvent<HTMLFormElement>,
+    commentId: string
+  ) {
+    event.preventDefault();
+
+    if (!userId) {
+      router.push("/login");
+      return;
+    }
+
+    const { error } = await supabase
+      .from("video_comment_reports")
+      .insert({
+        comment_id: commentId,
+        reporter_id: userId,
+        reason: reportReason,
+        details: reportDetails.trim(),
+      });
+
+    if (error) {
+      setCommentMessage("Report submit nahi hua.");
+      return;
+    }
+
+    setReportingCommentId(null);
+    setReportDetails("");
+    setCommentMessage("Report submitted successfully.");
+  }
+
+  // -----------------------------
+  // SHOW / HIDE REPLIES
+  // -----------------------------
+
+  function toggleReplies(commentId: string) {
+    setExpandedReplies((previous) =>
+      previous.includes(commentId)
+        ? previous.filter((id) => id !== commentId)
+        : [...previous, commentId]
     );
   }
 
-  function handleGifEmojiSelect(item: {
-    type: "emoji" | "gif";
-    value: string;
-  }) {
-    if (item.type === "emoji") {
-      setCommentText((previous) => previous + item.value);
+  // -----------------------------
+  // VIDEO LIKE
+  // -----------------------------
+
+  async function handleVideoLike() {
+    if (!userId) {
+      router.push("/login");
       return;
     }
 
-    alert("GIF sending integration will be added in the next step.");
+    if (liked) {
+      const { error } = await supabase
+        .from("video_likes")
+        .delete()
+        .eq("video_id", videoId)
+        .eq("user_id", userId);
+
+      if (error) return;
+
+      setLiked(false);
+      setLikesCount((count) => Math.max(0, count - 1));
+
+    } else {
+      const { error } = await supabase
+        .from("video_likes")
+        .insert({
+          video_id: videoId,
+          user_id: userId,
+        });
+
+      if (error) return;
+
+      setLiked(true);
+      setLikesCount((count) => count + 1);
+    }
+  }
+
+  // -----------------------------
+  // SAVE VIDEO
+  // -----------------------------
+
+  async function handleSaveVideo() {
+    if (!userId) {
+      router.push("/login");
+      return;
+    }
+
+    if (saved) {
+      const { error } = await supabase
+        .from("saved_videos")
+        .delete()
+        .eq("video_id", videoId)
+        .eq("user_id", userId);
+
+      if (error) return;
+
+      setSaved(false);
+
+    } else {
+      const { error } = await supabase
+        .from("saved_videos")
+        .insert({
+          video_id: videoId,
+          user_id: userId,
+        });
+
+      if (error) return;
+
+      setSaved(true);
+    }
+  }
+
+  // -----------------------------
+  // FOLLOW CREATOR
+  // -----------------------------
+
+  async function handleFollow() {
+    if (!userId || !video) {
+      router.push("/login");
+      return;
+    }
+
+    if (userId === video.user_id) return;
+
+    if (following) {
+      const { error } = await supabase
+        .from("creator_follows")
+        .delete()
+        .eq("creator_id", video.user_id)
+        .eq("follower_id", userId);
+
+      if (error) return;
+
+      setFollowing(false);
+
+    } else {
+      const { error } = await supabase
+        .from("creator_follows")
+        .insert({
+          creator_id: video.user_id,
+          follower_id: userId,
+        });
+
+      if (error) return;
+
+      setFollowing(true);
+    }
+  }
+
+  // -----------------------------
+  // SHARE VIDEO
+  // -----------------------------
+
+  async function handleShare() {
+    const url = window.location.href;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: video?.title || "THRONES Video",
+          url,
+        });
+      } else {
+        await navigator.clipboard.writeText(url);
+        alert("Video link copied!");
+      }
+    } catch (error) {
+      console.error("Share error:", error);
+    }
+  }
+
+  // -----------------------------
+  // PLAYLIST FUNCTIONS
+  // -----------------------------
+
+  async function loadPlaylists() {
+    if (!userId) return;
+
+    const { data } = await supabase
+      .from("playlists")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+
+    setPlaylists((data || []) as Playlist[]);
   }
 
   async function openPlaylistModal() {
@@ -341,536 +707,854 @@ export default function WatchPage() {
       return;
     }
 
-    setPlaylistModalOpen(true);
-    setPlaylistLoading(true);
-    setPlaylistMessage("");
+    await loadPlaylists();
 
-    try {
-      const { data: playlists, error } = await supabase
-        .from("playlists")
-        .select("id,user_id,title,visibility")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false });
+    const { data } = await supabase
+      .from("playlist_videos")
+      .select("playlist_id")
+      .eq("video_id", videoId);
 
-      if (error) throw error;
+    setPlaylistVideoIds(
+      (data || []).map((item) => item.playlist_id)
+    );
 
-      const myPlaylists = (playlists || []) as Playlist[];
-      setUserPlaylists(myPlaylists);
-
-      if (myPlaylists.length > 0) {
-        const ids = myPlaylists.map((p) => p.id);
-
-        const { data: existing, error: existingError } = await supabase
-          .from("playlist_videos")
-          .select("playlist_id")
-          .in("playlist_id", ids)
-          .eq("video_id", videoId);
-
-        if (existingError) throw existingError;
-
-        setSelectedPlaylistIds(
-          (existing || []).map((item) => item.playlist_id)
-        );
-      } else {
-        setSelectedPlaylistIds([]);
-      }
-    } catch (error) {
-      console.error("Playlist loading error:", error);
-      const message = error instanceof Error ? error.message : "";
-      setPlaylistMessage(message || "Playlists load nahi ho payi.");
-    } finally {
-      setPlaylistLoading(false);
-    }
+    setShowPlaylistModal(true);
   }
 
-  async function togglePlaylist(playlist: Playlist) {
-    if (!userId) {
-      router.push("/login");
-      return;
-    }
+  async function togglePlaylist(playlistId: string) {
+    if (!userId) return;
 
-    setPlaylistActionId(playlist.id);
-    setPlaylistMessage("");
+    const exists = playlistVideoIds.includes(playlistId);
 
-    const alreadyAdded = selectedPlaylistIds.includes(playlist.id);
+    if (exists) {
+      const { error } = await supabase
+        .from("playlist_videos")
+        .delete()
+        .eq("playlist_id", playlistId)
+        .eq("video_id", videoId);
 
-    try {
-      if (alreadyAdded) {
-        const { error } = await supabase
-          .from("playlist_videos")
-          .delete()
-          .eq("playlist_id", playlist.id)
-          .eq("video_id", videoId);
+      if (error) return;
 
-        if (error) throw error;
+      setPlaylistVideoIds((previous) =>
+        previous.filter((id) => id !== playlistId)
+      );
 
-        setSelectedPlaylistIds((previous) =>
-          previous.filter((id) => id !== playlist.id)
-        );
-
-        setPlaylistMessage("Video removed from playlist.");
-      } else {
-        const { error } = await supabase.from("playlist_videos").insert({
-          playlist_id: playlist.id,
+    } else {
+      const { error } = await supabase
+        .from("playlist_videos")
+        .insert({
+          playlist_id: playlistId,
           video_id: videoId,
         });
 
-        if (error) throw error;
+      if (error) return;
 
-        setSelectedPlaylistIds((previous) => [...previous, playlist.id]);
+      setPlaylistVideoIds((previous) => [
+        ...previous,
+        playlistId,
+      ]);
+    }
+  }
 
-        setPlaylistMessage("Video added to playlist successfully.");
+  // PART 2 CONTINUES BELOW
+  // -----------------------------
+  // SORT COMMENTS
+  // -----------------------------
+
+  const sortedComments = [...comments]
+    .filter((comment) => !comment.parent_comment_id)
+    .sort((a, b) => {
+      if (a.is_pinned !== b.is_pinned) {
+        return a.is_pinned ? -1 : 1;
       }
-    } catch (error) {
-      console.error("Playlist update error:", error);
-      const message = error instanceof Error ? error.message : "";
-      setPlaylistMessage(message || "Playlist update nahi ho payi.");
-    } finally {
-      setPlaylistActionId("");
-    }
-  }
 
-  async function handleLike() {
-    if (!userId) {
-      router.push("/login");
-      return;
-    }
-
-    if (!video) return;
-
-    try {
-      if (liked) {
-        const { error } = await supabase
-          .from("video_likes")
-          .delete()
-          .eq("video_id", videoId)
-          .eq("user_id", userId);
-
-        if (error) throw error;
-
-        setLiked(false);
-        setLikesCount((previous) => Math.max(0, previous - 1));
-      } else {
-        const { error } = await supabase.from("video_likes").insert({
-          video_id: videoId,
-          user_id: userId,
-        });
-
-        if (error) throw error;
-
-        setLiked(true);
-        setLikesCount((previous) => previous + 1);
+      if (commentSort === "top") {
+        if (a.likes_count !== b.likes_count) {
+          return b.likes_count - a.likes_count;
+        }
       }
-    } catch (error) {
-      console.error("Like error:", error);
-    }
+
+      return (
+        new Date(b.created_at).getTime() -
+        new Date(a.created_at).getTime()
+      );
+    });
+
+  // -----------------------------
+  // COMMENT DISPLAY NAME
+  // -----------------------------
+
+  function getCommentName(comment: Comment) {
+    return (
+      comment.profile?.full_name ||
+      comment.profile?.username ||
+      "THRONES User"
+    );
   }
 
-  async function handleSave() {
-    if (!userId) {
-      router.push("/login");
-      return;
-    }
+  // -----------------------------
+  // COMMENT AVATAR
+  // -----------------------------
 
-    try {
-      if (saved) {
-        const { error } = await supabase
-          .from("saved_videos")
-          .delete()
-          .eq("video_id", videoId)
-          .eq("user_id", userId);
-
-        if (error) throw error;
-
-        setSaved(false);
-      } else {
-        const { error } = await supabase.from("saved_videos").insert({
-          video_id: videoId,
-          user_id: userId,
-        });
-
-        if (error) throw error;
-
-        setSaved(true);
-      }
-    } catch (error) {
-      console.error("Save error:", error);
-    }
+  function getCommentAvatar(comment: Comment) {
+    return comment.profile?.avatar_url || "";
   }
 
-  async function handleFollow() {
-    if (!userId) {
-      router.push("/login");
-      return;
-    }
+  // -----------------------------
+  // RECURSIVE COMMENT CARD
+  // -----------------------------
 
-    if (!creator || creator.id === userId) return;
+  function renderComment(comment: Comment, depth = 0) {
+    const replies = comments
+      .filter((item) => item.parent_comment_id === comment.id)
+      .sort(
+        (a, b) =>
+          new Date(a.created_at).getTime() -
+          new Date(b.created_at).getTime()
+      );
 
-    try {
-      if (following) {
-        const { error } = await supabase
-          .from("creator_follows")
-          .delete()
-          .eq("follower_id", userId)
-          .eq("creator_id", creator.id);
+    const isExpanded = expandedReplies.includes(comment.id);
 
-        if (error) throw error;
+    const isOwner = userId === comment.user_id;
 
-        setFollowing(false);
-      } else {
-        const { error } = await supabase.from("creator_follows").insert({
-          follower_id: userId,
-          creator_id: creator.id,
-        });
+    const isCreator =
+      !!userId && !!video && userId === video.user_id;
 
-        if (error) throw error;
+    const isEditing = editingCommentId === comment.id;
 
-        setFollowing(true);
-      }
-    } catch (error) {
-      console.error("Follow error:", error);
-    }
+    return (
+      <div
+        key={comment.id}
+        className={`thrones-comment-card ${
+          depth > 0 ? "thrones-comment-reply" : ""
+        }`}
+        style={{
+          marginLeft: depth > 0 ? `${Math.min(depth, 3) * 22}px` : 0,
+        }}
+      >
+        <div className="thrones-comment-header">
+
+          <Link
+            href={`/profile/${comment.user_id}`}
+            className="thrones-comment-avatar"
+          >
+            {getCommentAvatar(comment) ? (
+              <img
+                src={getCommentAvatar(comment)}
+                alt={getCommentName(comment)}
+              />
+            ) : (
+              <span>
+                {getCommentName(comment).charAt(0).toUpperCase()}
+              </span>
+            )}
+          </Link>
+
+          <div className="thrones-comment-user-info">
+            <Link
+              href={`/profile/${comment.user_id}`}
+              className="thrones-comment-username"
+            >
+              {getCommentName(comment)}
+            </Link>
+
+            <span className="thrones-comment-time">
+              {new Date(comment.created_at).toLocaleString()}
+            </span>
+          </div>
+
+          {comment.is_pinned && (
+            <span className="thrones-pinned-badge">
+              📌 Pinned
+            </span>
+          )}
+        </div>
+
+        {/* COMMENT TEXT */}
+
+        <div className="thrones-comment-body">
+
+          {isEditing ? (
+            <div className="thrones-edit-comment-box">
+
+              <textarea
+                value={editingText}
+                onChange={(event) =>
+                  setEditingText(event.target.value)
+                }
+                maxLength={3000}
+                placeholder="Edit your comment..."
+              />
+
+              <div className="thrones-comment-edit-actions">
+
+                <button
+                  type="button"
+                  onClick={() => handleEditComment(comment.id)}
+                >
+                  Save
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCommentId(null);
+                    setEditingText("");
+                  }}
+                >
+                  Cancel
+                </button>
+
+              </div>
+            </div>
+          ) : (
+            <>
+              <p>{comment.comment_text}</p>
+
+              {comment.edited_at && (
+                <small className="thrones-edited-label">
+                  Edited
+                </small>
+              )}
+            </>
+          )}
+
+        </div>
+
+        {/* COMMENT ACTIONS */}
+
+        {!isEditing && (
+          <div className="thrones-comment-actions">
+
+            <button
+              type="button"
+              disabled={commentActionId === comment.id}
+              onClick={() => handleCommentLike(comment)}
+            >
+              {comment.liked_by_me ? "♥" : "♡"}
+              {" "}
+              {comment.likes_count}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setReplyingTo(comment);
+                setReplyText("");
+              }}
+            >
+              Reply
+            </button>
+
+            {isOwner && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCommentId(comment.id);
+                    setEditingText(comment.comment_text);
+                  }}
+                >
+                  Edit
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleDeleteComment(comment.id)}
+                >
+                  Delete
+                </button>
+              </>
+            )}
+
+            {isCreator && (
+              <button
+                type="button"
+                onClick={() => handlePinComment(comment)}
+              >
+                {comment.is_pinned ? "Unpin" : "Pin"}
+              </button>
+            )}
+
+            {!isOwner && (
+              <button
+                type="button"
+                onClick={() => {
+                  setReportingCommentId(
+                    reportingCommentId === comment.id
+                      ? null
+                      : comment.id
+                  );
+                }}
+              >
+                Report
+              </button>
+            )}
+
+          </div>
+        )}
+
+        {/* REPLY FORM */}
+
+        {replyingTo?.id === comment.id && (
+          <form
+            className="thrones-reply-form"
+            onSubmit={(event) =>
+              handleReplySubmit(event, comment.id)
+            }
+          >
+
+            <textarea
+              value={replyText}
+              onChange={(event) =>
+                setReplyText(event.target.value)
+              }
+              placeholder={`Reply to ${getCommentName(comment)}...`}
+              maxLength={3000}
+              required
+            />
+
+            <GifEmojiPicker
+              onEmojiSelect={handleEmojiSelect}
+            />
+
+            <div className="thrones-reply-actions">
+
+              <button type="submit">
+                Post Reply
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setReplyingTo(null);
+                  setReplyText("");
+                }}
+              >
+                Cancel
+              </button>
+
+            </div>
+
+          </form>
+        )}
+
+        {/* REPORT FORM */}
+
+        {reportingCommentId === comment.id && (
+          <form
+            className="thrones-report-form"
+            onSubmit={(event) =>
+              handleReportComment(event, comment.id)
+            }
+          >
+
+            <h4>Report Comment</h4>
+
+            <select
+              value={reportReason}
+              onChange={(event) =>
+                setReportReason(event.target.value)
+              }
+            >
+              <option value="Spam">Spam</option>
+              <option value="Harassment">Harassment</option>
+              <option value="Hate Speech">Hate Speech</option>
+              <option value="Inappropriate Content">
+                Inappropriate Content
+              </option>
+              <option value="Misinformation">
+                Misinformation
+              </option>
+              <option value="Other">Other</option>
+            </select>
+
+            <textarea
+              value={reportDetails}
+              onChange={(event) =>
+                setReportDetails(event.target.value)
+              }
+              placeholder="Additional details (optional)"
+              maxLength={1000}
+            />
+
+            <button type="submit">
+              Submit Report
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setReportingCommentId(null);
+                setReportDetails("");
+              }}
+            >
+              Cancel
+            </button>
+
+          </form>
+        )}
+
+        {/* REPLIES */}
+
+        {replies.length > 0 && (
+          <div className="thrones-replies-section">
+
+            <button
+              type="button"
+              className="thrones-toggle-replies"
+              onClick={() => toggleReplies(comment.id)}
+            >
+              {isExpanded
+                ? "Hide replies"
+                : `View ${replies.length} ${
+                    replies.length === 1 ? "reply" : "replies"
+                  }`}
+            </button>
+
+            {isExpanded && (
+              <div className="thrones-replies-list">
+                {replies.map((reply) =>
+                  renderComment(reply, depth + 1)
+                )}
+              </div>
+            )}
+
+          </div>
+        )}
+
+      </div>
+    );
   }
 
-  async function handleCommentSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  // -----------------------------
+  // COMMENTS SECTION JSX
+  // -----------------------------
 
-    if (!userId) {
-      router.push("/login");
-      return;
-    }
+  function renderCommentsSection() {
+    return (
+      <section className="thrones-comments-section">
 
-    const message = commentText.trim();
+        <div className="thrones-comments-title-row">
 
-    if (!message) return;
+          <h2>
+            Comments
+            <span> ({comments.length})</span>
+          </h2>
 
-    setSendingComment(true);
+          <select
+            value={commentSort}
+            onChange={(event) =>
+              setCommentSort(
+                event.target.value as "newest" | "top"
+              )
+            }
+          >
+            <option value="newest">Newest</option>
+            <option value="top">Top Comments</option>
+          </select>
 
-    try {
-      const { error } = await supabase.from("video_comments").insert({
-        video_id: videoId,
-        user_id: userId,
-        comment_text: message,
-      });
+        </div>
 
-      if (error) throw error;
+        {/* NEW COMMENT FORM */}
 
-      setCommentText("");
-      setShowGifEmoji(false);
+        <form
+          className="thrones-comment-form"
+          onSubmit={handleCommentSubmit}
+        >
 
-      await loadComments();
-    } catch (error) {
-      console.error("Comment error:", error);
-      alert("Comment post nahi ho paya.");
-    } finally {
-      setSendingComment(false);
-    }
+          <textarea
+            value={commentText}
+            onChange={(event) =>
+              setCommentText(event.target.value)
+            }
+            placeholder="Write a comment..."
+            maxLength={3000}
+            required
+          />
+
+          <GifEmojiPicker
+            onEmojiSelect={handleEmojiSelect}
+          />
+
+          <button
+            type="submit"
+            disabled={!commentText.trim()}
+          >
+            Post Comment
+          </button>
+
+        </form>
+
+        {commentMessage && (
+          <p className="thrones-comment-message">
+            {commentMessage}
+          </p>
+        )}
+
+        {/* COMMENT LIST */}
+
+        {commentLoading ? (
+          <div className="thrones-comments-loading">
+            Loading comments...
+          </div>
+        ) : sortedComments.length === 0 ? (
+          <div className="thrones-no-comments">
+            <h3>No comments yet</h3>
+            <p>Be the first to share your thoughts.</p>
+          </div>
+        ) : (
+          <div className="thrones-comments-list">
+            {sortedComments.map((comment) =>
+              renderComment(comment)
+            )}
+          </div>
+        )}
+
+      </section>
+    );
   }
-
-  async function handleShare() {
-    const shareUrl = window.location.href;
-
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: video?.title || "THRONES Video",
-          text: "Watch this video on THRONES!",
-          url: shareUrl,
-        });
-      } else {
-        await navigator.clipboard.writeText(shareUrl);
-        alert("Video link copied!");
-      }
-    } catch (error) {
-      console.error("Share error:", error);
-    }
-  }
+  // -----------------------------
+  // LOADING STATE
+  // -----------------------------
 
   if (loading) {
     return (
-      <main className="watch-page">
-        <div className="watch-loading">Loading video...</div>
+      <main className="thrones-watch-page">
+        <div className="thrones-watch-loading">
+          <div className="thrones-loader" />
+          <p>Loading THRONES video...</p>
+        </div>
       </main>
     );
   }
+
+  // -----------------------------
+  // VIDEO NOT FOUND
+  // -----------------------------
 
   if (!video) {
     return (
-      <main className="watch-page">
-        <div className="watch-loading">
-          <h2>Video not found</h2>
-          <Link href="/">Go to Home</Link>
+      <main className="thrones-watch-page">
+        <div className="thrones-video-not-found">
+          <h2>Video Not Found</h2>
+          <p>This video may have been removed or is unavailable.</p>
+
+          <Link href="/">
+            Back to Home
+          </Link>
         </div>
       </main>
     );
   }
 
-  const creatorName =
-    creator?.display_name || creator?.username || "THRONES Creator";
+  // -----------------------------
+  // MAIN JSX
+  // -----------------------------
 
   return (
-    <main className="watch-page">
-      <header className="watch-header">
-        <Link href="/" className="watch-logo">
+    <main className="thrones-watch-page">
+
+      {/* HEADER */}
+
+      <header className="thrones-watch-header">
+
+        <Link href="/" className="thrones-watch-logo">
           THRONES
         </Link>
 
-        <div className="watch-header-actions">
-          <Link href="/search">Search</Link>
-          <Link href="/notifications">Notifications</Link>
-          <Link href="/profile">Profile</Link>
-        </div>
+        <span>Beyond Entertainment</span>
+
+        <Link href="/explore" className="thrones-explore-link">
+          Explore
+        </Link>
+
       </header>
 
-      <div className="watch-layout">
-        <section className="watch-main">
-          <div className="watch-player">
+      <div className="thrones-watch-layout">
+
+        {/* LEFT MAIN CONTENT */}
+
+        <div className="thrones-watch-main">
+
+          {/* VIDEO PLAYER */}
+
+          <div className="thrones-player-container">
+
             <video
               ref={videoRef}
+              className="thrones-video-player"
               src={video.video_url}
               poster={video.thumbnail_url || undefined}
               controls
               playsInline
               preload="metadata"
-              onPlay={handleVideoPlay}
-              onTimeUpdate={handleTimeUpdate}
-              onPause={handleVideoPause}
-              onEnded={recordView}
             />
+
           </div>
 
-          <div className="watch-video-info">
+          {/* VIDEO DETAILS */}
+
+          <section className="thrones-video-details">
+
             <h1>{video.title}</h1>
 
-            <div className="watch-video-meta">
-              <span>{Number(video.views || 0).toLocaleString()} views</span>
-              <span>{new Date(video.created_at).toLocaleDateString()}</span>
+            <div className="thrones-video-meta">
+
+              {video.category && (
+                <span>{video.category}</span>
+              )}
+
+              {video.created_at && (
+                <span>
+                  {new Date(video.created_at).toLocaleDateString()}
+                </span>
+              )}
+
             </div>
 
-            <div className="watch-actions">
+            {/* VIDEO ACTIONS */}
+
+            <div className="thrones-video-actions">
+
               <button
                 type="button"
-                onClick={handleLike}
+                onClick={handleVideoLike}
                 className={liked ? "active" : ""}
               >
-                {liked ? "♥ Liked" : "♡ Like"} ({likesCount})
+                {liked ? "♥ Liked" : "♡ Like"}
+                {" "}
+                ({likesCount})
               </button>
 
-              <button type="button" onClick={handleSave}>
-                {saved ? "✓ Saved" : "▣ Save"}
+              <button
+                type="button"
+                onClick={handleSaveVideo}
+              >
+                {saved ? "✓ Saved" : "＋ Save"}
               </button>
 
-              <button type="button" onClick={openPlaylistModal}>
-                ▤ Add to Playlist
+              <button
+                type="button"
+                onClick={openPlaylistModal}
+              >
+                Add to Playlist
               </button>
 
-              <button type="button" onClick={handleShare}>
-                ↗ Share
+              <button
+                type="button"
+                onClick={handleShare}
+              >
+                Share
               </button>
+
             </div>
 
-            <div className="watch-creator">
-              <Link href={`/user/${creator?.id || video.user_id}`}>
-                {creator?.avatar_url ? (
-                  <img src={creator.avatar_url} alt={creatorName} />
-                ) : (
-                  <div className="watch-avatar-placeholder">
-                    {creatorName.charAt(0).toUpperCase()}
-                  </div>
-                )}
-              </Link>
-
-              <div className="watch-creator-details">
-                <Link href={`/user/${creator?.id || video.user_id}`}>
-                  <strong>{creatorName}</strong>
-                </Link>
-                <span>Creator</span>
-              </div>
-
-              {userId !== video.user_id && (
-                <button
-                  type="button"
-                  onClick={handleFollow}
-                  className="watch-follow-btn"
-                >
-                  {following ? "Following" : "Follow"}
-                </button>
-              )}
-            </div>
-
-            <div className="watch-description">
-              <p>{video.description || "No description available."}</p>
-            </div>
-          </div>
-
-          <section className="watch-comments">
-            <h2>Comments ({comments.length})</h2>
-
-            <form
-              onSubmit={handleCommentSubmit}
-              className="watch-comment-form"
-            >
-              <textarea
-                value={commentText}
-                onChange={(event) => setCommentText(event.target.value)}
-                placeholder="Write a comment..."
-                rows={3}
-              />
-
-              <div className="watch-comment-tools">
-                <button
-                  type="button"
-                  className="watch-emoji-toggle"
-                  onClick={() => setShowGifEmoji((previous) => !previous)}
-                >
-                  😊 GIF / Emoji
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={sendingComment || !commentText.trim()}
-                >
-                  {sendingComment ? "Posting..." : "Post Comment"}
-                </button>
-              </div>
-
-              {showGifEmoji && (
-                <div className="watch-gif-emoji-container">
-                  <GifEmojiPicker
-                    onSelect={handleGifEmojiSelect}
-                    onClose={() => setShowGifEmoji(false)}
-                  />
-                </div>
-              )}
-            </form>
-
-            <div className="watch-comment-list">
-              {comments.length === 0 ? (
-                <p className="watch-no-comments">
-                  No comments yet. Be the first to comment!
-                </p>
-              ) : (
-                comments.map((comment) => {
-                  const name =
-                    comment.profile?.display_name ||
-                    comment.profile?.username ||
-                    "User";
-
-                  return (
-                    <div className="watch-comment-item" key={comment.id}>
-                      {comment.profile?.avatar_url ? (
-                        <img src={comment.profile.avatar_url} alt={name} />
-                      ) : (
-                        <div className="watch-comment-avatar">
-                          {name.charAt(0).toUpperCase()}
-                        </div>
-                      )}
-
-                      <div className="watch-comment-content">
-                        <strong>{name}</strong>
-                        <p>{comment.comment_text}</p>
-                        <small>
-                          {new Date(comment.created_at).toLocaleString()}
-                        </small>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
           </section>
-        </section>
 
-        <aside className="watch-sidebar">
+          {/* CREATOR DETAILS */}
+
+          <section className="thrones-creator-section">
+
+            <Link
+              href={`/profile/${video.user_id}`}
+              className="thrones-creator-info"
+            >
+
+              <div className="thrones-creator-avatar">
+
+                {creator?.avatar_url ? (
+                  <img
+                    src={creator.avatar_url}
+                    alt={creator.full_name || "Creator"}
+                  />
+                ) : (
+                  <span>
+                    {(creator?.full_name || "C")
+                      .charAt(0)
+                      .toUpperCase()}
+                  </span>
+                )}
+
+              </div>
+
+              <div>
+                <h3>
+                  {creator?.full_name ||
+                    creator?.username ||
+                    "THRONES Creator"}
+                </h3>
+
+                <span>Video Creator</span>
+              </div>
+
+            </Link>
+
+            {userId !== video.user_id && (
+              <button
+                type="button"
+                className={
+                  following
+                    ? "thrones-following-btn"
+                    : "thrones-follow-btn"
+                }
+                onClick={handleFollow}
+              >
+                {following ? "Following" : "Follow"}
+              </button>
+            )}
+
+          </section>
+
+          {/* VIDEO DESCRIPTION */}
+
+          <section className="thrones-video-description">
+
+            <h3>Description</h3>
+
+            <p>
+              {video.description || "No description available."}
+            </p>
+
+          </section>
+
+          {/* COMMENTS */}
+
+          {renderCommentsSection()}
+
+        </div>
+
+        {/* RIGHT SIDEBAR */}
+
+        <aside className="thrones-watch-sidebar">
+
           <h2>Related Videos</h2>
 
-          {relatedVideos.map((item) => (
-            <Link
-              href={`/watch/${item.id}`}
-              className="watch-related-card"
-              key={item.id}
-            >
-              <div className="watch-related-thumbnail">
-                {item.thumbnail_url ? (
-                  <img src={item.thumbnail_url} alt={item.title} />
-                ) : (
-                  <div className="watch-related-placeholder">THRONES</div>
-                )}
-              </div>
+          {relatedVideos.length === 0 ? (
+            <p className="thrones-no-related">
+              No related videos available.
+            </p>
+          ) : (
+            <div className="thrones-related-list">
 
-              <div className="watch-related-info">
-                <strong>{item.title}</strong>
-                <span>{Number(item.views || 0).toLocaleString()} views</span>
-              </div>
-            </Link>
-          ))}
+              {relatedVideos.map((item) => (
+                <Link
+                  href={`/watch/${item.id}`}
+                  key={item.id}
+                  className="thrones-related-card"
+                >
+
+                  <div className="thrones-related-thumbnail">
+
+                    {item.thumbnail_url ? (
+                      <img
+                        src={item.thumbnail_url}
+                        alt={item.title}
+                      />
+                    ) : (
+                      <div className="thrones-thumbnail-placeholder">
+                        THRONES
+                      </div>
+                    )}
+
+                  </div>
+
+                  <div className="thrones-related-info">
+
+                    <h3>{item.title}</h3>
+
+                    <span>
+                      {item.category || "Video"}
+                    </span>
+
+                  </div>
+
+                </Link>
+              ))}
+
+            </div>
+          )}
+
         </aside>
+
       </div>
 
-      {playlistModalOpen && (
+      {/* PLAYLIST MODAL */}
+
+      {showPlaylistModal && (
         <div
-          className="playlist-modal-overlay"
-          onClick={() => setPlaylistModalOpen(false)}
+          className="thrones-modal-overlay"
+          onClick={() => setShowPlaylistModal(false)}
         >
+
           <div
-            className="playlist-modal"
+            className="thrones-playlist-modal"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="playlist-modal-header">
+
+            <div className="thrones-modal-header">
+
               <h2>Add to Playlist</h2>
 
-              <button type="button" onClick={() => setPlaylistModalOpen(false)}>
+              <button
+                type="button"
+                onClick={() => setShowPlaylistModal(false)}
+              >
                 ✕
               </button>
+
             </div>
 
-            {playlistLoading ? (
-              <p>Loading playlists...</p>
-            ) : userPlaylists.length === 0 ? (
-              <div className="playlist-empty">
-                <p>You haven&apos;t created any playlists yet.</p>
-                <Link href="/playlists/create">+ Create Playlist</Link>
+            {playlists.length === 0 ? (
+              <div className="thrones-empty-playlists">
+                <p>No playlists found.</p>
+
+                <Link href="/playlists">
+                  Create Playlist
+                </Link>
               </div>
             ) : (
-              <div className="playlist-modal-list">
-                {userPlaylists.map((playlist) => {
-                  const isAdded = selectedPlaylistIds.includes(playlist.id);
+              <div className="thrones-playlist-list">
+
+                {playlists.map((playlist) => {
+
+                  const selected =
+                    playlistVideoIds.includes(playlist.id);
 
                   return (
                     <button
                       type="button"
                       key={playlist.id}
-                      className="playlist-modal-item"
-                      onClick={() => togglePlaylist(playlist)}
-                      disabled={playlistActionId === playlist.id}
+                      className="thrones-playlist-option"
+                      onClick={() => togglePlaylist(playlist.id)}
                     >
-                      <span>{playlist.title}</span>
 
-                      <span>
-                        {playlistActionId === playlist.id
-                          ? "Please wait..."
-                          : isAdded
-                            ? "✓ Added"
-                            : "+ Add"}
+                      <span className="thrones-playlist-checkbox">
+                        {selected ? "☑" : "☐"}
                       </span>
+
+                      <span>{playlist.name}</span>
+
                     </button>
                   );
                 })}
+
               </div>
             )}
 
-            {playlistMessage && (
-              <p className="playlist-modal-message">{playlistMessage}</p>
-            )}
+            <button
+              type="button"
+              className="thrones-modal-close-btn"
+              onClick={() => setShowPlaylistModal(false)}
+            >
+              Done
+            </button>
 
-            <div className="playlist-modal-footer">
-              <Link href="/playlists/create">+ Create New Playlist</Link>
-
-              <Link href="/playlists">View All My Playlists</Link>
-            </div>
           </div>
+
         </div>
       )}
+
     </main>
   );
 }
