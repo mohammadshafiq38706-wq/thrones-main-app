@@ -1,11 +1,4 @@
 "use client";
-<div className="header-actions">
-  <Link href="/search" className="header-search-btn">
-    🔍
-  </Link>
-
-  <NotificationBell />
-</div>
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -13,9 +6,6 @@ import { usePathname } from "next/navigation";
 import { supabase } from "./lib/supabase";
 import VideoFeed from "./components/VideoFeed";
 import NotificationBell from "./components/NotificationBell";
-import Link from "next/link";
-
-
 
 type UserProfile = {
   username: string | null;
@@ -63,6 +53,7 @@ const features = [
 
 export default function Home() {
   const pathname = usePathname();
+
   const [category, setCategory] = useState("All");
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
@@ -101,10 +92,15 @@ export default function Home() {
 
         <div className="header-actions">
 
-          <button className="search">
+          {/* SEARCH */}
+          <Link href="/search" className="search">
             ⌕ Search
-          </button>
+          </Link>
 
+          {/* NOTIFICATION BELL */}
+          <NotificationBell />
+
+          {/* PROFILE */}
           <Link href="/profile" className="avatar">
             {profile?.avatar_url ? (
               <img src={profile.avatar_url} alt="Profile" />
