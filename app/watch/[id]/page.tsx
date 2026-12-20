@@ -98,6 +98,7 @@ export default function WatchPage() {
       trackingVideoRef.current = videoId;
       loadVideo();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId]);
 
   function getGuestViewerKey() {
@@ -126,14 +127,11 @@ export default function WatchPage() {
     try {
       const viewerKey = getGuestViewerKey();
 
-      const { data, error } = await supabase.rpc(
-        "record_video_view",
-        {
-          p_video_id: videoId,
-          p_viewer_key: viewerKey,
-          p_watch_seconds: Math.floor(watchSecondsRef.current),
-        }
-      );
+      const { data, error } = await supabase.rpc("record_video_view", {
+        p_video_id: videoId,
+        p_viewer_key: viewerKey,
+        p_watch_seconds: Math.floor(watchSecondsRef.current),
+      });
 
       if (error) {
         console.error("View tracking error:", error);
@@ -155,15 +153,15 @@ export default function WatchPage() {
       console.error("View tracking failed:", error);
       viewSubmittedRef.current = false;
     }
-   function handleVideoPlay() {
+  }
+
+  function handleVideoPlay() {
     const currentVideo = videoRef.current;
     if (!currentVideo) return;
     lastTimeRef.current = currentVideo.currentTime;
   }
 
-  function handleTimeUpdate(
-    event: SyntheticEvent<HTMLVideoElement>
-  ) {
+  function handleTimeUpdate(event: SyntheticEvent<HTMLVideoElement>) {
     const currentVideo = event.currentTarget;
 
     if (currentVideo.paused || currentVideo.seeking) {
@@ -320,9 +318,7 @@ export default function WatchPage() {
     setComments(
       data.map((comment) => ({
         ...comment,
-        profile: profiles.find(
-          (profile) => profile.id === comment.user_id
-        ),
+        profile: profiles.find((profile) => profile.id === comment.user_id),
       }))
     );
   }
@@ -364,12 +360,11 @@ export default function WatchPage() {
       if (myPlaylists.length > 0) {
         const ids = myPlaylists.map((p) => p.id);
 
-        const { data: existing, error: existingError } =
-          await supabase
-            .from("playlist_videos")
-            .select("playlist_id")
-            .in("playlist_id", ids)
-            .eq("video_id", videoId);
+        const { data: existing, error: existingError } = await supabase
+          .from("playlist_videos")
+          .select("playlist_id")
+          .in("playlist_id", ids)
+          .eq("video_id", videoId);
 
         if (existingError) throw existingError;
 
@@ -379,11 +374,10 @@ export default function WatchPage() {
       } else {
         setSelectedPlaylistIds([]);
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Playlist loading error:", error);
-      setPlaylistMessage(
-        error.message || "Playlists load nahi ho payi."
-      );
+      const message = error instanceof Error ? error.message : "";
+      setPlaylistMessage(message || "Playlists load nahi ho payi.");
     } finally {
       setPlaylistLoading(false);
     }
@@ -416,31 +410,26 @@ export default function WatchPage() {
 
         setPlaylistMessage("Video removed from playlist.");
       } else {
-        const { error } = await supabase
-          .from("playlist_videos")
-          .insert({
-            playlist_id: playlist.id,
-            video_id: videoId,
-          });
+        const { error } = await supabase.from("playlist_videos").insert({
+          playlist_id: playlist.id,
+          video_id: videoId,
+        });
 
         if (error) throw error;
 
-        setSelectedPlaylistIds((previous) => [
-          ...previous,
-          playlist.id,
-        ]);
+        setSelectedPlaylistIds((previous) => [...previous, playlist.id]);
 
         setPlaylistMessage("Video added to playlist successfully.");
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Playlist update error:", error);
-      setPlaylistMessage(
-        error.message || "Playlist update nahi ho payi."
-      );
+      const message = error instanceof Error ? error.message : "";
+      setPlaylistMessage(message || "Playlist update nahi ho payi.");
     } finally {
       setPlaylistActionId("");
     }
   }
+
   async function handleLike() {
     if (!userId) {
       router.push("/login");
@@ -462,12 +451,10 @@ export default function WatchPage() {
         setLiked(false);
         setLikesCount((previous) => Math.max(0, previous - 1));
       } else {
-        const { error } = await supabase
-          .from("video_likes")
-          .insert({
-            video_id: videoId,
-            user_id: userId,
-          });
+        const { error } = await supabase.from("video_likes").insert({
+          video_id: videoId,
+          user_id: userId,
+        });
 
         if (error) throw error;
 
@@ -497,12 +484,10 @@ export default function WatchPage() {
 
         setSaved(false);
       } else {
-        const { error } = await supabase
-          .from("saved_videos")
-          .insert({
-            video_id: videoId,
-            user_id: userId,
-          });
+        const { error } = await supabase.from("saved_videos").insert({
+          video_id: videoId,
+          user_id: userId,
+        });
 
         if (error) throw error;
 
@@ -533,12 +518,10 @@ export default function WatchPage() {
 
         setFollowing(false);
       } else {
-        const { error } = await supabase
-          .from("creator_follows")
-          .insert({
-            follower_id: userId,
-            creator_id: creator.id,
-          });
+        const { error } = await supabase.from("creator_follows").insert({
+          follower_id: userId,
+          creator_id: creator.id,
+        });
 
         if (error) throw error;
 
@@ -549,9 +532,7 @@ export default function WatchPage() {
     }
   }
 
-  async function handleCommentSubmit(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  async function handleCommentSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!userId) {
@@ -566,13 +547,11 @@ export default function WatchPage() {
     setSendingComment(true);
 
     try {
-      const { error } = await supabase
-        .from("video_comments")
-        .insert({
-          video_id: videoId,
-          user_id: userId,
-          comment_text: message,
-        });
+      const { error } = await supabase.from("video_comments").insert({
+        video_id: videoId,
+        user_id: userId,
+        comment_text: message,
+      });
 
       if (error) throw error;
 
@@ -610,9 +589,7 @@ export default function WatchPage() {
   if (loading) {
     return (
       <main className="watch-page">
-        <div className="watch-loading">
-          Loading video...
-        </div>
+        <div className="watch-loading">Loading video...</div>
       </main>
     );
   }
@@ -629,9 +606,7 @@ export default function WatchPage() {
   }
 
   const creatorName =
-    creator?.display_name ||
-    creator?.username ||
-    "THRONES Creator";
+    creator?.display_name || creator?.username || "THRONES Creator";
 
   return (
     <main className="watch-page">
@@ -668,12 +643,8 @@ export default function WatchPage() {
             <h1>{video.title}</h1>
 
             <div className="watch-video-meta">
-              <span>
-                {Number(video.views || 0).toLocaleString()} views
-              </span>
-              <span>
-                {new Date(video.created_at).toLocaleDateString()}
-              </span>
+              <span>{Number(video.views || 0).toLocaleString()} views</span>
+              <span>{new Date(video.created_at).toLocaleDateString()}</span>
             </div>
 
             <div className="watch-actions">
@@ -689,10 +660,7 @@ export default function WatchPage() {
                 {saved ? "✓ Saved" : "▣ Save"}
               </button>
 
-              <button
-                type="button"
-                onClick={openPlaylistModal}
-              >
+              <button type="button" onClick={openPlaylistModal}>
                 ▤ Add to Playlist
               </button>
 
@@ -704,10 +672,7 @@ export default function WatchPage() {
             <div className="watch-creator">
               <Link href={`/user/${creator?.id || video.user_id}`}>
                 {creator?.avatar_url ? (
-                  <img
-                    src={creator.avatar_url}
-                    alt={creatorName}
-                  />
+                  <img src={creator.avatar_url} alt={creatorName} />
                 ) : (
                   <div className="watch-avatar-placeholder">
                     {creatorName.charAt(0).toUpperCase()}
@@ -734,16 +699,12 @@ export default function WatchPage() {
             </div>
 
             <div className="watch-description">
-              <p>
-                {video.description || "No description available."}
-              </p>
+              <p>{video.description || "No description available."}</p>
             </div>
           </div>
 
           <section className="watch-comments">
-            <h2>
-              Comments ({comments.length})
-            </h2>
+            <h2>Comments ({comments.length})</h2>
 
             <form
               onSubmit={handleCommentSubmit}
@@ -751,9 +712,7 @@ export default function WatchPage() {
             >
               <textarea
                 value={commentText}
-                onChange={(event) =>
-                  setCommentText(event.target.value)
-                }
+                onChange={(event) => setCommentText(event.target.value)}
                 placeholder="Write a comment..."
                 rows={3}
               />
@@ -762,9 +721,7 @@ export default function WatchPage() {
                 <button
                   type="button"
                   className="watch-emoji-toggle"
-                  onClick={() =>
-                    setShowGifEmoji((previous) => !previous)
-                  }
+                  onClick={() => setShowGifEmoji((previous) => !previous)}
                 >
                   😊 GIF / Emoji
                 </button>
@@ -800,147 +757,120 @@ export default function WatchPage() {
                     "User";
 
                   return (
-                    <div
-                      className="watch-comment-item"
-                      key={comment.id}
-                    >
-                      {comment
-.profile?.avatar_url ? (
-  <img
-    src={comment.profile.avatar_url}
-    alt={name}
-  />
-) : (
-  <div className="watch-comment-avatar">
-    {name.charAt(0).toUpperCase()}
-  </div>
-)}
+                    <div className="watch-comment-item" key={comment.id}>
+                      {comment.profile?.avatar_url ? (
+                        <img src={comment.profile.avatar_url} alt={name} />
+                      ) : (
+                        <div className="watch-comment-avatar">
+                          {name.charAt(0).toUpperCase()}
+                        </div>
+                      )}
 
-<div className="watch-comment-content">
-  <strong>{name}</strong>
-  <p>{comment.comment_text}</p>
-  <small>
-    {new Date(comment.created_at).toLocaleString()}
-  </small>
-</div>
-</div>
-);
-})
-)}
-</div>
-</section>
-</section>
+                      <div className="watch-comment-content">
+                        <strong>{name}</strong>
+                        <p>{comment.comment_text}</p>
+                        <small>
+                          {new Date(comment.created_at).toLocaleString()}
+                        </small>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </section>
+        </section>
 
-<aside className="watch-sidebar">
-  <h2>Related Videos</h2>
+        <aside className="watch-sidebar">
+          <h2>Related Videos</h2>
 
-  {relatedVideos.map((item) => (
-    <Link
-      href={`/watch/${item.id}`}
-      className="watch-related-card"
-      key={item.id}
-    >
-      <div className="watch-related-thumbnail">
-        {item.thumbnail_url ? (
-          <img
-            src={item.thumbnail_url}
-            alt={item.title}
-          />
-        ) : (
-          <div className="watch-related-placeholder">
-            THRONES
-          </div>
-        )}
+          {relatedVideos.map((item) => (
+            <Link
+              href={`/watch/${item.id}`}
+              className="watch-related-card"
+              key={item.id}
+            >
+              <div className="watch-related-thumbnail">
+                {item.thumbnail_url ? (
+                  <img src={item.thumbnail_url} alt={item.title} />
+                ) : (
+                  <div className="watch-related-placeholder">THRONES</div>
+                )}
+              </div>
+
+              <div className="watch-related-info">
+                <strong>{item.title}</strong>
+                <span>{Number(item.views || 0).toLocaleString()} views</span>
+              </div>
+            </Link>
+          ))}
+        </aside>
       </div>
 
-      <div className="watch-related-info">
-        <strong>{item.title}</strong>
-        <span>
-          {Number(item.views || 0).toLocaleString()} views
-        </span>
-      </div>
-    </Link>
-  ))}
-</aside>
-</div>
-
-{playlistModalOpen && (
-  <div
-    className="playlist-modal-overlay"
-    onClick={() => setPlaylistModalOpen(false)}
-  >
-    <div
-      className="playlist-modal"
-      onClick={(event) => event.stopPropagation()}
-    >
-      <div className="playlist-modal-header">
-        <h2>Add to Playlist</h2>
-
-        <button
-          type="button"
+      {playlistModalOpen && (
+        <div
+          className="playlist-modal-overlay"
           onClick={() => setPlaylistModalOpen(false)}
         >
-          ✕
-        </button>
-      </div>
+          <div
+            className="playlist-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="playlist-modal-header">
+              <h2>Add to Playlist</h2>
 
-      {playlistLoading ? (
-        <p>Loading playlists...</p>
-      ) : userPlaylists.length === 0 ? (
-        <div className="playlist-empty">
-          <p>You haven't created any playlists yet.</p>
-          <Link href="/playlists/create">
-            + Create Playlist
-          </Link>
-        </div>
-      ) : (
-        <div className="playlist-modal-list">
-          {userPlaylists.map((playlist) => {
-            const isAdded =
-              selectedPlaylistIds.includes(playlist.id);
-
-            return (
-              <button
-                type="button"
-                key={playlist.id}
-                className="playlist-modal-item"
-                onClick={() => togglePlaylist(playlist)}
-                disabled={playlistActionId === playlist.id}
-              >
-                <span>{playlist.title}</span>
-
-                <span>
-                  {playlistActionId === playlist.id
-                    ? "Please wait..."
-                    : isAdded
-                      ? "✓ Added"
-                      : "+ Add"}
-                </span>
+              <button type="button" onClick={() => setPlaylistModalOpen(false)}>
+                ✕
               </button>
-            );
-          })}
+            </div>
+
+            {playlistLoading ? (
+              <p>Loading playlists...</p>
+            ) : userPlaylists.length === 0 ? (
+              <div className="playlist-empty">
+                <p>You haven&apos;t created any playlists yet.</p>
+                <Link href="/playlists/create">+ Create Playlist</Link>
+              </div>
+            ) : (
+              <div className="playlist-modal-list">
+                {userPlaylists.map((playlist) => {
+                  const isAdded = selectedPlaylistIds.includes(playlist.id);
+
+                  return (
+                    <button
+                      type="button"
+                      key={playlist.id}
+                      className="playlist-modal-item"
+                      onClick={() => togglePlaylist(playlist)}
+                      disabled={playlistActionId === playlist.id}
+                    >
+                      <span>{playlist.title}</span>
+
+                      <span>
+                        {playlistActionId === playlist.id
+                          ? "Please wait..."
+                          : isAdded
+                            ? "✓ Added"
+                            : "+ Add"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {playlistMessage && (
+              <p className="playlist-modal-message">{playlistMessage}</p>
+            )}
+
+            <div className="playlist-modal-footer">
+              <Link href="/playlists/create">+ Create New Playlist</Link>
+
+              <Link href="/playlists">View All My Playlists</Link>
+            </div>
+          </div>
         </div>
       )}
-
-      {playlistMessage && (
-        <p className="playlist-modal-message">
-          {playlistMessage}
-        </p>
-      )}
-
-      <div className="playlist-modal-footer">
-        <Link href="/playlists/create">
-          +
-Create New Playlist
-        </Link>
-
-        <Link href="/playlists">
-          View All My Playlists
-        </Link>
-      </div>
-    </div>
-  </div>
-)}
-</main>
-);
+    </main>
+  );
 }
