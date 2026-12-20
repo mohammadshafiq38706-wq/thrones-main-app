@@ -4,7 +4,7 @@ const GIPHY_API_KEY = process.env.GIPHY_API_KEY;
 
 export async function GET(request: NextRequest) {
   try {
-    if (Uhy3vXR1Ls5r4VSdDyVDOn94cvIo85Tn) {
+    if (!GIPHY_API_KEY) {
       return NextResponse.json(
         { error: "GIPHY API key is missing." },
         { status: 500 }
