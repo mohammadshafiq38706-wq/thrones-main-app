@@ -591,37 +591,10 @@ export default function ShortsPage() {
 
           </div>
         </div>
-      )}
+      
 
-      {/* BOTTOM NAVIGATION */}
-
-      <nav className="thrones-bottom-nav">
-
-        <Link href="/">
-          <Icon name="home" />
-          <small>Home</small>
-        </Link>
-
-        <Link href="/explore">
-          <Icon name="search" />
-          <small>Explore</small>
-        </Link>
-
-        <Link href="/create" className="nav-create">
-          <Icon name="plus" />
-        </Link>
-
-        <Link href="/shorts" className="nav-active">
-          <Icon name="shorts" />
-          <small>Shorts</small>
-        </Link>
-
-        <Link href="/profile">
-          <Icon name="user" />
-          <small>Profile</small>
-        </Link>
-
-      </nav>
+   
+      
 
     </main>
   );
