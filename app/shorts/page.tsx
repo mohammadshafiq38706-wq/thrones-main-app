@@ -591,7 +591,7 @@ export default function ShortsPage() {
 
           </div>
         </div>
-      
+      <BottomNavigation />
 
    
       
