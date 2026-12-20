@@ -1,5 +1,6 @@
 "use client";
 
+import BottomNavigation from "../components/BottomNavigation";
 import {
   useEffect,
   useState,
