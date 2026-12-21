@@ -2,7 +2,8 @@
 
 import "./public-profile.css";
 
-import BottomNavigation from "../components/BottomNavigation";
+
+import BottomNavigation from "../../components/BottomNavigation";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
