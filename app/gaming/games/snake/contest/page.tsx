@@ -22,7 +22,7 @@ const weeklyPlayers: Player[] = [
   { rank: 1, name: "THRONES Pro", points: 12500, prize: "₹500" },
   { rank: 2, name: "Snake Master", points: 10800, prize: "₹300" },
   { rank: 3, name: "Worm King", points: 9200, prize: "₹200" },
-  { rank: 4, name: "Aira Outdoor", points: 0, prize: "—" },
+  { rank: 4, name: "poor baddie", points: 0, prize: "—" },
   { rank: 5, name: "Player 05", points: 7600, prize: "—" },
   { rank: 6, name: "Player 06", points: 7100, prize: "—" },
   { rank: 7, name: "Player 07", points: 6800, prize: "—" },
@@ -57,8 +57,8 @@ export default function SnakeContestPage() {
   const [musicVolume, setMusicVolume] = useState(55);
   const [effectsVolume, setEffectsVolume] = useState(80);
 
-  const playerName = "Aira Outdoor";
-  const playerHandle = "@airaoutdoors";
+  const playerName = "poor baddie";
+  const playerHandle = "@poorbadie";
   const weeklyPoints = 0;
   const weeklyRank: number | null = null;
 
@@ -209,7 +209,8 @@ export default function SnakeContestPage() {
         </button>
       </nav>
 
-      {activeTab === "contest" && (        <>
+      {activeTab === "contest" && (
+        <>
           <section className="tc-hourly-section">
             <div className="tc-section-heading">
               <div>
@@ -431,7 +432,18 @@ export default function SnakeContestPage() {
 
           {pastWinners.map((winner, index) => (
             <div className="tc-winner-row" key={index}>
-              <      {activeTab === "settings" && (
+              <div>
+                <strong>{winner.name}</strong>
+                <small>{winner.date}</small>
+              </div>
+              <span>{winner.position}</span>
+              <strong>{winner.prize}</strong>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {activeTab === "settings" && (
         <section className="tc-content-section">
           <span className="tc-eyebrow">PERSONAL PREFERENCES</span>
           <h2>Snake Settings</h2>
