@@ -1,791 +1,1174 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import {
-  DOWN,
-  LEFT,
-  RIGHT,
-  UP,
-  BOARD_SIZE,
-  createGame,
-  enqueueDirection,
-  levelForScore,
-  speedForScore,
-  stepGame,
-  type Direction,
-  type GameState,
-  type Point,
-} from "./snake-engine";
-import { useMultiplayer, type RemotePlayer } from "./useMultiplayer";
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
+import BottomNavigation from "../../../components/BottomNavigation";
 import "./snake.css";
 
-type GameStatus = "ready" | "playing" | "paused" | "over" | "won";
-type Sfx = "start" | "eat" | "over";
+// ===============================
+// GAME TYPES
+// ===============================
 
-const CELL_SIZE = 20;
-const LOGICAL_SIZE = BOARD_SIZE * CELL_SIZE;
-const SWIPE_DISTANCE = 18;
-const MISSION_TARGET = 80;
-const SEND_EVERY_MS = 100;
-
-const BEST_KEY = "thrones_snake_best";
-const SOUND_KEY = "thrones_snake_sound";
-
-const KEY_TO_DIRECTION: Record<string, Direction> = {
-  arrowup: UP,
-  w: UP,
-  arrowdown: DOWN,
-  s: DOWN,
-  arrowleft: LEFT,
-  a: LEFT,
-  arrowright: RIGHT,
-  d: RIGHT,
+type Vector = {
+  x: number;
+  y: number;
 };
 
-const PREVIEW_GAME: GameState = createGame(() => 0.75);
-
-/* ------------------------------------------------------------------ */
-/* Helpers                                                             */
-/* ------------------------------------------------------------------ */
-
-function readStorage(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeStorage(key: string, value: string) {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    /* save nahi hoga, game phir bhi chalega */
-  }
-}
-
-type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
-
-/** Synthesized sounds, audio files nahi. */
-function useSound(enabled: boolean) {
-  const audioRef = useRef<AudioContext | null>(null);
-  const enabledRef = useRef(enabled);
-
-  useEffect(() => {
-    enabledRef.current = enabled;
-  }, [enabled]);
-
-  useEffect(() => {
-    return () => {
-      void audioRef.current?.close();
-      audioRef.current = null;
-    };
-  }, []);
-
-  return useCallback((kind: Sfx) => {
-    if (!enabledRef.current) return;
-
-    try {
-      const Ctor =
-        window.AudioContext || (window as WebkitWindow).webkitAudioContext;
-      if (!Ctor) return;
-
-      const audio = audioRef.current ?? (audioRef.current = new Ctor());
-      if (audio.state === "suspended") void audio.resume();
-
-      const now = audio.currentTime;
-      const osc = audio.createOscillator();
-      const gain = audio.createGain();
-
-      const tones: Record<
-        Sfx,
-        [OscillatorType, number, number, number, number]
-      > = {
-        start: ["triangle", 440, 660, 0.14, 0.07],
-        eat: ["triangle", 620, 920, 0.09, 0.08],
-        over: ["sawtooth", 320, 90, 0.45, 0.07],
-      };
-      const [type, from, to, length, volume] = tones[kind];
-
-      osc.type = type;
-      osc.frequency.setValueAtTime(from, now);
-      osc.frequency.exponentialRampToValueAtTime(to, now + length);
-      gain.gain.setValueAtTime(volume, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
-
-      osc.connect(gain);
-      gain.connect(audio.destination);
-      osc.start(now);
-      osc.stop(now + length + 0.02);
-    } catch {
-      /* audio optional hai */
-    }
-  }, []);
-}
-
-function roundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  ctx.beginPath();
-
-  if (typeof ctx.roundRect === "function") {
-    ctx.roundRect(x, y, w, h, r);
-    return;
-  }
-
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-type Theme = {
-  board: string;
-  tile: string;
-  food: string;
-  head: string;
-  body: string;
-  glow: string;
-  rival: string;
-  rivalBody: string;
+type Food = {
+  x: number;
+  y: number;
+  radius: number;
+  color: string;
+  value: number;
 };
 
-const DEFAULT_THEME: Theme = {
-  board: "#090d18",
-  tile: "rgba(139,124,255,0.035)",
-  food: "#8b7cff",
-  head: "#63e6be",
-  body: "#3fc9a2",
-  glow: "#63e6be",
-  rival: "#f4f7ff",
-  rivalBody: "#98a5bc",
+type Worm = {
+  id: number;
+  name: string;
+  x: number;
+  y: number;
+  angle: number;
+  radius: number;
+  length: number;
+  color: string;
+  speed: number;
+  score: number;
+  isBot: boolean;
+  alive: boolean;
+  segments: Vector[];
 };
 
-function readTheme(element: HTMLElement): Theme {
-  const css = window.getComputedStyle(element);
-  const get = (name: string, fallback: string) =>
-    css.getPropertyValue(name).trim() || fallback;
+type GameState = {
+  player: Worm;
+  bots: Worm[];
+  foods: Food[];
+  camera: Vector;
+  worldSize: number;
+  running: boolean;
+  gameOver: boolean;
+};
 
-  return {
-    board: get("--snake-board", DEFAULT_THEME.board),
-    tile: get("--snake-tile", DEFAULT_THEME.tile),
-    food: get("--snake-food", DEFAULT_THEME.food),
-    head: get("--snake-head", DEFAULT_THEME.head),
-    body: get("--snake-body", DEFAULT_THEME.body),
-    glow: get("--snake-glow", DEFAULT_THEME.glow),
-    rival: get("--snake-rival", DEFAULT_THEME.rival),
-    rivalBody: get("--snake-rival-body", DEFAULT_THEME.rivalBody),
-  };
+// ===============================
+// GAME SETTINGS
+// ===============================
+
+const WORLD_SIZE = 5000;
+
+const FOOD_COUNT = 650;
+
+const BOT_COUNT = 12;
+
+const FOOD_COLORS = [
+  "#FF647C",
+  "#63E6BE",
+  "#8B7CFF",
+  "#FFD166",
+  "#4CC9F0",
+  "#FF9F43",
+  "#F4F7FF",
+];
+
+const WORM_COLORS = [
+  "#8B7CFF",
+  "#63E6BE",
+  "#FF647C",
+  "#FFD166",
+  "#4CC9F0",
+  "#FF9F43",
+  "#E879F9",
+];
+
+// ===============================
+// HELPER FUNCTIONS
+// ===============================
+
+const random = (min: number, max: number) =>
+  Math.random() * (max - min) + min;
+
+const distance = (a: Vector, b: Vector) =>
+  Math.hypot(a.x - b.x, a.y - b.y);
+
+// ===============================
+// FOOD GENERATOR
+// ===============================
+
+function createFood(count: number): Food[] {
+  return Array.from({ length: count }, () => ({
+    x: random(100, WORLD_SIZE - 100),
+    y: random(100, WORLD_SIZE - 100),
+    radius: random(4, 9),
+    color:
+      FOOD_COLORS[
+        Math.floor(Math.random() * FOOD_COLORS.length)
+      ],
+    value: 1,
+  }));
 }
 
-function drawBoard(
-  ctx: CanvasRenderingContext2D,
-  game: GameState,
-  time: number,
-  theme: Theme,
-  others: RemotePlayer[],
-  serverFood: Point[]
-) {
-  const size = game.size * CELL_SIZE;
+// ===============================
+// WORM GENERATOR
+// ===============================
 
-  ctx.fillStyle = theme.board;
-  ctx.fillRect(0, 0, size, size);
+function createWorm(
+  id: number,
+  name: string,
+  color: string,
+  isBot: boolean
+): Worm {
+  const x = random(700, WORLD_SIZE - 700);
 
-  ctx.fillStyle = theme.tile;
-  for (let y = 0; y < game.size; y++) {
-    for (let x = 0; x < game.size; x++) {
-      if ((x + y) % 2 === 0) {
-        ctx.fillRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
-      }
-    }
-  }
+  const y = random(700, WORLD_SIZE - 700);
 
-  // Players ke marne se bana food
-  ctx.fillStyle = theme.food;
-  ctx.globalAlpha = 0.6;
-  for (const f of serverFood) {
-    ctx.beginPath();
-    ctx.arc(
-      f.x * CELL_SIZE + CELL_SIZE / 2,
-      f.y * CELL_SIZE + CELL_SIZE / 2,
-      4,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
+  const angle = random(0, Math.PI * 2);
 
-  // Apna food
-  if (game.food) {
-    const pulse = 1 + Math.sin(time / 220) * 0.12;
+  const segments: Vector[] = [];
 
-    ctx.save();
-    ctx.fillStyle = theme.food;
-    ctx.shadowColor = theme.food;
-    ctx.shadowBlur = 14;
-    ctx.beginPath();
-    ctx.arc(
-      game.food.x * CELL_SIZE + CELL_SIZE / 2,
-      game.food.y * CELL_SIZE + CELL_SIZE / 2,
-      6.5 * pulse,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Dusre players ke snake
-  for (const other of others) {
-    other.snake.forEach((part, i) => {
-      ctx.globalAlpha = i === 0 ? 0.95 : 0.55;
-      ctx.fillStyle = i === 0 ? theme.rival : theme.rivalBody;
-      roundedRect(
-        ctx,
-        part.x * CELL_SIZE + 2,
-        part.y * CELL_SIZE + 2,
-        CELL_SIZE - 4,
-        CELL_SIZE - 4,
-        i === 0 ? 6 : 5
-      );
-      ctx.fill();
+  for (let i = 0; i < 18; i++) {
+    segments.push({
+      x: x - Math.cos(angle) * i * 13,
+      y: y - Math.sin(angle) * i * 13,
     });
   }
-  ctx.globalAlpha = 1;
 
-  // Apna snake
-  const padding = 2;
-  const last = Math.max(1, game.snake.length - 1);
+  return {
+    id,
+    name,
+    x,
+    y,
+    angle,
+    radius: 12,
+    length: 18,
+    color,
+    speed: isBot ? random(1.5, 2.1) : 2.4,
+    score: 0,
+    isBot,
+    alive: true,
+    segments,
+  };
+}
 
-  for (let i = game.snake.length - 1; i >= 0; i--) {
-    const part = game.snake[i];
-    const fade = 1 - (i / last) * 0.45;
+// ===============================
+// INITIAL GAME
+// ===============================
+
+function createInitialGame(): GameState {
+  const player = createWorm(
+    0,
+    "YOU",
+    "#63E6BE",
+    false
+  );
+
+  const bots = Array.from(
+    { length: BOT_COUNT },
+    (_, i) =>
+      createWorm(
+        i + 1,
+        `BOT ${i + 1}`,
+        WORM_COLORS[i % WORM_COLORS.length],
+        true
+      )
+  );
+
+  return {
+    player,
+    bots,
+    foods: createFood(FOOD_COUNT),
+
+    camera: {
+      x: player.x,
+      y: player.y,
+    },
+
+    worldSize: WORLD_SIZE,
+    running: false,
+    gameOver: false,
+  };
+}
+
+// ===============================
+// MAIN GAME COMPONENT
+// ===============================
+
+export default function WormsArenaPage() {
+
+  // CANVAS
+
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // GAME DATA
+
+  const gameRef = useRef<GameState>(
+    createInitialGame()
+  );
+
+  // POINTER CONTROL
+
+  const pointerRef = useRef<Vector>({
+    x: 0,
+    y: 0,
+  });
+
+  // BOOST CONTROL
+
+  const boostingRef = useRef(false);
+
+  // ANIMATION
+
+  const animationRef = useRef<number | null>(null);
+
+  // ===============================
+  // REACT STATES
+  // ===============================
+
+  const [score, setScore] = useState(0);
+
+  const [bestScore, setBestScore] = useState(0);
+
+  const [gameStatus, setGameStatus] = useState<
+    "ready" | "playing" | "over"
+  >("ready");
+
+  const [boosting, setBoosting] = useState(false);
+
+  const [playersAlive, setPlayersAlive] = useState(
+    BOT_COUNT + 1
+  );
+
+  const [soundEnabled, setSoundEnabled] = useState(true);
+
+  // ===============================
+  // LOAD BEST SCORE
+  // ===============================
+
+  useEffect(() => {
+    const saved = localStorage.getItem(
+      "thrones_worms_best"
+    );
+
+    if (saved) {
+      setBestScore(Number(saved));
+    }
+  }, []);
+
+  // ===============================
+  // SAVE BEST SCORE
+  // ===============================
+
+  useEffect(() => {
+    if (score > bestScore) {
+      setBestScore(score);
+
+      localStorage.setItem(
+        "thrones_worms_best",
+        String(score)
+      );
+    }
+  }, [score, bestScore]);
+
+    // FULL SCREEN
+
+  const enterFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      console.log("Fullscreen unavailable");
+    }
+  };
+
+  // GLOSSY FOOD RENDERING
+
+  const drawFood = (
+    ctx: CanvasRenderingContext2D,
+    food: Food,
+    camera: Vector,
+    width: number,
+    height: number
+  ) => {
+    const x = food.x - camera.x + width / 2;
+    const y = food.y - camera.y + height / 2;
+
+    if (
+      x < -30 ||
+      y < -30 ||
+      x > width + 30 ||
+      y > height + 30
+    ) return;
+
+    const pulse = 1 + Math.sin(Date.now() / 250 + food.x) * 0.08;
+    const radius = food.radius * pulse;
+
+    const gradient = ctx.createRadialGradient(
+      x - radius * 0.35,
+      y - radius * 0.4,
+      1,
+      x,
+      y,
+      radius * 1.5
+    );
+
+    gradient.addColorStop(0, "#FFFFFF");
+    gradient.addColorStop(0.18, food.color);
+    gradient.addColorStop(1, food.color);
 
     ctx.save();
-    ctx.globalAlpha = fade;
-    ctx.fillStyle = i === 0 ? theme.head : theme.body;
-    ctx.shadowColor = theme.glow;
-    ctx.shadowBlur = i === 0 ? 12 : 3;
 
-    roundedRect(
-      ctx,
-      part.x * CELL_SIZE + padding,
-      part.y * CELL_SIZE + padding,
-      CELL_SIZE - padding * 2,
-      CELL_SIZE - padding * 2,
-      i === 0 ? 6 : 5
-    );
+    ctx.shadowColor = food.color;
+    ctx.shadowBlur = 13;
+
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
-  }
 
-  // Aankhein
-  const head = game.snake[0];
-  const cx = head.x * CELL_SIZE + CELL_SIZE / 2;
-  const cy = head.y * CELL_SIZE + CELL_SIZE / 2;
-  const { x: fx, y: fy } = game.direction;
+    ctx.shadowBlur = 0;
 
-  ctx.fillStyle = theme.board;
-  for (const side of [-1, 1]) {
+    ctx.fillStyle = "rgba(255,255,255,0.8)";
     ctx.beginPath();
     ctx.arc(
-      cx + fx * 3 + -fy * 3.6 * side,
-      cy + fy * 3 + fx * 3.6 * side,
-      1.8,
+      x - radius * 0.3,
+      y - radius * 0.3,
+      radius * 0.22,
       0,
       Math.PI * 2
     );
     ctx.fill();
-  }
-}
 
-/* ------------------------------------------------------------------ */
-/* Page                                                                */
-/* ------------------------------------------------------------------ */
-
-export default function SnakeArenaPage() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
-  const themeRef = useRef<Theme>(DEFAULT_THEME);
-
-  const gameRef = useRef<GameState>(PREVIEW_GAME);
-  const statusRef = useRef<GameStatus>("ready");
-  const bestRef = useRef(0);
-  const touchOrigin = useRef<{ x: number; y: number } | null>(null);
-  const levelTimer = useRef<number | undefined>(undefined);
-
-  const [status, setStatus] = useState<GameStatus>("ready");
-  const [score, setScore] = useState(0);
-  const [bestScore, setBestScore] = useState(0);
-  const [isNewBest, setIsNewBest] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [levelUp, setLevelUp] = useState<number | null>(null);
-  const [caught, setCaught] = useState(false);
-
-  const {
-    players,
-    food: serverFood,
-    myId,
-    connected,
-    dead,
-    sendState,
-    reportDeath,
-    respawn,
-  } = useMultiplayer("Player");
-
-  // Paint function server data ko ref se padhta hai
-  const liveRef = useRef<{
-    players: RemotePlayer[];
-    food: Point[];
-    myId: string | null;
-  }>({ players: [], food: [], myId: null });
-
-  useEffect(() => {
-    liveRef.current = { players, food: serverFood, myId };
-  }, [players, serverFood, myId]);
-
-  const playSound = useSound(soundEnabled);
-
-  const level = levelForScore(score);
-
-  const changeStatus = useCallback((next: GameStatus) => {
-    statusRef.current = next;
-    setStatus(next);
-  }, []);
-
-  /* ---------- Saved settings ---------- */
-
-  useEffect(() => {
-    const best = Number(readStorage(BEST_KEY));
-    if (Number.isFinite(best) && best > 0) {
-      bestRef.current = best;
-      setBestScore(best);
-    }
-
-    if (readStorage(SOUND_KEY) === "off") setSoundEnabled(false);
-
-    return () => window.clearTimeout(levelTimer.current);
-  }, []);
-
-  const toggleSound = () => {
-    const next = !soundEnabled;
-    setSoundEnabled(next);
-    writeStorage(SOUND_KEY, next ? "on" : "off");
+    ctx.restore();
   };
 
-  /* ---------- Drawing ---------- */
+  // WORM BODY RENDERING
 
-  const paint = useCallback((time: number = performance.now()) => {
-    const ctx = ctxRef.current;
-    if (!ctx) return;
+  const drawWorm = (
+    ctx: CanvasRenderingContext2D,
+    worm: Worm,
+    camera: Vector,
+    width: number,
+    height: number
+  ) => {
+    if (!worm.alive) return;
 
-    const live = liveRef.current;
-    const others = live.players.filter((p) => p.id !== live.myId);
+    const points = worm.segments;
 
-    drawBoard(
-      ctx,
-      gameRef.current,
-      time,
-      themeRef.current,
-      others,
-      live.food
+    // BODY SHADOW
+
+    ctx.save();
+
+    for (let i = points.length - 1; i >= 0; i--) {
+      const point = points[i];
+
+      const x = point.x - camera.x + width / 2;
+      const y = point.y - camera.y + height / 2;
+
+      const size = worm.radius * (
+        0.72 + (i / points.length) * 0.28
+      );
+
+      if (
+        x < -50 ||
+        y < -50 ||
+        x > width + 50 ||
+        y > height + 50
+      ) continue;
+
+      ctx.shadowColor = worm.color;
+      ctx.shadowBlur = 9;
+
+      const gradient = ctx.createRadialGradient(
+        x - size * 0.3,
+        y - size * 0.4,
+        1,
+        x,
+        y,
+        size * 1.3
+      );
+
+      gradient.addColorStop(0, "#FFFFFF");
+      gradient.addColorStop(0.2, worm.color);
+      gradient.addColorStop(1, worm.color);
+
+      ctx.fillStyle = gradient;
+
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.shadowBlur = 0;
+
+    // WORM HEAD
+
+    const head = points[0];
+
+    const hx = head.x - camera.x + width / 2;
+    const hy = head.y - camera.y + height / 2;
+
+    ctx.translate(hx, hy);
+    ctx.rotate(worm.angle);
+
+    const headGradient = ctx.createRadialGradient(
+      -4,
+      -6,
+      2,
+      0,
+      0,
+      worm.radius * 1.6
     );
-  }, []);
+
+    headGradient.addColorStop(0, "#FFFFFF");
+    headGradient.addColorStop(0.2, worm.color);
+    headGradient.addColorStop(1, worm.color);
+
+    ctx.fillStyle = headGradient;
+
+    ctx.beginPath();
+    ctx.arc(
+      0,
+      0,
+      worm.radius * 1.25,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+
+    // EYES
+
+    const eyeX = worm.radius * 0.55;
+    const eyeY = worm.radius * 0.55;
+
+    ctx.fillStyle = "#FFFFFF";
+
+    ctx.beginPath();
+    ctx.arc(eyeX, -eyeY, 5, 0, Math.PI * 2);
+    ctx.arc(eyeX, eyeY, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#172033";
+
+    ctx.beginPath();
+    ctx.arc(eyeX + 2, -eyeY, 2.5, 0, Math.PI * 2);
+    ctx.arc(eyeX + 2, eyeY, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    // NAME TAG
+
+    if (worm.isBot) {
+      ctx.fillStyle = "rgba(255,255,255,0.8)";
+      ctx.font = "bold 10px Arial";
+      ctx.textAlign = "center";
+
+      ctx.fillText(
+        worm.name,
+        hx,
+        hy - worm.radius * 2.2
+      );
+    }
+  };
+
+  // ARENA BACKGROUND
+
+  const drawArena = (
+    ctx: CanvasRenderingContext2D,
+    camera: Vector,
+    width: number,
+    height: number
+  ) => {
+    ctx.fillStyle = "#111A25";
+    ctx.fillRect(0, 0, width, height);
+
+    const gridSize = 70;
+
+    const startX =
+      -((camera.x - width / 2) % gridSize);
+
+    const startY =
+      -((camera.y - height / 2) % gridSize);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.045)";
+    ctx.lineWidth = 1;
+
+    for (
+      let x = startX;
+      x < width;
+      x += gridSize
+    ) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+      ctx.stroke();
+    }
+
+    for (
+      let y = startY;
+      y < height;
+      y += gridSize
+    ) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+      ctx.stroke();
+    }
+  };
+
+  // BOT AI
+
+  const updateBot = (bot: Worm, foods: Food[]) => {
+    if (!bot.alive) return;
+
+    const target = foods.reduce<Food | null>(
+      (closest, food) => {
+        if (!closest) return food;
+
+        return distance(
+          { x: bot.x, y: bot.y },
+          { x: food.x, y: food.y }
+        ) <
+        distance(
+          { x: bot.x, y: bot.y },
+          { x: closest.x, y: closest.y }
+        )
+          ? food
+          : closest;
+      },
+      null
+    );
+
+    if (target) {
+      const desiredAngle = Math.atan2(
+        target.y - bot.y,
+        target.x - bot.x
+      );
+
+      let difference = desiredAngle - bot.angle;
+
+      while (difference > Math.PI) {
+        difference -= Math.PI * 2;
+      }
+
+      while (difference < -Math.PI) {
+        difference += Math.PI * 2;
+      }
+
+      bot.angle += Math.max(
+        -0.055,
+        Math.min(0.055, difference)
+      );
+    }
+
+    bot.x += Math.cos(bot.angle) * bot.speed;
+    bot.y += Math.sin(bot.angle) * bot.speed;
+
+    if (
+      bot.x < 100 ||
+      bot.x > WORLD_SIZE - 100 ||
+      bot.y < 100 ||
+      bot.y > WORLD_SIZE - 100
+    ) {
+      bot.angle += Math.PI * 0.8;
+    }
+
+    bot.segments.unshift({
+      x: bot.x,
+      y: bot.y,
+    });
+
+    while (bot.segments.length > bot.length) {
+      bot.segments.pop();
+    }
+  };
+
+  // PLAYER MOVEMENT
+
+  const updatePlayer = (player: Worm) => {
+    const pointer = pointerRef.current;
+
+    if (Math.hypot(pointer.x, pointer.y) > 8) {
+      const desiredAngle = Math.atan2(
+        pointer.y,
+        pointer.x
+      );
+
+      let difference = desiredAngle - player.angle;
+
+      while (difference > Math.PI) {
+        difference -= Math.PI * 2;
+      }
+
+      while (difference < -Math.PI) {
+        difference += Math.PI * 2;
+      }
+
+      player.angle += Math.max(
+        -0.09,
+        Math.min(0.09, difference)
+      );
+    }
+
+    const speed = boostingRef.current
+      ? player.speed * 1.65
+      : player.speed;
+
+    player.x += Math.cos(player.angle) * speed;
+    player.y += Math.sin(player.angle) * speed;
+
+    player.segments.unshift({
+      x: player.x,
+      y: player.y,
+    });
+
+    while (player.segments.length > player.length) {
+      player.segments.pop();
+    }
+  };
+
+  // GAME ANIMATION LOOP
 
   useEffect(() => {
     const canvas = canvasRef.current;
+
     if (!canvas) return;
 
-    const ratio = Math.min(window.devicePixelRatio || 1, 3);
-    canvas.width = Math.round(LOGICAL_SIZE * ratio);
-    canvas.height = Math.round(LOGICAL_SIZE * ratio);
-
     const ctx = canvas.getContext("2d");
+
     if (!ctx) return;
 
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctxRef.current = ctx;
-    themeRef.current = readTheme(canvas);
-    paint();
-  }, [paint]);
-
-  useEffect(() => {
-    if (statusRef.current !== "playing") paint();
-  }, [status, players, serverFood, paint]);
-
-  /* ---------- Game flow ---------- */
-
-  const finishGame = useCallback(
-    (result: "over" | "won", finalScore: number) => {
-      changeStatus(result);
-      playSound("over");
-
-      if (finalScore > bestRef.current) {
-        bestRef.current = finalScore;
-        setBestScore(finalScore);
-        setIsNewBest(true);
-        writeStorage(BEST_KEY, String(finalScore));
-      }
-    },
-    [changeStatus, playSound]
-  );
-
-  const startGame = useCallback(() => {
-    respawn();
-    gameRef.current = createGame();
-    setScore(0);
-    setIsNewBest(false);
-    setLevelUp(null);
-    setCaught(false);
-    changeStatus("playing");
-    playSound("start");
-  }, [respawn, changeStatus, playSound]);
-
-  const pauseGame = useCallback(() => {
-    if (statusRef.current === "playing") changeStatus("paused");
-  }, [changeStatus]);
-
-  const resumeGame = useCallback(() => {
-    if (statusRef.current === "paused") changeStatus("playing");
-  }, [changeStatus]);
-
-  const togglePause = () => {
-    if (statusRef.current === "playing") pauseGame();
-    else resumeGame();
-  };
-
-  const steer = useCallback((direction: Direction) => {
-    if (statusRef.current !== "playing") return;
-    gameRef.current = enqueueDirection(gameRef.current, direction);
-  }, []);
-
-  // Server ne bataya ki dusre player se takra gaye
-  useEffect(() => {
-    if (!dead) return;
-
-    if (statusRef.current === "playing") {
-      setCaught(true);
-      finishGame("over", gameRef.current.score);
-    }
-  }, [dead, finishGame]);
-
-  // Game loop
-  useEffect(() => {
-    if (status !== "playing") return;
-
     let frame = 0;
-    let previous = performance.now();
-    let pending = 0;
-    let lastSent = 0;
 
-    const tick = (now: number) => {
-      pending += Math.min(now - previous, 250);
-      previous = now;
+    const render = () => {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
 
-      let game = gameRef.current;
+      const dpr = Math.min(
+        window.devicePixelRatio || 1,
+        2
+      );
 
-      while (pending >= speedForScore(game.score)) {
-        pending -= speedForScore(game.score);
+      if (
+        canvas.width !== Math.round(width * dpr) ||
+        canvas.height !== Math.round(height * dpr)
+      ) {
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+      }
 
-        const before = game.score;
-        const result = stepGame(game);
-        game = result.state;
-        gameRef.current = game;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        if (result.event === "ate" || result.event === "won") {
-          setScore(game.score);
-          playSound("eat");
+      const game = gameRef.current;
 
-          const reached = levelForScore(game.score);
-          if (reached > levelForScore(before)) {
-            setLevelUp(reached);
-            window.clearTimeout(levelTimer.current);
-            levelTimer.current = window.setTimeout(
-              () => setLevelUp(null),
-              1400
-            );
+      const player = game.player;
+
+      if (
+        game.running &&
+        !game.gameOver
+      ) {
+        updatePlayer(player);
+
+        game.bots.forEach((bot) => {
+          updateBot(bot, game.foods);
+        });
+
+        // FOOD COLLECTION
+
+        for (let i = game.foods.length - 1; i >= 0; i--) {
+          const food = game.foods[i];
+
+          if (
+            distance(player, food) <
+            player.radius + food.radius + 5
+          ) {
+            player.score += 1;
+
+            player.length += 1;
+
+            game.foods.splice(i, 1);
+
+            if (game.foods.length < FOOD_COUNT) {
+              game.foods.push(...createFood(1));
+            }
           }
         }
 
-        if (result.event === "died" || result.event === "won") {
-          if (result.event === "died") reportDeath();
-          paint(now);
-          finishGame(result.event === "won" ? "won" : "over", game.score);
-          return;
+        // BOOST COST
+
+        if (
+          boostingRef.current &&
+          player.length > 18 &&
+          frame % 8 === 0
+        ) {
+          player.length -= 1;
+
+          game.foods.push({
+            x: player.x,
+            y: player.y,
+            radius: 5,
+            color: player.color,
+            value: 1,
+          });
+        }
+
+        // PLAYER COLLISION
+
+        const hitWall =
+          player.x < 50 ||
+          player.y < 50 ||
+          player.x > WORLD_SIZE - 50 ||
+          player.y > WORLD_SIZE - 50;
+
+        let hitWorm = false;
+
+        game.bots.forEach((bot) => {
+          if (!bot.alive) return;
+
+          for (
+            let i = 4;
+            i < bot.segments.length;
+            i += 3
+          ) {
+            if (
+              distance(
+                player,
+                bot.segments[i]
+              ) < player.radius + bot.radius
+            ) {
+              hitWorm = true;
+              break;
+            }
+          }
+
+          if (
+            distance(player, bot) <
+            player.radius + bot.radius
+          ) {
+            hitWorm = true;
+          }
+        });
+
+        if (hitWall || hitWorm) {
+          game.running = false;
+          game.gameOver = true;
+
+          setGameStatus("over");
+        }
+
+        // CAMERA FOLLOW
+
+        game.camera.x +=
+          (player.x - game.camera.x) * 0.12;
+
+        game.camera.y +=
+          (player.y - game.camera.y) * 0.12;
+
+        if (frame % 5 === 0) {
+          setScore(player.score);
+
+          setPlayersAlive(
+            game.bots.filter((bot) => bot.alive).length + 1
+          );
         }
       }
 
-      if (now - lastSent >= SEND_EVERY_MS) {
-        sendState(game.score, game.snake);
-        lastSent = now;
-      }
+      // DRAW ARENA
 
-      paint(now);
-      frame = window.requestAnimationFrame(tick);
+      drawArena(
+        ctx,
+        game.camera,
+        width,
+        height
+      );
+
+      // DRAW FOOD
+
+      game.foods.forEach((food) => {
+        drawFood(
+          ctx,
+          food,
+          game.camera,
+          width,
+          height
+        );
+      });
+
+      // DRAW BOTS
+
+      game.bots.forEach((bot) => {
+        drawWorm(
+          ctx,
+          bot,
+          game.camera,
+          width,
+          height
+        );
+      });
+
+      // DRAW PLAYER
+
+      drawWorm(
+        ctx,
+        player,
+        game.camera,
+        width,
+        height
+      );
+
+      frame++;
+
+      animationRef.current =
+        requestAnimationFrame(render);
     };
 
-    frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
-  }, [status, paint, playSound, finishGame, reportDeath, sendState]);
-
-  // Tab ya window chhodne par auto pause
-  useEffect(() => {
-    const onHidden = () => {
-      if (document.hidden) pauseGame();
-    };
-
-    document.addEventListener("visibilitychange", onHidden);
-    window.addEventListener("blur", pauseGame);
+    render();
 
     return () => {
-      document.removeEventListener("visibilitychange", onHidden);
-      window.removeEventListener("blur", pauseGame);
+      if (animationRef.current !== null) {
+        cancelAnimationFrame(animationRef.current);
+      }
     };
-  }, [pauseGame]);
 
-  /* ---------- Keyboard ---------- */
+  }, []);
+// ================= PART 3 START =================
 
+  // START GAME
+  const startGame = async () => {
+    gameRef.current = createInitialGame();
+
+    setScore(0);
+    setPlayersAlive(BOT_COUNT + 1);
+    setBoosting(false);
+
+    boostingRef.current = false;
+
+    pointerRef.current = {
+      x: 1,
+      y: 0
+    };
+
+    setGameStatus("playing");
+
+    await enterFullscreen();
+  };
+
+  // RESTART GAME
+  const restartGame = () => {
+    gameRef.current = createInitialGame();
+
+    setScore(0);
+    setPlayersAlive(BOT_COUNT + 1);
+    setBoosting(false);
+
+    boostingRef.current = false;
+
+    pointerRef.current = {
+      x: 1,
+      y: 0
+    };
+
+    setGameStatus("playing");
+  };
+
+  // POINTER CONTROL
+  const handlePointerMove = (
+    event: React.PointerEvent<HTMLCanvasElement>
+  ) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+
+    pointerRef.current = {
+      x: event.clientX - rect.left - centerX,
+      y: event.clientY - rect.top - centerY
+    };
+  };
+
+  // BOOST CONTROL
+  const startBoost = () => {
+    if (gameStatus !== "playing") return;
+
+    boostingRef.current = true;
+    setBoosting(true);
+  };
+
+  const stopBoost = () => {
+    boostingRef.current = false;
+    setBoosting(false);
+  };
+
+  // EXIT GAME
+  const exitGame = async () => {
+    boostingRef.current = false;
+    setBoosting(false);
+
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen();
+      } catch (error) {
+        console.log("Could not exit fullscreen");
+      }
+    }
+
+    setGameStatus("ready");
+  };
+
+  // KEYBOARD CONTROLS
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-
-      const key = event.key.toLowerCase();
-      const direction = KEY_TO_DIRECTION[key];
-
-      if (direction) {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.code === "Space") {
         event.preventDefault();
-        steer(direction);
-        return;
-      }
-
-      const onButton =
-        event.target instanceof HTMLElement && event.target.closest("button");
-      if (onButton && (key === " " || key === "enter")) return;
-
-      const current = statusRef.current;
-
-      if (key === " " || key === "p" || key === "escape") {
-        event.preventDefault();
-
-        if (current === "playing") pauseGame();
-        else if (current === "paused") resumeGame();
-        else if (key === " ") startGame();
-        return;
-      }
-
-      if (key === "enter" && current !== "playing" && current !== "paused") {
-        event.preventDefault();
-        startGame();
-        return;
-      }
-
-      if (key === "r" && current !== "ready" && current !== "playing") {
-        event.preventDefault();
-        startGame();
+        startBoost();
       }
     };
 
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [steer, pauseGame, resumeGame, startGame]);
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.code === "Space") {
+        stopBoost();
+      }
+    };
 
-  /* ---------- Touch swipe ---------- */
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
 
-  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
-    const touch = event.touches[0];
-    touchOrigin.current = { x: touch.clientX, y: touch.clientY };
-  };
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+    };
+  }, [gameStatus]);
 
-  const handleTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
-    const origin = touchOrigin.current;
-    if (!origin) return;
+  // SAVE BEST SCORE
+  useEffect(() => {
+    if (score > bestScore) {
+      setBestScore(score);
 
-    const touch = event.touches[0];
-    const dx = touch.clientX - origin.x;
-    const dy = touch.clientY - origin.y;
+      localStorage.setItem(
+        "thrones_worms_best",
+        String(score)
+      );
+    }
+  }, [score, bestScore]);
 
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_DISTANCE) return;
-
-    steer(
-      Math.abs(dx) > Math.abs(dy)
-        ? dx > 0
-          ? RIGHT
-          : LEFT
-        : dy > 0
-          ? DOWN
-          : UP
-    );
-
-    touchOrigin.current = { x: touch.clientX, y: touch.clientY };
-  };
-
-  const handleTouchEnd = () => {
-    touchOrigin.current = null;
-  };
-
-  /* ---------- Render ---------- */
-
-  const leaders = [
-    { id: "me", name: "You", score },
-    ...players
-      .filter((p) => p.id !== myId)
-      .map((p) => ({ id: p.id, name: p.name, score: p.score })),
-  ]
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 5);
-
-  const overTitle = caught
-    ? "You were caught!"
-    : status === "won"
-      ? "Arena Filled!"
-      : "Game Over";
-
+  // GAME UI
   return (
-    <main className="snake-page">
-      <header className="snake-header">
-        <Link href="/gaming" className="snake-back" aria-label="Back">
-          ←
-        </Link>
-      </header>
+    <main className="worms-game">
 
-      <section className="snake-container">
-        <div className="snake-game-card">
-          <div
-            className="snake-canvas-wrapper"
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-            onTouchCancel={handleTouchEnd}
-          >
-            <canvas
-              ref={canvasRef}
-              width={LOGICAL_SIZE}
-              height={LOGICAL_SIZE}
-              className="snake-canvas"
-              role="img"
-              aria-label={`Snake game board. Score ${score}.`}
-            />
+      {/* GAME CANVAS */}
+      <canvas
+        ref={canvasRef}
+        className="worms-canvas"
+        onPointerMove={handlePointerMove}
+        onContextMenu={(event) => event.preventDefault()}
+      />
 
-            <div className="hud hud-leaderboard">
-              <strong>{connected ? "Top players" : "Offline"}</strong>
-              <ol>
-                {leaders.map((p) => (
-                  <li key={p.id}>
-                    <span>{p.name}</span>
-                    <b>{p.score.toLocaleString()}</b>
-                  </li>
-                ))}
-              </ol>
-            </div>
+      {/* TOP HUD */}
+      <div className="worms-hud">
 
-            <div className="hud hud-mission">
-              <small>LEVEL {level}</small>
-              <span>
-                Reach score {MISSION_TARGET} · {score}/{MISSION_TARGET}
-              </span>
-              <div className="hud-bar">
-                <i
-                  style={{
-                    width: `${Math.min(100, (score / MISSION_TARGET) * 100)}%`,
-                  }}
-                />
-              </div>
-            </div>
+        <div className="worms-hud-left">
+          <div className="worms-brand">
+            <span className="worms-brand-icon">♛</span>
+            <span>THRONES</span>
+          </div>
 
-            <div className="hud hud-coins">🪙 {score}</div>
-
-            <div className="hud hud-minimap" aria-hidden="true" />
-
-            {levelUp !== null && (
-              <div className="snake-levelup" role="status">
-                LEVEL {levelUp} UP
-              </div>
-            )}
-
-            <div className="hud hud-powerups">
-              {["🧲", "⚡", "🔍"].map((icon) => (
-                <button key={icon} type="button" disabled>
-                  {icon}
-                  <small>0</small>
-                </button>
-              ))}
-            </div>
-
-            <div className="snake-board-top">
-              <div className="snake-board-actions">
-                <button
-                  type="button"
-                  className="snake-pause-btn"
-                  onClick={toggleSound}
-                  aria-pressed={soundEnabled}
-                  aria-label={soundEnabled ? "Turn sound off" : "Turn sound on"}
-                >
-                  {soundEnabled ? "🔊" : "🔇"}
-                </button>
-
-                <button
-                  type="button"
-                  className="snake-pause-btn"
-                  onClick={togglePause}
-                  disabled={status !== "playing" && status !== "paused"}
-                >
-                  {status === "paused" ? "▶" : "Ⅱ"}
-                </button>
-              </div>
-            </div>
-
-            {status !== "playing" && (
-              <div className="snake-overlay">
-                {status === "ready" && (
-                  <>
-                    <div className="snake-overlay-icon">🐍</div>
-                    <h2>Ready to Play?</h2>
-                    <p>Enter the arena and beat your record.</p>
-                    <button type="button" onClick={startGame}>
-                      START GAME
-                    </button>
-                  </>
-                )}
-
-                {status === "paused" && (
-                  <>
-                    <h2>Game Paused</h2>
-                    <p>Take a breath. Continue when ready.</p>
-                    <button type="button" onClick={resumeGame}>
-                      RESUME GAME
-                    </button>
-                  </>
-                )}
-
-                {(status === "over" || status === "won") && (
-                  <>
-                    {isNewBest && (
-                      <span className="snake-newbest">NEW BEST</span>
-                    )}
-                    <h2>{overTitle}</h2>
-                    <p>
-                      Score <strong>{score}</strong> · Best{" "}
-                      <strong>{bestScore}</strong>
-                    </p>
-                    <button type="button" onClick={startGame}>
-                      PLAY AGAIN
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
+          <div className="worms-game-name">
+            WORMS ARENA
           </div>
         </div>
-      </section>
+
+        <div className="worms-hud-center">
+          <div className="worms-stat">
+            <span>SCORE</span>
+            <strong>{score}</strong>
+          </div>
+
+          <div className="worms-stat">
+            <span>BEST</span>
+            <strong>{bestScore}</strong>
+          </div>
+
+          <div className="worms-stat">
+            <span>ALIVE</span>
+            <strong>{playersAlive}</strong>
+          </div>
+        </div>
+
+        <div className="worms-hud-right">
+          <button
+            className="worms-icon-button"
+            onClick={() => setSoundEnabled(!soundEnabled)}
+            aria-label="Toggle sound"
+          >
+            {soundEnabled ? "🔊" : "🔇"}
+          </button>
+
+          <button
+            className="worms-icon-button"
+            onClick={enterFullscreen}
+            aria-label="Fullscreen"
+          >
+            ⛶
+          </button>
+
+          <button
+            className="worms-icon-button worms-exit-button"
+            onClick={exitGame}
+            aria-label="Exit game"
+          >
+            ✕
+          </button>
+        </div>
+
+      </div>
+
+      {/* BOOST BUTTON */}
+      {gameStatus === "playing" && (
+        <button
+          className={`worms-boost-button ${
+            boosting ? "boost-active" : ""
+          }`}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            startBoost();
+          }}
+          onPointerUp={stopBoost}
+          onPointerCancel={stopBoost}
+          onPointerLeave={stopBoost}
+        >
+          <span className="boost-icon">⚡</span>
+          <span>BOOST</span>
+        </button>
+      )}
+
+      {/* START SCREEN */}
+      {gameStatus === "ready" && (
+        <div className="worms-overlay">
+
+          <div className="worms-menu-card">
+
+            <div className="worms-menu-logo">
+              ♛ THRONES
+            </div>
+
+            <div className="worms-menu-subtitle">
+              WORMS ARENA
+            </div>
+
+            <h1>
+              EAT. GROW. <span>DOMINATE.</span>
+            </h1>
+
+            <p>
+              Eat glowing food, grow your worm and
+              survive against rival worms.
+            </p>
+
+            <div className="worms-menu-stats">
+              <div>
+                <strong>{BOT_COUNT + 1}</strong>
+                <span>WORMS</span>
+              </div>
+
+              <div>
+                <strong>{FOOD_COUNT}</strong>
+                <span>FOOD</span>
+              </div>
+
+              <div>
+                <strong>{bestScore}</strong>
+                <span>BEST SCORE</span>
+              </div>
+            </div>
+
+            <button
+              className="worms-start-button"
+              onClick={startGame}
+            >
+              PLAY NOW <span>➜</span>
+            </button>
+
+            <div className="worms-instructions">
+              <span>🖱️ Move pointer to steer</span>
+              <span>⚡ Hold BOOST to speed up</span>
+            </div>
+
+          </div>
+
+        </div>
+      )}
+
+      {/* GAME OVER SCREEN */}
+      {gameStatus === "over" && (
+        <div className="worms-overlay">
+
+          <div className="worms-menu-card worms-over-card">
+
+            <div className="worms-over-icon">
+              ☠
+            </div>
+
+            <div className="worms-menu-subtitle">
+              GAME OVER
+            </div>
+
+            <h1>
+              YOUR WORM <span>FELL!</span>
+            </h1>
+
+            <div className="worms-final-score">
+              <span>YOUR SCORE</span>
+              <strong>{score}</strong>
+            </div>
+
+            <div className="worms-menu-stats">
+              <div>
+                <strong>{bestScore}</strong>
+                <span>BEST SCORE</span>
+              </div>
+
+              <div>
+                <strong>{playersAlive}</strong>
+                <span>WORMS ALIVE</span>
+              </div>
+            </div>
+
+            <button
+              className="worms-start-button"
+              onClick={restartGame}
+            >
+              PLAY AGAIN <span>➜</span>
+            </button>
+
+            <button
+              className="worms-back-button"
+              onClick={exitGame}
+            >
+              BACK TO ARENA
+            </button>
+
+          </div>
+
+        </div>
+      )}
+
+      {/* MOBILE CONTROL HINT */}
+      {gameStatus === "playing" && (
+        <div className="worms-mobile-hint">
+          DRAG TO STEER
+        </div>
+      )}
+
+      {/* BOTTOM NAVIGATION OUTSIDE GAMEPLAY */}
+      {gameStatus !== "playing" && (
+        <div className="worms-navigation">
+          <BottomNavigation />
+        </div>
+      )}
+
     </main>
   );
-}
