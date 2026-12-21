@@ -1171,4 +1171,5 @@ export default function WormsArenaPage() {
       )}
 
     </main>
-  );
+  );}
+
