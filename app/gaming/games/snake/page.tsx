@@ -211,12 +211,12 @@ export default function WormsArenaPage() {
     }
 
     setViewport({
-      width,
-      height,
-    });
-  }, []);
+width,
+height,
+});
+}, []);
 
-  // ==========================================
+    // ==========================================
   // FULLSCREEN
   // ==========================================
 
@@ -230,51 +230,75 @@ export default function WormsArenaPage() {
         await element.requestFullscreen();
       }
 
-      if (
-        screen.orientation &&
-        "lock" in screen.orientation
-      ) {
+      setIsFullscreen(
+        Boolean(document.fullscreenElement)
+      );
+
+      const orientation = screen.orientation as unknown as {
+        lock?: (orientation: string) => Promise<void>;
+      };
+
+      if (typeof orientation.lock === "function") {
         try {
-          await screen.orientation.lock("landscape");
+          await orientation.lock("landscape");
         } catch {
           // Orientation locking is not supported everywhere.
         }
       }
-
-      setIsFullscreen(
-    // ==========================================
-// ENTER FULLSCREEN
-// ==========================================
-
-const enterFullscreen = useCallback(async () => {
-  try {
-    if (!document.fullscreenElement) {
-      await document.documentElement.requestFullscreen();
+    } catch (error) {
+      console.warn("Fullscreen unavailable:", error);
     }
+  }, []);
 
-    setIsFullscreen(
-      Boolean(document.fullscreenElement)
-    );
+  // ==========================================
+  // EXIT FULLSCREEN
+  // ==========================================
 
-    // Lock screen orientation to landscape where supported.
-    const orientation = screen.orientation as unknown as {
-      lock?: (orientation: string) => Promise<void>;
-    };
-
-    if (typeof orientation.lock === "function") {
-      try {
-        await orientation.lock("landscape");
-      } catch {
-        // Orientation locking is not supported everywhere.
+  const exitFullscreen = useCallback(async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
       }
+
+      setIsFullscreen(false);
+
+      const orientation = screen.orientation as unknown as {
+        unlock?: () => void;
+      };
+
+      if (typeof orientation.unlock === "function") {
+        try {
+          orientation.unlock();
+        } catch {
+          // Orientation unlock is not supported everywhere.
+        }
+      }
+    } catch (error) {
+      console.warn("Exit fullscreen unavailable:", error);
     }
-  } catch (error) {
-    console.warn(
-      "Fullscreen unavailable:",
-      error
-    );
-  }
-}, []);
+  }, []);
+
+  // ==========================================
+  // APPLY SELECTED SKIN
+  // ==========================================
+
+  const applySkin = useCallback(
+    (skin: SkinOption) => {
+      setSelectedSkin(skin);
+
+      const game = gameRef.current;
+
+      if (!game) return;
+
+      game.player.color = skin.color;
+      game.player.eyeColor = skin.eyeColor;
+      game.player.trailColor = skin.trailColor;
+      game.player.skin = skin.id;
+    },
+    []
+  );
+
+  
 
 // ==========================================
 // EXIT FULLSCREEN
