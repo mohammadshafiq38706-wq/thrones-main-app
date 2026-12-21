@@ -1,0 +1,695 @@
+/* =====================================================================
+   THRONES · Snake Arena
+   One stylesheet for the whole page (replaces snake.css + snake-pro.css).
+
+   Change the look from the variables below. The game board reads the
+   --snake-board / -tile / -food / -head / -body / -glow values too,
+   so the canvas always matches the page.
+   ===================================================================== */
+
+.snake-page {
+  /* Surfaces */
+  --snake-bg: #07070a;
+  --snake-card: #121217;
+  --snake-card-2: #181820;
+  --snake-line: rgba(255, 255, 255, 0.07);
+
+  /* Brand */
+  --snake-gold: #d4af37;
+  --snake-gold-hi: #f5d77a;
+  --snake-gold-deep: #9a7a22;
+  --snake-gold-soft: rgba(212, 175, 55, 0.12);
+  --snake-gold-line: rgba(212, 175, 55, 0.32);
+
+  /* Text */
+  --snake-white: #f4f1e8;
+  --snake-grey: #9c9788;
+
+  /* Game board (also used by the canvas) */
+  --snake-board: #09090d;
+  --snake-tile: rgba(212, 175, 55, 0.045);
+  --snake-food: #ff5c7a;
+  --snake-head: #63e6be;
+  --snake-body: #36bfa0;
+  --snake-glow: #63e6be;
+
+  min-height: 100vh;
+  padding-bottom: 110px;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(212, 175, 55, 0.1), transparent 60%),
+    var(--snake-bg);
+  color: var(--snake-white);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.snake-page button {
+  font-family: inherit;
+}
+
+.snake-page button:focus-visible,
+.snake-page a:focus-visible {
+  outline: 2px solid var(--snake-gold-hi);
+  outline-offset: 2px;
+}
+
+/* ---------- HEADER ---------- */
+
+.snake-header {
+  height: 76px;
+  padding: 0 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--snake-line);
+  background: rgba(7, 7, 10, 0.85);
+  backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.snake-back {
+  color: var(--snake-grey);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  transition: color 0.2s;
+}
+
+.snake-back:hover {
+  color: var(--snake-gold-hi);
+}
+
+.snake-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.snake-brand span {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  background: linear-gradient(120deg, var(--snake-gold-hi), var(--snake-gold) 55%, var(--snake-gold-deep));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.snake-brand small {
+  font-size: 8px;
+  letter-spacing: 0.22em;
+  color: var(--snake-grey);
+}
+
+.snake-live-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--snake-gold-hi);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.snake-live-badge span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--snake-head);
+  box-shadow: 0 0 10px var(--snake-glow);
+  animation: snake-pulse 2s ease-in-out infinite;
+}
+
+@keyframes snake-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* ---------- MAIN ---------- */
+
+.snake-container {
+  max-width: 850px;
+  margin: auto;
+  padding: 38px 20px;
+}
+
+.snake-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+.snake-eyebrow {
+  color: var(--snake-gold);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+}
+
+.snake-heading h1 {
+  font-size: 36px;
+  margin: 9px 0;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.snake-heading p {
+  color: var(--snake-grey);
+  font-size: 13px;
+  margin: 0;
+}
+
+.snake-level {
+  position: relative;
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, var(--snake-gold-soft), rgba(212, 175, 55, 0.03));
+  border: 1px solid var(--snake-gold-line);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.snake-level span {
+  color: var(--snake-grey);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.snake-level strong {
+  color: var(--snake-gold-hi);
+  font-size: 27px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.snake-levelup {
+  position: absolute;
+  top: -11px;
+  right: -8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--snake-gold-hi), var(--snake-gold));
+  color: #111;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  animation: snake-levelup 1.4s ease-out forwards;
+}
+
+@keyframes snake-levelup {
+  0% { opacity: 0; transform: translateY(6px) scale(0.9); }
+  15% { opacity: 1; transform: translateY(0) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+
+/* ---------- SCORE CARDS ---------- */
+
+.snake-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.snake-stat-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--snake-card);
+  border: 1px solid var(--snake-line);
+  padding: 17px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.snake-stat-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--snake-gold), transparent);
+  opacity: 0.7;
+}
+
+.snake-stat-card span {
+  color: var(--snake-grey);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.snake-stat-card strong {
+  font-size: 26px;
+  color: var(--snake-gold-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- GAME CARD ---------- */
+
+.snake-game-card {
+  background: var(--snake-card);
+  border: 1px solid var(--snake-gold-line);
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+}
+
+.snake-board-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+
+.snake-board-top > span {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.snake-board-top > span i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--snake-head);
+  box-shadow: 0 0 8px var(--snake-glow);
+  margin-right: 7px;
+}
+
+.snake-board-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.snake-pause-btn {
+  border: 1px solid var(--snake-gold-line);
+  color: var(--snake-gold-hi);
+  background: var(--snake-gold-soft);
+  padding: 9px 15px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.snake-pause-btn:hover:not(:disabled) {
+  background: rgba(212, 175, 55, 0.2);
+  border-color: var(--snake-gold);
+}
+
+.snake-pause-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.snake-sound-btn {
+  min-width: 42px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+/* ---------- CANVAS ---------- */
+
+.snake-canvas-wrapper {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 1 / 1;
+  position: relative;
+  margin: auto;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 2px solid var(--snake-gold-line);
+  background: var(--snake-board);
+  box-shadow: 0 0 40px rgba(212, 175, 55, 0.07), inset 0 0 30px rgba(0, 0, 0, 0.6);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.snake-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ---------- OVERLAY ---------- */
+
+.snake-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 20px;
+  background: rgba(7, 7, 10, 0.86);
+  backdrop-filter: blur(6px);
+}
+
+.snake-overlay-icon {
+  font-size: 44px;
+  margin-bottom: 8px;
+}
+
+.snake-overlay h2 {
+  font-size: 25px;
+  margin: 5px 0 10px;
+  font-weight: 800;
+}
+
+.snake-overlay p {
+  color: var(--snake-grey);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.snake-overlay p strong {
+  color: var(--snake-gold-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+.snake-overlay button {
+  margin-top: 18px;
+  padding: 14px 30px;
+  background: linear-gradient(135deg, var(--snake-gold-hi), var(--snake-gold));
+  color: #111;
+  border: none;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(212, 175, 55, 0.25);
+  transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+}
+
+.snake-overlay button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 12px 28px rgba(212, 175, 55, 0.35);
+}
+
+.snake-overlay button:active {
+  transform: scale(0.97);
+}
+
+.snake-newbest {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--snake-gold);
+  color: var(--snake-gold-hi);
+  background: var(--snake-gold-soft);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+/* ---------- FOOTER ---------- */
+
+.snake-board-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 15px;
+  color: var(--snake-grey);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.snake-board-footer span:nth-child(1) { color: var(--snake-head); }
+.snake-board-footer span:nth-child(2) { color: var(--snake-food); }
+
+/* ---------- CONTROLS ---------- */
+
+.snake-controls {
+  margin-top: 25px;
+  padding: 20px;
+  background: var(--snake-card);
+  border: 1px solid var(--snake-line);
+  border-radius: 16px;
+}
+
+.snake-controls h3,
+.snake-instructions h3 {
+  margin: 0 0 18px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.snake-dpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.snake-middle-controls {
+  display: flex;
+  gap: 65px;
+}
+
+.snake-dpad button {
+  width: 58px;
+  height: 52px;
+  border-radius: 14px;
+  border: 1px solid var(--snake-gold-line);
+  background: var(--snake-gold-soft);
+  color: var(--snake-gold-hi);
+  font-size: 24px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.12s, transform 0.12s;
+}
+
+.snake-dpad button:active {
+  background: var(--snake-gold);
+  color: #111;
+  transform: scale(0.94);
+}
+
+.snake-hint {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--snake-grey);
+}
+
+/* ---------- INSTRUCTIONS ---------- */
+
+.snake-instructions {
+  margin-top: 25px;
+  padding: 22px;
+  background: var(--snake-card);
+  border: 1px solid var(--snake-line);
+  border-radius: 16px;
+}
+
+.snake-instruction-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+}
+
+.snake-instruction-grid > div {
+  padding: 15px;
+  background: var(--snake-card-2);
+  border: 1px solid var(--snake-line);
+  border-radius: 12px;
+}
+
+.snake-instruction-grid span {
+  display: block;
+  color: var(--snake-gold);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  margin-bottom: 9px;
+}
+
+.snake-instruction-grid strong {
+  font-size: 13px;
+}
+
+.snake-instruction-grid p {
+  color: var(--snake-grey);
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 6px 0 0;
+}
+
+.snake-keyboard-info {
+  color: var(--snake-grey);
+  font-size: 11px;
+  text-align: center;
+  margin: 20px 0 0;
+}
+
+/* ---------- RESPONSIVE ---------- */
+
+@media (max-width: 600px) {
+  .snake-header {
+    height: 65px;
+    padding: 0 14px;
+  }
+
+  .snake-back {
+    font-size: 11px;
+  }
+
+  .snake-brand span {
+    font-size: 16px;
+  }
+
+  .snake-brand small {
+    font-size: 6px;
+  }
+
+  .snake-live-badge {
+    font-size: 9px;
+  }
+
+  .snake-container {
+    padding: 25px 12px;
+  }
+
+  .snake-heading h1 {
+    font-size: 28px;
+  }
+
+  .snake-heading p {
+    font-size: 11px;
+  }
+
+  .snake-level {
+    width: 62px;
+    height: 62px;
+    border-radius: 16px;
+  }
+
+  .snake-level strong {
+    font-size: 22px;
+  }
+
+  .snake-stats {
+    gap: 7px;
+  }
+
+  .snake-stat-card {
+    padding: 12px 9px;
+  }
+
+  .snake-stat-card span {
+    font-size: 8px;
+  }
+
+  .snake-stat-card strong {
+    font-size: 20px;
+  }
+
+  .snake-game-card {
+    padding: 10px;
+  }
+
+  .snake-board-top > span {
+    font-size: 9px;
+  }
+
+  .snake-pause-btn {
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
+  .snake-board-footer {
+    font-size: 7px;
+  }
+
+  .snake-overlay h2 {
+    font-size: 20px;
+  }
+
+  .snake-overlay p {
+    font-size: 11px;
+  }
+
+  .snake-overlay button {
+    padding: 12px 22px;
+    font-size: 10px;
+  }
+
+  .snake-instruction-grid {
+    gap: 9px;
+  }
+
+  .snake-instruction-grid > div {
+    padding: 11px;
+  }
+
+  .snake-instruction-grid strong {
+    font-size: 11px;
+  }
+
+  .snake-instruction-grid p {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 360px) {
+  .snake-heading h1 {
+    font-size: 23px;
+  }
+
+  .snake-stat-card {
+    padding: 10px 6px;
+  }
+
+  .snake-stat-card strong {
+    font-size: 17px;
+  }
+
+  .snake-middle-controls {
+    gap: 45px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snake-overlay button,
+  .snake-pause-btn,
+  .snake-dpad button,
+  .snake-back {
+    transition: none;
+  }
+
+  .snake-levelup,
+  .snake-live-badge span {
+    animation: none;
+  }
+}
