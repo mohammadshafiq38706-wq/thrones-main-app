@@ -1014,7 +1014,7 @@ export default function WormsArenaPage() {
       }
 
       // Draw game
-      const game = gameRef.current;
+   
 
       drawArena(
         ctx,
