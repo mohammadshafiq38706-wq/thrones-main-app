@@ -1,989 +1,809 @@
-
-/* =====================================
-   THRONES WORMS ARENA
-   PART 1/3 — BASE & FULLSCREEN
-===================================== */
+/* =========================================
+   THRONES WORMS ARENA — ULTIMATE UI
+   MIDNIGHT ROYAL THEME
+   PART 1/3
+========================================= */
 
 :root {
-  --worms-black: #090D18;
+  --worms-bg: #090D18;
+  --worms-panel: #151F31;
   --worms-purple: #8B7CFF;
   --worms-mint: #63E6BE;
   --worms-white: #F4F7FF;
-  --worms-navy: #151F31;
   --worms-grey: #98A5BC;
 }
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  min-height: 100%;
-  background: var(--worms-black);
-}
-
-.worms-game {
+.worms-game-root {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-  height: 100dvh;
   overflow: hidden;
-  background: var(--worms-black);
+  background: var(--worms-bg);
   color: var(--worms-white);
   font-family: Arial, Helvetica, sans-serif;
   isolation: isolate;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: none;
 }
 
-.worms-canvas {
+.worms-game-canvas {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  background: var(--worms-black);
+  background: #090D18;
   touch-action: none;
-  cursor: crosshair;
 }
 
-/* TOP HUD */
-
-.worms-hud {
-  position: absolute;
-  z-index: 10;
-  top: 0;
-  left: 0;
-  right: 0;
-
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  min-height: 68px;
-  padding: 10px 22px;
-  box-sizing: border-box;
-
-  background: linear-gradient(
-    180deg,
-    rgba(9, 13, 24, 0.96),
-    rgba(9, 13, 24, 0.72),
-    transparent
-  );
-
-  pointer-events: none;
-}
-
-.worms-hud button {
-  pointer-events: auto;
-}
-
-/* BRAND */
-
-.worms-hud-left {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.worms-brand {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-
-  font-size: 19px;
-  font-weight: 900;
-  letter-spacing: 2px;
-}
-
-.worms-brand-icon {
-  color: var(--worms-purple);
-  font-size: 25px;
-}
-
-.worms-game-name {
-  color: var(--worms-grey);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 3px;
-}
-
-/* SCORE PANEL */
-
-.worms-hud-center {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.worms-stat {
-  min-width: 75px;
-  padding: 8px 12px;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-
-  border: 1px solid rgba(139, 124, 255, 0.18);
-  border-radius: 12px;
-
-  background: rgba(21, 31, 49, 0.82);
-  backdrop-filter: blur(12px);
-}
-
-.worms-stat span {
-  color: var(--worms-grey);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-}
-
-.worms-stat strong {
-  color: var(--worms-white);
-  font-size: 19px;
-  font-weight: 900;
-}
-
-/* HUD BUTTONS */
-
-.worms-hud-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.worms-icon-button {
-  width: 40px;
-  height: 40px;
-
-  display: grid;
-  place-items: center;
-
-  border: 1px solid rgba(139, 124, 255, 0.25);
-  border-radius: 12px;
-
-  background: rgba(21, 31, 49, 0.9);
-  color: var(--worms-white);
-
-  font-size: 18px;
-  cursor: pointer;
-
-  transition: 0.2s ease;
-}
-
-.worms-icon-button:hover {
-  background: var(--worms-purple);
-  transform: translateY(-2px);
-}
-
-.worms-exit-button:hover {
-  background: #e34d65;
-}
-
-/* GAME OVERLAY */
+/* OVERLAY */
 
 .worms-overlay {
   position: absolute;
-  z-index: 20;
   inset: 0;
-
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: center;
-
   padding: 20px;
-  box-sizing: border-box;
-
-  background: rgba(9, 13, 24, 0.68);
-  backdrop-filter: blur(9px);
+  overflow-y: auto;
+  background: rgba(5, 8, 17, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
+
+/* MENU CARD */
 
 .worms-menu-card {
-  width: min(100%, 490px);
-  padding: 35px 30px;
-
-  box-sizing: border-box;
-  text-align: center;
-
+  width: min(100%, 440px);
+  max-height: 92%;
+  overflow-y: auto;
+  padding: 28px 22px;
   border: 1px solid rgba(139, 124, 255, 0.35);
   border-radius: 25px;
-
-  background: linear-gradient(
-    145deg,
-    #151F31,
-    #0d1424
-  );
-
+  background:
+    linear-gradient(
+      145deg,
+      rgba(31, 40, 66, 0.98),
+      rgba(12, 17, 31, 0.98)
+    );
   box-shadow:
     0 25px 80px rgba(0, 0, 0, 0.55),
-    0 0 45px rgba(139, 124, 255, 0.12);
+    0 0 35px rgba(139, 124, 255, 0.12);
+  text-align: center;
 }
 
-/* MENU BRAND */
-
-.worms-menu-logo {
-  color: var(--worms-purple);
-  font-size: 24px;
-  font-weight: 900;
-  letter-spacing: 4px;
-}
-
-.worms-menu-subtitle {
-  margin-top: 8px;
-
-  color: var(--worms-mint);
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 5px;
-}
-
-.worms-menu-card h1 {
-  margin: 28px 0 12px;
-
+.worms-brand {
+  margin: 0 0 8px;
   color: var(--worms-white);
-  font-size: clamp(25px, 5vw, 36px);
-  font-weight: 1000;
+  font-size: clamp(27px, 7vw, 38px);
+  font-weight: 900;
+  letter-spacing: 2px;
   line-height: 1.15;
+  text-shadow: 0 0 22px rgba(139, 124, 255, 0.5);
 }
 
-.worms-menu-card h1 span {
-  color: var(--worms-mint);
+.worms-brand span {
+  color: var(--worms-purple);
 }
 
 .worms-menu-card p {
-  max-width: 350px;
-  margin: 0 auto;
-
+  margin: 8px 0 20px;
   color: var(--worms-grey);
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
-/* =====================================
-   THRONES WORMS ARENA
-   PART 2/3 — BUTTONS & GAME UI
-===================================== */
-
-/* GAME START BUTTON */
-
-.worms-start-button {
-  width: 100%;
-  max-width: 300px;
-  min-height: 58px;
-
-  margin: 30px auto 0;
-  padding: 15px 25px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-
-  border: 0;
-  border-radius: 15px;
-
-  background: linear-gradient(
-    110deg,
-    #8B7CFF,
-    #63E6BE
-  );
-
-  color: #090D18;
-  font-size: 16px;
-  font-weight: 1000;
-  letter-spacing: 2px;
-
-  cursor: pointer;
-
-  box-shadow:
-    0 8px 25px rgba(139, 124, 255, 0.25),
-    0 0 25px rgba(99, 230, 190, 0.15);
-
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.worms-start-button span {
-  font-size: 22px;
-}
-
-.worms-start-button:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 35px rgba(139, 124, 255, 0.4);
-}
-
-.worms-start-button:active {
-  transform: scale(0.97);
-}
-
-/* MENU STATISTICS */
+/* MENU STATS */
 
 .worms-menu-stats {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-
-  margin-top: 25px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 20px 0;
 }
 
 .worms-menu-stats > div {
-  flex: 1;
-  min-width: 0;
   padding: 13px 8px;
-
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  border: 1px solid rgba(139, 124, 255, 0.18);
-  border-radius: 13px;
-
-  background: rgba(9, 13, 24, 0.65);
+  border: 1px solid rgba(152, 165, 188, 0.15);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.045);
 }
 
 .worms-menu-stats strong {
+  display: block;
   color: var(--worms-mint);
-  font-size: 22px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.worms-menu-stats small {
+  display: block;
+  margin-top: 4px;
+  color: var(--worms-grey);
+  font-size: 11px;
+}
+
+/* SKIN SELECTOR */
+
+.worms-skin-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 18px 0 22px;
+}
+
+.worms-skin {
+  min-width: 0;
+  padding: 12px 5px;
+  border: 1px solid rgba(152, 165, 188, 0.2);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--worms-white);
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.worms-skin.active {
+  border-color: var(--worms-purple);
+  background: rgba(139, 124, 255, 0.16);
+  box-shadow: 0 0 16px rgba(139, 124, 255, 0.2);
+}
+
+.worms-skin:active {
+  transform: scale(0.95);
+}
+
+.worms-skin-dot {
+  display: block;
+  width: 25px;
+  height: 25px;
+  margin: 0 auto 7px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+.worms-skin small {
+  display: block;
+  overflow: hidden;
+  color: var(--worms-grey);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* BUTTONS */
+
+.worms-primary-button,
+.worms-secondary-button {
+  display: flex;
+  width: 100%;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 13px 18px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+.worms-primary-button {
+  border: none;
+  background: linear-gradient(110deg, #8B7CFF, #63E6BE);
+  color: #090D18;
+  box-shadow: 0 8px 25px rgba(139, 124, 255, 0.25);
+}
+
+.worms-secondary-button {
+  border: 1px solid rgba(139, 124, 255, 0.4);
+  background: rgba(139, 124, 255, 0.1);
+  color: var(--worms-white);
+}
+
+.worms-primary-button:active,
+.worms-secondary-button:active {
+  transform: scale(0.97);
+}
+
+.worms-primary-button:disabled,
+.worms-secondary-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.worms-menu-note {
+  display: block;
+  margin-top: 18px;
+  color: var(--worms-grey);
+  font-size: 11px;
+  line-height: 1.5;
+}
+/* =========================================
+   THRONES WORMS ARENA
+   PART 2/3 — GAME HUD
+========================================= */
+
+/* TOP HUD */
+
+.worms-hud-top {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.worms-hud-brand {
+  padding: 9px 13px;
+  border: 1px solid rgba(139, 124, 255, 0.35);
+  border-radius: 12px;
+  background: rgba(9, 13, 24, 0.82);
+  color: var(--worms-white);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  backdrop-filter: blur(8px);
+}
+
+.worms-hud-brand span {
+  color: var(--worms-purple);
+}
+
+.worms-hud-score {
+  min-width: 90px;
+  padding: 9px 14px;
+  border: 1px solid rgba(99, 230, 190, 0.35);
+  border-radius: 12px;
+  background: rgba(9, 13, 24, 0.86);
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+
+.worms-hud-score strong {
+  display: block;
+  color: var(--worms-mint);
+  font-size: 21px;
   font-weight: 900;
 }
 
-.worms-menu-stats span {
+.worms-hud-score small {
+  display: block;
+  margin-top: 2px;
   color: var(--worms-grey);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 1px;
+  font-size: 10px;
 }
 
-/* INSTRUCTIONS */
+.worms-hud-time {
+  padding: 10px 12px;
+  border: 1px solid rgba(152, 165, 188, 0.2);
+  border-radius: 12px;
+  background: rgba(9, 13, 24, 0.82);
+  color: var(--worms-white);
+  font-size: 13px;
+  font-weight: 800;
+}
 
-.worms-instructions {
+/* PAUSE BUTTON */
+
+.worms-pause-button {
+  width: 42px;
+  height: 42px;
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 15px;
+  border: 1px solid rgba(139, 124, 255, 0.4);
+  border-radius: 12px;
+  background: rgba(9, 13, 24, 0.88);
+  color: var(--worms-white);
+  font-size: 19px;
+  cursor: pointer;
+  pointer-events: auto;
+}
 
-  margin-top: 22px;
+/* POWER INDICATORS */
 
-  color: var(--worms-grey);
+.worms-power-indicators {
+  position: absolute;
+  top: 76px;
+  left: 12px;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  pointer-events: none;
+}
+
+.worms-power-indicators > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  padding: 7px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 20px;
+  background: rgba(9, 13, 24, 0.82);
+  color: var(--worms-white);
   font-size: 11px;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+}
+
+.power-speed {
+  border-color: rgba(255, 190, 70, 0.5) !important;
+}
+
+.power-shield {
+  border-color: rgba(99, 230, 190, 0.5) !important;
+}
+
+.power-magnet {
+  border-color: rgba(139, 124, 255, 0.5) !important;
+}
+
+.power-double {
+  border-color: rgba(255, 120, 190, 0.5) !important;
+}
+
+/* LIVE LEADERBOARD */
+
+.worms-live-leaderboard {
+  position: absolute;
+  top: 76px;
+  right: 12px;
+  z-index: 9;
+  width: 145px;
+  padding: 11px;
+  border: 1px solid rgba(139, 124, 255, 0.25);
+  border-radius: 14px;
+  background: rgba(9, 13, 24, 0.82);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.worms-live-leaderboard h3 {
+  margin: 0 0 9px;
+  color: var(--worms-grey);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.worms-rank {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 7px;
+  color: var(--worms-white);
+  font-size: 10px;
+}
+
+.worms-rank strong {
+  color: var(--worms-mint);
+  font-size: 11px;
+}
+
+.worms-rank.player-rank {
+  color: var(--worms-purple);
+  font-weight: 900;
+}
+
+/* JOYSTICK */
+
+.worms-joystick-zone {
+  position: absolute;
+  left: max(22px, env(safe-area-inset-left));
+  bottom: max(25px, env(safe-area-inset-bottom));
+  z-index: 12;
+  width: 130px;
+  height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.worms-joystick-base {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border: 2px solid rgba(139, 124, 255, 0.42);
+  border-radius: 50%;
+  background: rgba(21, 31, 49, 0.55);
+  box-shadow:
+    inset 0 0 22px rgba(139, 124, 255, 0.12),
+    0 0 22px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(5px);
+}
+
+.worms-joystick-base::before {
+  content: "";
+  position: absolute;
+  inset: 17px;
+  border: 1px dashed rgba(152, 165, 188, 0.25);
+  border-radius: 50%;
+}
+
+.worms-joystick-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #8B7CFF, #63E6BE);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.4);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 /* BOOST BUTTON */
 
 .worms-boost-button {
   position: absolute;
-  z-index: 15;
-  right: 35px;
-  bottom: 35px;
-
-  width: 95px;
-  height: 95px;
-
+  right: max(25px, env(safe-area-inset-right));
+  bottom: max(42px, env(safe-area-inset-bottom));
+  z-index: 12;
+  width: 90px;
+  height: 90px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
-
-  border: 3px solid rgba(255, 255, 255, 0.35);
+  border: 2px solid rgba(255, 190, 70, 0.65);
   border-radius: 50%;
-
   background: linear-gradient(
     145deg,
-    #8B7CFF,
-    #5748c9
+    rgba(255, 190, 70, 0.95),
+    rgba(255, 105, 65, 0.9)
   );
-
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 1000;
-  letter-spacing: 1px;
-
+  color: #17101A;
+  font-size: 23px;
+  font-weight: 900;
   box-shadow:
-    0 0 20px rgba(139, 124, 255, 0.45),
-    inset 0 3px 10px rgba(255, 255, 255, 0.2);
-
-  cursor: pointer;
+    0 0 25px rgba(255, 160, 60, 0.3),
+    inset 0 2px 8px rgba(255, 255, 255, 0.4);
   touch-action: none;
-
-  transition: transform 0.15s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
 }
 
-.boost-icon {
-  font-size: 31px;
+.worms-boost-button small {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
 }
 
-.worms-boost-button:active,
-.worms-boost-button.boost-active {
-  transform: scale(0.91);
-
-  background: linear-gradient(
-    145deg,
-    #63E6BE,
-    #1aa981
-  );
-
-  box-shadow:
-    0 0 35px rgba(99, 230, 190, 0.65);
+.worms-boost-button:active {
+  transform: scale(0.92);
+  box-shadow: 0 0 35px rgba(255, 160, 60, 0.55);
 }
 
 /* GAME OVER */
 
-.worms-over-card {
-  border-color: rgba(227, 77, 101, 0.45);
-}
-
-.worms-over-icon {
-  width: 65px;
-  height: 65px;
-
+.worms-gameover-icon {
+  width: 76px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin: 0 auto 15px;
-
-  display: grid;
-  place-items: center;
-
+  border: 2px solid rgba(139, 124, 255, 0.45);
   border-radius: 50%;
-
-  background: rgba(227, 77, 101, 0.12);
-  color: #ff637c;
-
+  background: rgba(139, 124, 255, 0.12);
+  color: var(--worms-purple);
   font-size: 35px;
 }
 
-.worms-final-score {
-  margin: 25px auto 10px;
+.worms-result-score {
+  margin: 18px 0;
   padding: 18px;
-
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-
-  border: 1px solid rgba(99, 230, 190, 0.25);
-  border-radius: 15px;
-
+  border: 1px solid rgba(99, 230, 190, 0.3);
+  border-radius: 16px;
   background: rgba(99, 230, 190, 0.06);
 }
 
-.worms-final-score span {
-  color: var(--worms-grey);
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 2px;
-}
-
-.worms-final-score strong {
-  color: var(--worms-mint);
-  font-size: 38px;
-  font-weight: 1000;
-}
-
-/* BACK BUTTON */
-
-.worms-back-button {
+.worms-result-score strong {
   display: block;
-  margin: 18px auto 0;
-
-  border: 0;
-  background: transparent;
-
-  color: var(--worms-grey);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 2px;
-
-  cursor: pointer;
-}
-
-.worms-back-button:hover {
-  color: var(--worms-white);
-}
-
-/* MOBILE CONTROL HINT */
-
-.worms-mobile-hint {
-  position: absolute;
-  z-index: 12;
-  left: 50%;
-  bottom: 17px;
-
-  transform: translateX(-50%);
-
-  padding: 9px 16px;
-
-  border: 1px solid rgba(139, 124, 255, 0.25);
-  border-radius: 30px;
-
-  background: rgba(9, 13, 24, 0.75);
-
-  color: var(--worms-white);
-  font-size: 10px;
+  color: var(--worms-mint);
+  font-size: 36px;
   font-weight: 900;
-  letter-spacing: 2px;
-
-  pointer-events: none;
 }
 
-/* BOTTOM NAVIGATION */
-
-.worms-navigation {
-  position: absolute;
-  z-index: 30;
-  left: 0;
-  right: 0;
-  bottom: 0;
+.worms-result-score small {
+  color: var(--worms-grey);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
-
-/* =====================================
+/* =========================================
    THRONES WORMS ARENA
-   PART 3/3 — RESPONSIVE & FINAL
-===================================== */
+   PART 3/3 — RESPONSIVE & FINAL POLISH
+========================================= */
 
-/* TABLET */
+/* SCROLLBAR */
 
-@media (max-width: 900px) {
-  .worms-hud {
-    padding: 9px 14px;
-  }
+.worms-menu-card::-webkit-scrollbar {
+  width: 5px;
+}
 
-  .worms-hud-center {
-    gap: 7px;
-  }
+.worms-menu-card::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: rgba(139, 124, 255, 0.5);
+}
 
-  .worms-stat {
-    min-width: 58px;
-    padding: 7px 9px;
-  }
+/* GENERAL BUTTON FIX */
 
-  .worms-stat strong {
-    font-size: 16px;
-  }
+.worms-game-root button {
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
 
-  .worms-boost-button {
-    width: 85px;
-    height: 85px;
-    right: 22px;
-    bottom: 25px;
-  }
+.worms-game-root button:focus-visible {
+  outline: 2px solid var(--worms-mint);
+  outline-offset: 3px;
 }
 
 /* MOBILE */
 
 @media (max-width: 600px) {
-  .worms-hud {
-    min-height: 58px;
-    padding: 8px 9px;
+  .worms-hud-top {
+    top: max(8px, env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    gap: 6px;
   }
 
-  .worms-brand {
-    font-size: 14px;
-    letter-spacing: 1px;
-  }
-
-  .worms-brand-icon {
-    font-size: 19px;
-  }
-
-  .worms-game-name {
-    font-size: 7px;
-    letter-spacing: 2px;
-  }
-
-  .worms-hud-center {
-    gap: 5px;
-  }
-
-  .worms-stat {
-    min-width: 43px;
-    padding: 6px 5px;
-    border-radius: 9px;
-  }
-
-  .worms-stat span {
-    font-size: 7px;
+  .worms-hud-brand {
+    padding: 8px;
+    font-size: 10px;
     letter-spacing: 0.5px;
   }
 
-  .worms-stat strong {
-    font-size: 13px;
+  .worms-hud-score {
+    min-width: 65px;
+    padding: 6px 8px;
   }
 
-  .worms-hud-right {
+  .worms-hud-score strong {
+    font-size: 17px;
+  }
+
+  .worms-hud-time {
+    padding: 8px;
+    font-size: 11px;
+  }
+
+  .worms-pause-button {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
+
+  .worms-power-indicators {
+    top: 58px;
+    left: 8px;
     gap: 5px;
   }
 
-  .worms-icon-button {
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-    font-size: 14px;
+  .worms-power-indicators > div {
+    padding: 5px 8px;
+    font-size: 9px;
   }
 
-  .worms-menu-card {
-    width: 100%;
-    max-width: 390px;
-    padding: 27px 18px;
-    border-radius: 20px;
+  .worms-live-leaderboard {
+    top: 58px;
+    right: 8px;
+    width: 112px;
+    padding: 8px;
   }
 
-  .worms-menu-logo {
+  .worms-live-leaderboard h3 {
+    font-size: 8px;
+  }
+
+  .worms-rank {
+    font-size: 9px;
+  }
+
+  .worms-rank strong {
+    font-size: 9px;
+  }
+
+  .worms-joystick-zone {
+    left: 10px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: 112px;
+    height: 112px;
+  }
+
+  .worms-joystick-base {
+    width: 96px;
+    height: 96px;
+  }
+
+  .worms-joystick-knob {
+    width: 42px;
+    height: 42px;
+  }
+
+  .worms-boost-button {
+    right: 18px;
+    bottom: max(25px, env(safe-area-inset-bottom));
+    width: 76px;
+    height: 76px;
     font-size: 20px;
   }
 
-  .worms-menu-card h1 {
-    margin-top: 23px;
-    font-size: 27px;
-  }
-
-  .worms-menu-card p {
-    font-size: 12px;
-  }
-
-  .worms-menu-stats {
-    gap: 7px;
-  }
-
-  .worms-menu-stats > div {
-    padding: 10px 5px;
-  }
-
-  .worms-menu-stats strong {
-    font-size: 18px;
-  }
-
-  .worms-menu-stats span {
-    font-size: 8px;
-  }
-
-  .worms-start-button {
-    min-height: 52px;
-    font-size: 14px;
-  }
-
-  .worms-instructions {
-    gap: 9px;
+  .worms-boost-button small {
     font-size: 9px;
   }
 
-  .worms-boost-button {
-    width: 76px;
-    height: 76px;
-    right: 17px;
-    bottom: 27px;
-    font-size: 9px;
-  }
-
-  .boost-icon {
-    font-size: 25px;
-  }
-
-  .worms-mobile-hint {
-    bottom: 17px;
-    left: 20px;
-    transform: none;
-    font-size: 8px;
-    padding: 8px 11px;
-  }
-
-  .worms-final-score strong {
-    font-size: 32px;
-  }
-}
-
-/* SMALL MOBILE */
-
-@media (max-width: 380px) {
-  .worms-hud-left {
-    display: none;
-  }
-
-  .worms-hud {
-    justify-content: center;
-  }
-
-  .worms-hud-center {
-    margin-right: auto;
-  }
-
-  .worms-stat {
-    min-width: 40px;
-  }
-
-  .worms-boost-button {
-    width: 68px;
-    height: 68px;
-    right: 12px;
-    bottom: 20px;
+  .worms-overlay {
+    padding: 12px;
   }
 
   .worms-menu-card {
-    padding: 22px 14px;
+    padding: 22px 16px;
+    border-radius: 20px;
   }
 
-  .worms-menu-card h1 {
-    font-size: 23px;
+  .worms-skin-grid {
+    gap: 7px;
   }
 }
 
 /* LANDSCAPE MOBILE */
 
 @media (max-height: 500px) and (orientation: landscape) {
-  .worms-hud {
-    min-height: 48px;
-    padding: 5px 12px;
+  .worms-menu-card {
+    width: min(90%, 600px);
+    padding: 14px 20px;
   }
 
   .worms-brand {
-    font-size: 13px;
-  }
-
-  .worms-stat {
-    padding: 4px 8px;
-  }
-
-  .worms-stat strong {
-    font-size: 13px;
-  }
-
-  .worms-menu-card {
-    max-width: 430px;
-    padding: 15px 22px;
-  }
-
-  .worms-menu-logo {
-    font-size: 17px;
-  }
-
-  .worms-menu-card h1 {
-    margin: 12px 0 7px;
-    font-size: 23px;
+    font-size: 25px;
   }
 
   .worms-menu-card p {
-    font-size: 11px;
+    margin: 5px 0 10px;
   }
 
   .worms-menu-stats {
-    margin-top: 12px;
+    margin: 10px 0;
   }
 
-  .worms-menu-stats > div {
-    padding: 7px;
+  .worms-skin-grid {
+    margin: 10px 0;
   }
 
-  .worms-menu-stats strong {
-    font-size: 16px;
+  .worms-primary-button,
+  .worms-secondary-button {
+    min-height: 40px;
+    margin-top: 7px;
+    padding: 9px;
   }
 
-  .worms-start-button {
-    min-height: 42px;
-    margin-top: 12px;
-    padding: 8px 20px;
+  .worms-joystick-zone {
+    width: 100px;
+    height: 100px;
   }
 
-  .worms-instructions {
-    margin-top: 10px;
+  .worms-joystick-base {
+    width: 85px;
+    height: 85px;
+  }
+
+  .worms-joystick-knob {
+    width: 38px;
+    height: 38px;
   }
 
   .worms-boost-button {
-    width: 65px;
-    height: 65px;
-    right: 18px;
+    width: 70px;
+    height: 70px;
     bottom: 15px;
   }
 
-  .worms-mobile-hint {
-    bottom: 12px;
+  .worms-live-leaderboard {
+    top: 58px;
+  }
+
+  .worms-power-indicators {
+    top: 58px;
   }
 }
 
-/* FULLSCREEN */
+/* SMALL DEVICES */
 
-.worms-game:fullscreen {
-  width: 100vw;
-  height: 100vh;
-}
-
-.worms-game:fullscreen .worms-canvas {
-  width: 100%;
-  height: 100%;
-}
-
-/* TOUCH DEVICES */
-
-@media (hover: none) and (pointer: coarse) {
-  .worms-canvas {
-    cursor: default;
-  }
-
-  .worms-icon-button:hover,
-  .worms-start-button:hover {
-    transform: none;
-  }
-
-  button {
-    -webkit-tap-highlight-color: transparent;
-  }
-}
-
-/* ACCESSIBILITY */
-
-.worms-start-button:focus-visible,
-.worms-icon-button:focus-visible,
-.worms-boost-button:focus-visible,
-.worms-back-button:focus-visible {
-  outline: 3px solid var(--worms-mint);
-  outline-offset: 4px;
-}
-
-/* ANIMATIONS */
-
-@keyframes wormsGlow {
-  0%, 100% {
-    box-shadow: 0 0 15px rgba(139, 124, 255, 0.2);
-  }
-
-  50% {
-    box-shadow: 0 0 30px rgba(99, 230, 190, 0.3);
-  }
-}
-
-.worms-menu-card {
-  animation: wormsGlow 4s ease-in-out infinite;
-}
-
-.worms-leaderboard {
-  position: absolute;
-  top: 105px;
-  right: 15px;
-  width: 155px;
-  padding: 12px;
-  border: 1px solid rgba(139,124,255,.35);
-  border-radius: 14px;
-  background: rgba(9,13,24,.85);
-  color: #F4F7FF;
-  font-size: 11px;
-  pointer-events: none;
-}
-
-.worms-leaderboard > strong {
-  display: block;
-  margin-bottom: 9px;
-  color: #63E6BE;
-}
-
-.worms-rank {
-  display: flex;
-  justify-content: space-between;
-  padding: 5px 0;
-  color: #98A5BC;
-}
-
-.worms-rank-player {
-  color: #63E6BE;
-}
-
-.worms-active-power {
-  position: absolute;
-  top: 105px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 9px 16px;
-  border-radius: 20px;
-  background: rgba(139,124,255,.9);
-  color: white;
-  font-weight: bold;
-  font-size: 12px;
-  pointer-events: none;
-}
-
-.worms-joystick {
-  position: absolute;
-  left: 75px;
-  bottom: 85px;
-  width: 95px;
-  height: 95px;
-  border: 2px solid rgba(255,255,255,.35);
-  border-radius: 50%;
-  background: rgba(139,124,255,.18);
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-}
-
-.worms-joystick-inner {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 38px;
-  height: 38px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: #8B7CFF;
-  box-shadow: 0 0 15px rgba(139,124,255,.8);
-}
-
-.worms-skin-section {
-  margin: 20px 0;
-  color: #F4F7FF;
-  font-size: 12px;
-}
-
-.worms-skin-list {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  margin: 12px 0;
-}
-
-.worms-skin {
-  width: 30px;
-  height: 30px;
-  border: 3px solid transparent;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.worms-skin.selected {
-  border-color: white;
-  box-shadow: 0 0 12px #8B7CFF;
-}
-
-.worms-best-score {
-  margin: 15px 0;
-  color: #63E6BE;
-  font-weight: bold;
-}
-
-.worms-secondary-btn {
-  display: block;
-  width: 100%;
-  margin-top: 12px;
-  padding: 13px;
-  border: 1px solid #8B7CFF;
-  border-radius: 12px;
-  background: transparent;
-  color: white;
-  font-weight: bold;
-}
-
-@media (max-width: 600px) {
-  .worms-leaderboard {
-    top: 90px;
-    right: 8px;
-    width: 125px;
+@media (max-width: 360px) {
+  .worms-hud-brand {
     font-size: 9px;
   }
 
-  .worms-joystick {
-    bottom: 65px;
+  .worms-hud-score {
+    min-width: 55px;
   }
 
-  .worms-boost-btn {
-    right: 20px;
-    bottom: 65px;
+  .worms-live-leaderboard {
+    width: 100px;
+  }
+
+  .worms-joystick-zone {
+    width: 100px;
+    height: 100px;
+  }
+
+  .worms-joystick-base {
+    width: 86px;
+    height: 86px;
+  }
+
+  .worms-boost-button {
+    width: 68px;
+    height: 68px;
   }
 }
 
+/* REDUCE MOTION */
 
+@media (prefers-reduced-motion: reduce) {
+  .worms-game-root *,
+  .worms-game-root *::before,
+  .worms-game-root *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* FULLSCREEN SUPPORT */
+
+.worms-game-root:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  background: var(--worms-bg);
+}
+
+.worms-game-root:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  background: var(--worms-bg);
+}
+
+/* PREVENT PAGE SCROLL */
+
+html:has(.worms-game-root),
+body:has(.worms-game-root) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* FINAL TOUCH */
+
+.worms-game-root,
+.worms-game-root * {
+  box-sizing: border-box;
+}
+
+.worms-game-root button {
+  -webkit-user-select: none;
+  user-select: none;
+}
