@@ -842,10 +842,13 @@ export default function WormsArenaPage() {
 
       switch (key) {
         case "arrowup":
-        case "w":
-          game.player.targetDirection =
-            direction - 0.15;
-          break;
+case "w":
+  setPlayerDirection(
+    game,
+    game.player.segments[0].x,
+    game.player.segments[0].y - 100
+  );
+  break;
 
         case "arrowdown":
         case "s":
