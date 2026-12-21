@@ -27,7 +27,7 @@ const CELL_SIZE = 20;
 const LOGICAL_SIZE = BOARD_SIZE * CELL_SIZE;
 const SWIPE_DISTANCE = 18;
 const MISSION_TARGET = 80;
-const SEND_EVERY_MS = 100; // server ko 10 baar per second state bhejo
+const SEND_EVERY_MS = 100;
 
 const BEST_KEY = "thrones_snake_best";
 const SOUND_KEY = "thrones_snake_sound";
@@ -196,7 +196,6 @@ function drawBoard(
 ) {
   const size = game.size * CELL_SIZE;
 
-  // Board + checker pattern
   ctx.fillStyle = theme.board;
   ctx.fillRect(0, 0, size, size);
 
@@ -209,7 +208,7 @@ function drawBoard(
     }
   }
 
-  // Players ke marne se bana food (server se)
+  // Players ke marne se bana food
   ctx.fillStyle = theme.food;
   ctx.globalAlpha = 0.6;
   for (const f of serverFood) {
@@ -225,7 +224,7 @@ function drawBoard(
   }
   ctx.globalAlpha = 1;
 
-  // Apna food: pulse karta glow
+  // Apna food
   if (game.food) {
     const pulse = 1 + Math.sin(time / 220) * 0.12;
 
@@ -263,7 +262,7 @@ function drawBoard(
   }
   ctx.globalAlpha = 1;
 
-  // Apna snake: poonchh ki taraf halka fade
+  // Apna snake
   const padding = 2;
   const last = Math.max(1, game.snake.length - 1);
 
@@ -289,7 +288,7 @@ function drawBoard(
     ctx.restore();
   }
 
-  // Aankhein direction ki taraf
+  // Aankhein
   const head = game.snake[0];
   const cx = head.x * CELL_SIZE + CELL_SIZE / 2;
   const cy = head.y * CELL_SIZE + CELL_SIZE / 2;
@@ -343,7 +342,7 @@ export default function SnakeArenaPage() {
     respawn,
   } = useMultiplayer("Player");
 
-  // Paint function server data ko ref se padhta hai, taaki loop ko dobara na banana pade
+  // Paint function server data ko ref se padhta hai
   const liveRef = useRef<{
     players: RemotePlayer[];
     food: Point[];
@@ -419,7 +418,6 @@ export default function SnakeArenaPage() {
     paint();
   }, [paint]);
 
-  // Game chal nahi rahi ho to server ka data aane par bhi repaint
   useEffect(() => {
     if (statusRef.current !== "playing") paint();
   }, [status, players, serverFood, paint]);
@@ -480,7 +478,7 @@ export default function SnakeArenaPage() {
     }
   }, [dead, finishGame]);
 
-  // Game loop: fixed time step
+  // Game loop
   useEffect(() => {
     if (status !== "playing") return;
 
@@ -746,7 +744,7 @@ export default function SnakeArenaPage() {
             </div>
 
             {status !== "playing" && (
- <div className="snake-overlay">
+              <div className="snake-overlay">
                 {status === "ready" && (
                   <>
                     <div className="snake-overlay-icon">🐍</div>
@@ -788,3 +786,6 @@ export default function SnakeArenaPage() {
           </div>
         </div>
       </section>
+    </main>
+  );
+}
