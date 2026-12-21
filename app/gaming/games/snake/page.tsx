@@ -746,7 +746,7 @@ export default function SnakeArenaPage() {
             </div>
 
             {status !== "playing" && (
- div className="snake-overlay">
+ <div className="snake-overlay">
                 {status === "ready" && (
                   <>
                     <div className="snake-overlay-icon">🐍</div>
