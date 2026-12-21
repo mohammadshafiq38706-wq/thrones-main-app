@@ -298,8 +298,7 @@ export default function WormsArenaPage() {
     setBoosting(false);
   };
 
-  // PART 2 CONTINUES BELOW
-  // FOOD GRAPHICS
+    // FOOD GRAPHICS
   const drawFood = (
     ctx: CanvasRenderingContext2D,
     food: Food,
@@ -754,8 +753,7 @@ export default function WormsArenaPage() {
     return false;
   };
 
-  // PART 3 CONTINUES BELOW
-  // MAIN GAME ENGINE
+    // MAIN GAME ENGINE
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
