@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import "./shorts.css";
 import BottomNavigation from "../components/BottomNavigation";
 import { useEffect, useRef, useState } from "react";
@@ -1053,6 +1054,13 @@ export default function ShortsPage() {
           </section>
         </div>
       )}
+export default function ShortsPage() {
+  return (
+    <Suspense fallback={null}>
+      <ShortsContent />
+    </Suspense>
+  );
+}
 
       {/* BOTTOM NAVIGATION */}
 
