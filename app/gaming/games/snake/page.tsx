@@ -1,16 +1,21 @@
 "use client";
 
-// ============================================
+// =====================================================
 // THRONES WORMS ARENA
-// ULTIMATE GAMEPLAY INTERFACE
-// PART 1 / 3
-// ============================================
+// COMPLETE GAME INTERFACE
+// CORRECTED VERSION
+// PART 1 OF 3
+// =====================================================
 
 import {
   useCallback,
   useEffect,
   useRef,
   useState,
+} from "react";
+
+import type {
+  PointerEvent as ReactPointerEvent,
 } from "react";
 
 import {
@@ -25,15 +30,18 @@ import {
   restartGame,
   getLocalLeaderboard,
   WormSoundManager,
-  type GameState,
-  type GameSettings,
+} from "./engine/GameEngine";
+
+import type {
+  GameState,
+  Worm,
 } from "./engine/GameEngine";
 
 import "./snake.css";
 
-// ============================================
+// =====================================================
 // TYPES
-// ============================================
+// =====================================================
 
 type GameStatus =
   | "menu"
@@ -45,94 +53,100 @@ type SkinOption = {
   id: string;
   name: string;
   color: string;
-  eyeColor: string;
+  secondaryColor: string;
   trailColor: string;
 };
 
-// ============================================
+// =====================================================
 // SKIN OPTIONS
-// ============================================
+// =====================================================
 
 const SKINS: SkinOption[] = [
   {
     id: "royal",
     name: "Royal Purple",
     color: "#8B7CFF",
-    eyeColor: "#FFFFFF",
-    trailColor: "#63E6BE",
+    secondaryColor: "#C4B5FD",
+    trailColor: "#A78BFA",
   },
   {
     id: "emerald",
     name: "Emerald",
     color: "#63E6BE",
-    eyeColor: "#FFFFFF",
-    trailColor: "#8B7CFF",
+    secondaryColor: "#B7F7DF",
+    trailColor: "#34D399",
   },
   {
     id: "sunset",
     name: "Sunset",
-    color: "#FF6B9D",
-    eyeColor: "#FFFFFF",
-    trailColor: "#FFD166",
+    color: "#FF4D6D",
+    secondaryColor: "#FFB4C2",
+    trailColor: "#FB7185",
   },
   {
     id: "ocean",
     name: "Ocean Blue",
     color: "#4CC9F0",
-    eyeColor: "#FFFFFF",
-    trailColor: "#8B7CFF",
+    secondaryColor: "#BAE6FD",
+    trailColor: "#38BDF8",
   },
   {
     id: "gold",
     name: "Golden",
     color: "#FFD166",
-    eyeColor: "#FFFFFF",
-    trailColor: "#FF914D",
+    secondaryColor: "#FFF0B3",
+    trailColor: "#F59E0B",
   },
 ];
 
-// ============================================
-// MAIN COMPONENT
-// ============================================
+// =====================================================
+// COMPONENT
+// =====================================================
 
 export default function WormsArenaPage() {
-  // Canvas.
+  // ===================================================
+  // REFERENCES
+  // ===================================================
+
   const canvasRef =
     useRef<HTMLCanvasElement | null>(null);
-
-  // Game references.
-  const gameRef = useRef<GameState | null>(null);
-
-  const animationRef =
-    useRef<number | null>(null);
-
-  const lastFrameRef = useRef(0);
-
-  const soundRef =
-    useRef<WormSoundManager | null>(null);
 
   const containerRef =
     useRef<HTMLDivElement | null>(null);
 
-  // Input references.
+  const gameRef =
+    useRef<GameState | null>(null);
+
+  const animationRef =
+    useRef<number | null>(null);
+
+  const soundRef =
+    useRef<WormSoundManager | null>(null);
+
+  const lastFrameRef =
+    useRef<number>(0);
+
   const joystickRef = useRef({
     active: false,
-    pointerId: -1,
     x: 0,
     y: 0,
-    centerX: 0,
-    centerY: 0,
+    pointerId: -1,
   });
+
+  // ===================================================
+  // STATES
+  // ===================================================
 
   const [status, setStatus] =
     useState<GameStatus>("menu");
 
-  const [score, setScore] = useState(0);
+  const [score, setScore] =
+    useState(0);
 
   const [highScore, setHighScore] =
     useState(0);
 
-  const [elapsedTime, setElapsedTime] =
+  const [elapsed, setElapsed] =
     useState(0);
 
   const [soundEnabled, setSoundEnabled] =
@@ -142,306 +156,221 @@ export default function WormsArenaPage() {
     useState(false);
 
   const [selectedSkin, setSelectedSkin] =
-    useState<SkinOption>(SKINS[0]);
+    useState("royal");
 
   const [leaderboard, setLeaderboard] =
-    useState<
-      ReturnType<typeof getLocalLeaderboard>
-    >([]);
+    useState<Worm[]>([]);
 
   const [activePowers, setActivePowers] =
     useState({
       speed: 0,
-      shield: 0,
+      shield: false,
       magnet: 0,
       double: 0,
     });
 
-  const [viewport, setViewport] = useState({
-    width: 0,
-    height: 0,
-  });
+  const [joystickPosition, setJoystickPosition] =
+    useState({
+      x: 0,
+      y: 0,
+    });
 
-  // ==========================================
-  // GAME SETTINGS
-  // ==========================================
+  // ===================================================
+  // SKIN HELPER
+  // ===================================================
 
-  const gameSettings: Partial<GameSettings> = {
-    foodCount: 650,
-    botCount: 10,
-    worldSize: 5000,
-    difficulty: "normal",
-    soundEnabled,
-  };
+  const applySkin = useCallback(
+    (game: GameState, skinId: string) => {
+      const skin =
+        SKINS.find(item => item.id === skinId) ||
+        SKINS[0];
 
-  // ==========================================
+      game.player.color = skin.color;
+      game.player.secondaryColor =
+        skin.secondaryColor;
+    },
+    []
+  );
+
+  // ===================================================
   // CANVAS RESIZE
-  // ==========================================
+  // ===================================================
 
   const resizeCanvas = useCallback(() => {
     const canvas = canvasRef.current;
 
     if (!canvas) return;
 
-    const width = window.innerWidth;
-    const height = window.innerHeight;
-
     const dpr = Math.min(
       window.devicePixelRatio || 1,
       2
     );
 
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
 
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
 
-    const context = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d");
 
-    if (context) {
-      context.setTransform(
-        dpr,
-        0,
-        0,
-        dpr,
-        0,
-        0
-      );
-    }
+    if (!ctx) return;
 
-    setViewport({
-width,
-height,
-});
-}, []);
+    ctx.setTransform(
+      dpr,
+      0,
+      0,
+      dpr,
+      0,
+      0
+    );
+  }, []);
 
-    // ==========================================
+  // ===================================================
   // FULLSCREEN
-  // ==========================================
+  // ===================================================
 
-  const enterFullscreen = useCallback(async () => {
-    const element = containerRef.current;
+  const enterFullscreen = useCallback(
+    async () => {
+      const element = containerRef.current;
 
-    if (!element) return;
+      if (!element) return;
 
-    try {
-      if (!document.fullscreenElement) {
-        await element.requestFullscreen();
-      }
-
-      setIsFullscreen(
-        Boolean(document.fullscreenElement)
-      );
-
-      const orientation = screen.orientation as unknown as {
-        lock?: (orientation: string) => Promise<void>;
-      };
-
-      if (typeof orientation.lock === "function") {
-        try {
-          await orientation.lock("landscape");
-        } catch {
-          // Orientation locking is not supported everywhere.
+      try {
+        if (!document.fullscreenElement) {
+          await element.requestFullscreen();
         }
-      }
-    } catch (error) {
-      console.warn("Fullscreen unavailable:", error);
-    }
-  }, []);
 
-  // ==========================================
-  // EXIT FULLSCREEN
-  // ==========================================
+        const orientation =
+          screen.orientation as unknown as {
+            lock?: (
+              value: string
+            ) => Promise<void>;
+          };
 
-  const exitFullscreen = useCallback(async () => {
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      }
-
-      setIsFullscreen(false);
-
-      const orientation = screen.orientation as unknown as {
-        unlock?: () => void;
-      };
-
-      if (typeof orientation.unlock === "function") {
-        try {
-          orientation.unlock();
-        } catch {
-          // Orientation unlock is not supported everywhere.
+        if (
+          orientation &&
+          typeof orientation.lock === "function"
+        ) {
+          try {
+            await orientation.lock("landscape");
+          } catch {
+            // Orientation lock is not supported
+            // on every browser/device.
+          }
         }
+
+        setIsFullscreen(
+          Boolean(document.fullscreenElement)
+        );
+      } catch (error) {
+        console.warn(
+          "Fullscreen unavailable:",
+          error
+        );
       }
-    } catch (error) {
-      console.warn("Exit fullscreen unavailable:", error);
-    }
-  }, []);
-
-  // ==========================================
-  // APPLY SELECTED SKIN
-  // ==========================================
-
-  const applySkin = useCallback(
-    (skin: SkinOption) => {
-      setSelectedSkin(skin);
-
-      const game = gameRef.current;
-
-      if (!game) return;
-
-      game.player.color = skin.color;
-      game.player.eyeColor = skin.eyeColor;
-      game.player.trailColor = skin.trailColor;
-      game.player.skin = skin.id;
     },
     []
   );
 
-  
+  // ===================================================
+  // EXIT FULLSCREEN
+  // ===================================================
 
-// ==========================================
-// EXIT FULLSCREEN
-// ==========================================
-
-const exitFullscreen = useCallback(async () => {
-  try {
-    if (document.fullscreenElement) {
-      await document.exitFullscreen();
-    }
-
-    setIsFullscreen(false);
-
-    // Unlock orientation where supported.
-    const orientation = screen.orientation as unknown as {
-      unlock?: () => void;
-    };
-
-    if (typeof orientation.unlock === "function") {
+  const exitFullscreen = useCallback(
+    async () => {
       try {
-        orientation.unlock();
-      } catch {
-        // Orientation unlock is not supported everywhere.
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        }
+
+        const orientation =
+          screen.orientation as unknown as {
+            unlock?: () => void;
+          };
+
+        if (
+          orientation &&
+          typeof orientation.unlock === "function"
+        ) {
+          orientation.unlock();
+        }
+
+        setIsFullscreen(false);
+      } catch (error) {
+        console.warn(
+          "Exit fullscreen unavailable:",
+          error
+        );
       }
-    }
-  } catch (error) {
-    console.warn(
-      "Exit fullscreen unavailable:",
-      error
-    );
-  }
-}, []);
+    },
+    []
+  );
 
-// ==========================================
-// APPLY SELECTED SKIN
-// ==========================================
-
-const applySkin = useCallback(
-  (skin: SkinOption) => {
-    setSelectedSkin(skin);
-
-    const game = gameRef.current;
-
-    if (!game) return;
-
-    game.player.color = skin.color;
-    game.player.eyeColor = skin.eyeColor;
-    game.player.trailColor = skin.trailColor;
-    game.player.skin = skin.id;
-  },
-  []
-);    
-
-  // ==========================================
-  // START GAME
-  // ==========================================
-
-  const startGame = useCallback(async () => {
-    const game = createGame(
-      gameSettings,
-      "classic"
-    );
-
-    game.player.color = selectedSkin.color;
-    game.player.eyeColor = selectedSkin.eyeColor;
-    game.player.trailColor = selectedSkin.trailColor;
-    game.player.skin = selectedSkin.id;
-
-    game.running = true;
-    game.paused = false;
-    game.gameOver = false;
-
-    gameRef.current = game;
-
-    setScore(0);
-    setElapsedTime(0);
-    setLeaderboard([]);
-
-    setActivePowers({
-      speed: 0,
-      shield: 0,
-      magnet: 0,
-      double: 0,
-    });
-
-    lastFrameRef.current = 0;
-
-    setStatus("playing");
-
-    await enterFullscreen();
-  }, [
-    selectedSkin,
-    soundEnabled,
-    enterFullscreen,
-  ]);
-
-  // ==========================================
-  // SOUND INITIALIZATION
-  // ==========================================
+  // ===================================================
+  // SOUND MANAGER
+  // ===================================================
 
   useEffect(() => {
-    soundRef.current =
-      new WormSoundManager();
+    const sound = new WormSoundManager();
 
-    soundRef.current.toggle(soundEnabled);
+    sound.enabled = soundEnabled;
+
+    soundRef.current = sound;
 
     return () => {
-      soundRef.current?.destroy();
+      sound.dispose();
+
       soundRef.current = null;
     };
   }, []);
 
+  // ===================================================
+  // SOUND TOGGLE
+  // ===================================================
+
   useEffect(() => {
-    soundRef.current?.toggle(soundEnabled);
+    if (soundRef.current) {
+      soundRef.current.enabled = soundEnabled;
+    }
   }, [soundEnabled]);
 
-  // ==========================================
-  // WINDOW EVENTS
-  // ==========================================
+  // ===================================================
+  // WINDOW AND FULLSCREEN EVENTS
+  // ===================================================
 
   useEffect(() => {
-    resizeCanvas();
-
-    window.addEventListener(
-      "resize",
-      resizeCanvas
-    );
+    const handleResize = () => {
+      resizeCanvas();
+    };
 
     const handleFullscreenChange = () => {
       setIsFullscreen(
         Boolean(document.fullscreenElement)
       );
+
+      resizeCanvas();
     };
+
+    window.addEventListener(
+      "resize",
+      handleResize
+    );
 
     document.addEventListener(
       "fullscreenchange",
       handleFullscreenChange
     );
 
+    resizeCanvas();
+
     return () => {
       window.removeEventListener(
         "resize",
-        resizeCanvas
+        handleResize
       );
 
       document.removeEventListener(
@@ -451,87 +380,160 @@ const applySkin = useCallback(
     };
   }, [resizeCanvas]);
 
-  // ==========================================
+  // ===================================================
+  // START GAME
+  // ===================================================
+
+  const startGame = useCallback(
+    async () => {
+      const game = createGame("classic");
+
+      applySkin(game, selectedSkin);
+
+      game.settings.sound = soundEnabled;
+
+      game.running = true;
+      game.paused = false;
+      game.gameOver = false;
+
+      gameRef.current = game;
+
+      setScore(0);
+      setElapsed(0);
+      setLeaderboard([]);
+
+      setActivePowers({
+        speed: 0,
+        shield: false,
+        magnet: 0,
+        double: 0,
+      });
+
+      lastFrameRef.current = 0;
+
+      setStatus("playing");
+
+      await enterFullscreen();
+    },
+    [
+      applySkin,
+      selectedSkin,
+      soundEnabled,
+      enterFullscreen,
+    ]
+  );
+
+  // ===================================================
   // END OF PART 1
-  // ==========================================
-  // ==========================================
+  // ===================================================
+
+  // ===================================================
   // GAME LOOP
-  // ==========================================
+  // ===================================================
 
   useEffect(() => {
     if (status !== "playing") return;
 
     const canvas = canvasRef.current;
-    const context = canvas?.getContext("2d");
+    const game = gameRef.current;
 
-    if (!canvas || !context) return;
+    if (!canvas || !game) return;
+
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx) return;
 
     let active = true;
 
-    const animate = (timestamp: number) => {
+    const gameLoop = (timestamp: number) => {
       if (!active) return;
 
-      const game = gameRef.current;
+      const currentGame = gameRef.current;
 
-      if (!game) return;
+      if (!currentGame) return;
 
-      const deltaFrames =
-        lastFrameRef.current === 0
-          ? 1
-          : Math.min(
-              (timestamp - lastFrameRef.current) / 16.667,
-              3
-            );
+      if (!currentGame.running) {
+        if (currentGame.gameOver) {
+          setStatus("gameover");
+        }
+
+        return;
+      }
+
+      if (lastFrameRef.current === 0) {
+        lastFrameRef.current = timestamp;
+      }
+
+      const delta = Math.min(
+        (timestamp - lastFrameRef.current) / 16.667,
+        2
+      );
 
       lastFrameRef.current = timestamp;
 
-      updateGame(game, deltaFrames, "normal");
+      // Update game.
+      updateGame(
+        currentGame,
+        delta,
+        soundRef.current || undefined
+      );
+
+      // Render game.
+      const width = window.innerWidth;
+      const height = window.innerHeight;
 
       renderGame(
-        context,
-        game,
-        window.innerWidth,
-        window.innerHeight
+        ctx,
+        currentGame,
+        width,
+        height,
+        timestamp
       );
 
-      setScore(Math.floor(game.player.score));
-
-      setElapsedTime(
-        Math.floor(game.elapsedTime)
+      // Update score.
+      const currentScore = Math.floor(
+        currentGame.player.score
       );
 
+      setScore(currentScore);
+
+      setHighScore(previous =>
+        Math.max(previous, currentScore)
+      );
+
+      // Update elapsed time.
+      setElapsed(
+        currentGame.elapsedTime
+      );
+
+      // Update leaderboard.
       setLeaderboard(
-        getLocalLeaderboard(game)
+        getLocalLeaderboard(currentGame)
       );
 
+      // Update active powers.
       setActivePowers({
-        speed: game.player.speedTime,
-        shield: game.player.shieldTime,
-        magnet: game.player.magnetTime,
-        double: game.player.doubleTime,
+        speed: currentGame.player.speedTime,
+        shield: currentGame.player.shield,
+        magnet: currentGame.player.magnetTime,
+        double: currentGame.player.doubleTime,
       });
 
-      if (game.gameOver) {
-        setHighScore((previous) =>
-          Math.max(
-            previous,
-            Math.floor(game.player.score)
-          )
-        );
-
+      // Game over.
+      if (currentGame.gameOver) {
         setStatus("gameover");
+
         soundRef.current?.gameOver();
 
-        active = false;
         return;
       }
 
       animationRef.current =
-        requestAnimationFrame(animate);
+        requestAnimationFrame(gameLoop);
     };
 
     animationRef.current =
-      requestAnimationFrame(animate);
+      requestAnimationFrame(gameLoop);
 
     return () => {
       active = false;
@@ -543,12 +545,14 @@ const applySkin = useCallback(
 
         animationRef.current = null;
       }
+
+      lastFrameRef.current = 0;
     };
   }, [status]);
 
-  // ==========================================
-  // PAUSE / RESUME
-  // ==========================================
+  // ===================================================
+  // PAUSE GAME
+  // ===================================================
 
   const handlePause = useCallback(() => {
     const game = gameRef.current;
@@ -556,8 +560,13 @@ const applySkin = useCallback(
     if (!game) return;
 
     pauseGame(game);
+
     setStatus("paused");
   }, []);
+
+  // ===================================================
+  // RESUME GAME
+  // ===================================================
 
   const handleResume = useCallback(() => {
     const game = gameRef.current;
@@ -565,263 +574,330 @@ const applySkin = useCallback(
     if (!game) return;
 
     resumeGame(game);
+
     lastFrameRef.current = 0;
 
     setStatus("playing");
   }, []);
 
-  // ==========================================
-  // RESTART
-  // ==========================================
+  // ===================================================
+  // RESTART GAME
+  // ===================================================
 
-  const handleRestart = useCallback(() => {
-    const game = restartGame(
-      gameSettings,
-      "classic"
-    );
+  const handleRestart = useCallback(
+    async () => {
+      const game = restartGame("classic");
 
-    game.player.color = selectedSkin.color;
-    game.player.eyeColor = selectedSkin.eyeColor;
-    game.player.trailColor = selectedSkin.trailColor;
-    game.player.skin = selectedSkin.id;
+      applySkin(game, selectedSkin);
 
-    game.running = true;
+      game.settings.sound = soundEnabled;
 
-    gameRef.current = game;
+      game.running = true;
+      game.paused = false;
+      game.gameOver = false;
 
-    lastFrameRef.current = 0;
+      gameRef.current = game;
 
-    setScore(0);
-    setElapsedTime(0);
-    setStatus("playing");
+      setScore(0);
+      setElapsed(0);
+      setLeaderboard([]);
 
-    setLeaderboard([]);
-  }, [selectedSkin, soundEnabled]);
+      setActivePowers({
+        speed: 0,
+        shield: false,
+        magnet: 0,
+        double: 0,
+      });
 
-  // ==========================================
-  // BOOST CONTROL
-  // ==========================================
+      lastFrameRef.current = 0;
+
+      setStatus("playing");
+
+      if (!document.fullscreenElement) {
+        await enterFullscreen();
+      }
+    },
+    [
+      applySkin,
+      selectedSkin,
+      soundEnabled,
+      enterFullscreen,
+    ]
+  );
+
+  // ===================================================
+  // BOOST START
+  // ===================================================
 
   const handleBoostStart = useCallback(() => {
     const game = gameRef.current;
 
     if (!game) return;
 
-    setWormBoost(game.player, true);
+    setWormBoost(
+      game.player,
+      true
+    );
+
+    soundRef.current?.boost();
   }, []);
+
+  // ===================================================
+  // BOOST END
+  // ===================================================
 
   const handleBoostEnd = useCallback(() => {
     const game = gameRef.current;
 
     if (!game) return;
 
-    setWormBoost(game.player, false);
+    setWormBoost(
+      game.player,
+      false
+    );
   }, []);
 
-  // ==========================================
-  // JOYSTICK CONTROL
-  // ==========================================
+  // ===================================================
+  // JOYSTICK POINTER DOWN
+  // ===================================================
 
-  const handleJoystickStart = (
-    event: React.PointerEvent<HTMLDivElement>
-  ) => {
-    const rect =
-      event.currentTarget.getBoundingClientRect();
+  const handleJoystickDown = useCallback(
+    (
+      event: ReactPointerEvent<HTMLDivElement>
+    ) => {
+      event.preventDefault();
 
-    const joystick = joystickRef.current;
+      joystickRef.current.active = true;
+      joystickRef.current.pointerId =
+        event.pointerId;
 
-    joystick.active = true;
-    joystick.pointerId = event.pointerId;
-    joystick.centerX =
-      rect.left + rect.width / 2;
-
-    joystick.centerY =
-      rect.top + rect.height / 2;
-
-    event.currentTarget.setPointerCapture(
-      event.pointerId
-    );
-
-    event.preventDefault();
-  };
-
-  const handleJoystickMove = (
-    event: React.PointerEvent<HTMLDivElement>
-  ) => {
-    const joystick = joystickRef.current;
-
-    if (
-      !joystick.active ||
-      joystick.pointerId !== event.pointerId
-    ) {
-      return;
-    }
-
-    const dx =
-      event.clientX - joystick.centerX;
-
-    const dy =
-      event.clientY - joystick.centerY;
-
-    const maxDistance = 48;
-
-    const length = Math.sqrt(
-      dx * dx + dy * dy
-    );
-
-    const scale =
-      length > maxDistance
-        ? maxDistance / length
-        : 1;
-
-    joystick.x = dx * scale;
-    joystick.y = dy * scale;
-
-    const game = gameRef.current;
-
-    if (game) {
-      setTouchDirection(
-        game,
-        joystick.x,
-        joystick.y
+      event.currentTarget.setPointerCapture(
+        event.pointerId
       );
-    }
+    },
+    []
+  );
 
-    event.preventDefault();
-  };
+  // ===================================================
+  // JOYSTICK POINTER MOVE
+  // ===================================================
 
-  const handleJoystickEnd = (
-    event: React.PointerEvent<HTMLDivElement>
-  ) => {
-    const joystick = joystickRef.current;
+  const handleJoystickMove = useCallback(
+    (
+      event: ReactPointerEvent<HTMLDivElement>
+    ) => {
+      if (!joystickRef.current.active) return;
 
-    if (joystick.pointerId !== event.pointerId) {
-      return;
-    }
+      if (
+        joystickRef.current.pointerId !==
+        event.pointerId
+      ) {
+        return;
+      }
 
-    joystick.active = false;
-    joystick.pointerId = -1;
-    joystick.x = 0;
-    joystick.y = 0;
-  };
+      event.preventDefault();
 
-  // ==========================================
-  // MOUSE / POINTER CONTROL
-  // ==========================================
+      const rect =
+        event.currentTarget.getBoundingClientRect();
 
-  const handleCanvasPointer = (
-    event: React.PointerEvent<HTMLCanvasElement>
-  ) => {
-    if (event.pointerType === "touch") return;
+      const centerX =
+        rect.left + rect.width / 2;
 
-    const game = gameRef.current;
+      const centerY =
+        rect.top + rect.height / 2;
 
-    if (!game) return;
+      let x = event.clientX - centerX;
+      let y = event.clientY - centerY;
 
-    const rect =
-      event.currentTarget.getBoundingClientRect();
+      const maxDistance = 42;
 
-    const screenX = event.clientX - rect.left;
-    const screenY = event.clientY - rect.top;
+      const length = Math.hypot(x, y);
 
-    const worldX =
-      game.camera.x +
-      screenX -
-      window.innerWidth / 2;
+      if (length > maxDistance) {
+        x = (x / length) * maxDistance;
+        y = (y / length) * maxDistance;
+      }
 
-    const worldY =
-      game.camera.y +
-      screenY -
-      window.innerHeight / 2;
+      joystickRef.current.x = x;
+      joystickRef.current.y = y;
 
-    setPlayerDirection(
-      game,
-      worldX,
-      worldY
-    );
-  };
+      setJoystickPosition({ x, y });
 
-  // ==========================================
-  // KEYBOARD CONTROL
-  // ==========================================
-
-  useEffect(() => {
-    if (status !== "playing") return;
-
-    const onKeyDown = (event: KeyboardEvent) => {
       const game = gameRef.current;
 
       if (!game) return;
 
+      const head = game.player.segments[0];
+
+      setPlayerDirection(
+        game,
+        head.x + x,
+        head.y + y
+      );
+    },
+    []
+  );
+
+  // ===================================================
+  // JOYSTICK POINTER UP
+  // ===================================================
+
+  const handleJoystickUp = useCallback(
+    (
+      event: ReactPointerEvent<HTMLDivElement>
+    ) => {
       if (
-        event.key.startsWith("Arrow") ||
-        event.key === " "
+        joystickRef.current.pointerId !==
+        event.pointerId
+      ) {
+        return;
+      }
+
+      joystickRef.current.active = false;
+      joystickRef.current.pointerId = -1;
+
+      joystickRef.current.x = 0;
+      joystickRef.current.y = 0;
+
+      setJoystickPosition({
+        x: 0,
+        y: 0,
+      });
+    },
+    []
+  );
+
+  // ===================================================
+  // CANVAS TOUCH CONTROL
+  // ===================================================
+
+  const handleCanvasPointer = useCallback(
+    (
+      event: ReactPointerEvent<HTMLCanvasElement>
+    ) => {
+      if (status !== "playing") return;
+
+      const game = gameRef.current;
+      const canvas = canvasRef.current;
+
+      if (!game || !canvas) return;
+
+      const rect = canvas.getBoundingClientRect();
+
+      const touchX =
+        event.clientX - rect.left;
+
+      const touchY =
+        event.clientY - rect.top;
+
+      setTouchDirection(
+        game,
+        touchX,
+        touchY,
+        rect.width,
+        rect.height
+      );
+    },
+    [status]
+  );
+
+  // ===================================================
+  // KEYBOARD CONTROLS
+  // ===================================================
+
+  useEffect(() => {
+    if (status !== "playing") return;
+
+    const handleKeyDown = (
+      event: KeyboardEvent
+    ) => {
+      const game = gameRef.current;
+
+      if (!game) return;
+
+      const key = event.key.toLowerCase();
+
+      if (
+        [
+          "arrowup",
+          "arrowdown",
+          "arrowleft",
+          "arrowright",
+          " ",
+        ].includes(key)
       ) {
         event.preventDefault();
       }
 
-      if (event.repeat) return;
+      if (key === "escape") {
+        event.preventDefault();
 
-      if (event.key.toLowerCase() === "escape") {
         handlePause();
+
         return;
       }
 
-      // Import-free keyboard handling.
-      const directions: Record<string, number> = {
-        arrowup: -Math.PI / 2,
-        w: -Math.PI / 2,
-        arrowdown: Math.PI / 2,
-        s: Math.PI / 2,
-        arrowleft: Math.PI,
-        a: Math.PI,
-        arrowright: 0,
-        d: 0,
-      };
+      const direction =
+        game.player.targetDirection;
 
-      const key = event.key.toLowerCase();
+      switch (key) {
+        case "arrowup":
+        case "w":
+          game.player.targetDirection =
+            direction - 0.15;
+          break;
 
-      if (key in directions) {
-        game.player.targetAngle =
-          directions[key];
-      }
+        case "arrowdown":
+        case "s":
+          game.player.targetDirection =
+            direction + 0.15;
+          break;
 
-      if (
-        key === "shift" ||
-        key === " "
-      ) {
-        handleBoostStart();
+        case "arrowleft":
+        case "a":
+          game.player.targetDirection =
+            direction - 0.3;
+          break;
+
+        case "arrowright":
+        case "d":
+          game.player.targetDirection =
+            direction + 0.3;
+          break;
+
+        case " ":
+          handleBoostStart();
+          break;
       }
     };
 
-    const onKeyUp = (event: KeyboardEvent) => {
-      if (
-        event.key.toLowerCase() === "shift" ||
-        event.key === " "
-      ) {
+    const handleKeyUp = (
+      event: KeyboardEvent
+    ) => {
+      if (event.key === " ") {
         handleBoostEnd();
       }
     };
 
     window.addEventListener(
       "keydown",
-      onKeyDown
+      handleKeyDown
     );
 
     window.addEventListener(
       "keyup",
-      onKeyUp
+      handleKeyUp
     );
 
     return () => {
       window.removeEventListener(
         "keydown",
-        onKeyDown
+        handleKeyDown
       );
 
       window.removeEventListener(
         "keyup",
-        onKeyUp
+        handleKeyUp
       );
     };
   }, [
@@ -831,29 +907,34 @@ const applySkin = useCallback(
     handleBoostEnd,
   ]);
 
-  // ==========================================
+  // ===================================================
   // FORMAT TIME
-  // ==========================================
+  // ===================================================
 
   const formatTime = (seconds: number) => {
-    const minutes = Math.floor(seconds / 60);
+    const minutes = Math.floor(
+      seconds / 60
+    );
 
-    const remaining = seconds % 60;
+    const remainingSeconds = Math.floor(
+      seconds % 60
+    );
 
     return `${String(minutes).padStart(2, "0")}:${String(
-      remaining
+      remainingSeconds
     ).padStart(2, "0")}`;
   };
 
-  // ==========================================
+  // ===================================================
   // END OF PART 2
-  // ==========================================
-  // ==========================================
-  // FINAL UI
-  // ==========================================
+  // ===================================================
+
+  // ===================================================
+  // MAIN RENDER
+  // ===================================================
 
   return (
-    <div
+    <main
       ref={containerRef}
       className="worms-game-root"
     >
@@ -863,54 +944,62 @@ const applySkin = useCallback(
         ref={canvasRef}
         className="worms-game-canvas"
         onPointerDown={handleCanvasPointer}
-        onPointerMove={handleCanvasPointer}
       />
 
+      {/* ============================================= */}
       {/* MAIN MENU */}
+      {/* ============================================= */}
 
       {status === "menu" && (
         <div className="worms-overlay">
           <div className="worms-menu-card">
+
             <div className="worms-brand">
-              ♛ THRONES
+              <span>THRONES</span>
+              <small>WORMS ARENA</small>
             </div>
 
-            <h1>WORMS ARENA</h1>
+            <h1>Worms Arena</h1>
 
             <p>
-              Grow Bigger. Become the Champion.
+              Eat • Grow • Boost • Survive
             </p>
 
             <div className="worms-menu-stats">
               <div>
                 <strong>10</strong>
-                <span>AI Opponents</span>
+                <span>AI WORMS</span>
               </div>
 
               <div>
-                <strong>5000</strong>
-                <span>Arena Size</span>
+                <strong>650</strong>
+                <span>FOOD ITEMS</span>
               </div>
 
               <div>
-                <strong>∞</strong>
-                <span>Adventure</span>
+                <strong>{highScore}</strong>
+                <span>BEST SCORE</span>
               </div>
             </div>
+
+            {/* SKINS */}
 
             <h3>Choose Your Worm</h3>
 
             <div className="worms-skin-grid">
-              {SKINS.map((skin) => (
+              {SKINS.map(skin => (
                 <button
                   key={skin.id}
+                  type="button"
                   className={
-                    selectedSkin.id === skin.id
+                    selectedSkin === skin.id
                       ? "worms-skin active"
                       : "worms-skin"
                   }
-                  onClick={() => applySkin(skin)}
-                  type="button"
+                  onClick={() =>
+                    setSelectedSkin(skin.id)
+                  }
+                  title={skin.name}
                 >
                   <span
                     className="worms-skin-dot"
@@ -919,132 +1008,153 @@ const applySkin = useCallback(
                     }}
                   />
 
-                  {skin.name}
+                  <small>{skin.name}</small>
                 </button>
               ))}
             </div>
 
-            <button
-              className="worms-primary-button"
-              onClick={startGame}
-              type="button"
-            >
-              ▶ START GAME
-            </button>
+            {/* SOUND */}
 
             <button
+              type="button"
               className="worms-secondary-button"
               onClick={() =>
-                setSoundEnabled(!soundEnabled)
+                setSoundEnabled(value => !value)
               }
-              type="button"
             >
-              Sound: {soundEnabled ? "ON" : "OFF"}
+              {soundEnabled
+                ? "🔊 Sound ON"
+                : "🔇 Sound OFF"}
             </button>
 
-            <p className="worms-menu-note">
+            {/* START */}
+
+            <button
+              type="button"
+              className="worms-primary-button"
+              onClick={startGame}
+            >
+              PLAY NOW
+            </button>
+
+            <div className="worms-menu-note">
               THRONES — Beyond Entertainment
-            </p>
+            </div>
+
           </div>
         </div>
       )}
 
+      {/* ============================================= */}
       {/* GAME HUD */}
+      {/* ============================================= */}
 
-      {(status === "playing" ||
-        status === "paused") && (
+      {status === "playing" && (
         <>
           <div className="worms-hud-top">
+
             <div className="worms-hud-brand">
-              ♛ THRONES
+              <strong>THRONES</strong>
+              <small>WORMS ARENA</small>
             </div>
 
             <div className="worms-hud-score">
-              <span>SCORE</span>
-              <strong>{score.toLocaleString()}</strong>
+              <small>SCORE</small>
+              <strong>{score}</strong>
             </div>
 
             <div className="worms-hud-time">
-              {formatTime(elapsedTime)}
+              <small>TIME</small>
+              <strong>{formatTime(elapsed)}</strong>
             </div>
 
             <button
+              type="button"
               className="worms-pause-button"
               onClick={handlePause}
-              type="button"
             >
-              Ⅱ
+              ⏸
             </button>
+
           </div>
 
-          {/* POWER-UP INDICATORS */}
+          {/* ACTIVE POWERS */}
 
           <div className="worms-power-indicators">
+
             {activePowers.speed > 0 && (
               <span className="power-speed">
-                ⚡ {activePowers.speed.toFixed(1)}s
+                ⚡ SPEED{" "}
+                {activePowers.speed.toFixed(0)}s
               </span>
             )}
 
-            {activePowers.shield > 0 && (
+            {activePowers.shield && (
               <span className="power-shield">
-                ◆ {activePowers.shield.toFixed(1)}s
+                ◆ SHIELD
               </span>
             )}
 
             {activePowers.magnet > 0 && (
               <span className="power-magnet">
-                M {activePowers.magnet.toFixed(1)}s
+                🧲 MAGNET{" "}
+                {activePowers.magnet.toFixed(0)}s
               </span>
             )}
 
             {activePowers.double > 0 && (
               <span className="power-double">
-                2X {activePowers.double.toFixed(1)}s
+                2X SCORE{" "}
+                {activePowers.double.toFixed(0)}s
               </span>
             )}
+
           </div>
 
-          {/* LOCAL LEADERBOARD */}
+          {/* LEADERBOARD */}
 
           <div className="worms-live-leaderboard">
-            <h3>🏆 LEADERBOARD</h3>
+            <strong>🏆 LEADERBOARD</strong>
 
-            {leaderboard
-              .slice(0, 5)
-              .map((entry, index) => (
+            {leaderboard.slice(0, 5).map(
+              (worm, index) => (
                 <div
-                  key={entry.id}
+                  key={worm.id}
                   className={
-                    entry.isPlayer
+                    worm.id === "player"
                       ? "worms-rank player-rank"
                       : "worms-rank"
                   }
                 >
-                  <span>{index + 1}.</span>
+                  <span>
+                    {index + 1}. {worm.name}
+                  </span>
 
-                  <span>{entry.name}</span>
-
-                  <strong>{entry.score}</strong>
+                  <strong>
+                    {Math.floor(worm.score)}
+                  </strong>
                 </div>
-              ))}
+              )
+            )}
           </div>
 
           {/* MOBILE JOYSTICK */}
 
           <div
             className="worms-joystick-zone"
-            onPointerDown={handleJoystickStart}
+            onPointerDown={handleJoystickDown}
             onPointerMove={handleJoystickMove}
-            onPointerUp={handleJoystickEnd}
-            onPointerCancel={handleJoystickEnd}
-            onLostPointerCapture={handleJoystickEnd}
+            onPointerUp={handleJoystickUp}
+            onPointerCancel={handleJoystickUp}
           >
             <div className="worms-joystick-base">
               <div
                 className="worms-joystick-knob"
                 style={{
-                  transform: `translate(${joystickRef.current.x}px, ${joystickRef.current.y}px)`,
+                  transform: `translate(
+                    calc(-50% + ${joystickPosition.x}px),
+                    calc(-50% + ${joystickPosition.y}px)
+                  )`,
                 }}
               />
             </div>
@@ -1053,113 +1163,132 @@ const applySkin = useCallback(
           {/* BOOST BUTTON */}
 
           <button
+            type="button"
             className="worms-boost-button"
-            onPointerDown={(event) => {
+            onPointerDown={event => {
               event.preventDefault();
               handleBoostStart();
             }}
             onPointerUp={handleBoostEnd}
-            onPointerCancel={handleBoostEnd}
             onPointerLeave={handleBoostEnd}
-            type="button"
+            onPointerCancel={handleBoostEnd}
           >
             ⚡
             <span>BOOST</span>
           </button>
-
-          {/* PAUSE OVERLAY */}
-
-          {status === "paused" && (
-            <div className="worms-overlay">
-              <div className="worms-menu-card">
-                <h1>GAME PAUSED</h1>
-
-                <p>Your adventure is waiting.</p>
-
-                <button
-                  className="worms-primary-button"
-                  onClick={handleResume}
-                  type="button"
-                >
-                  ▶ RESUME
-                </button>
-
-                <button
-                  className="worms-secondary-button"
-                  onClick={handleRestart}
-                  type="button"
-                >
-                  ↻ RESTART
-                </button>
-
-                <button
-                  className="worms-secondary-button"
-                  onClick={exitFullscreen}
-                  type="button"
-                >
-                  EXIT FULLSCREEN
-                </button>
-              </div>
-            </div>
-          )}
         </>
       )}
 
-      {/* GAME OVER */}
+      {/* ============================================= */}
+      {/* PAUSE SCREEN */}
+      {/* ============================================= */}
+
+      {status === "paused" && (
+        <div className="worms-overlay">
+          <div className="worms-menu-card">
+
+            <div className="worms-brand">
+              <span>THRONES</span>
+              <small>WORMS ARENA</small>
+            </div>
+
+            <h1>Game Paused</h1>
+
+            <div className="worms-result-score">
+              {score}
+              <small>YOUR SCORE</small>
+            </div>
+
+            <button
+              type="button"
+              className="worms-primary-button"
+              onClick={handleResume}
+            >
+              RESUME GAME
+            </button>
+
+            <button
+              type="button"
+              className="worms-secondary-button"
+              onClick={handleRestart}
+            >
+              RESTART GAME
+            </button>
+
+            <button
+              type="button"
+              className="worms-secondary-button"
+              onClick={() => {
+                void exitFullscreen();
+                setStatus("menu");
+              }}
+            >
+              MAIN MENU
+            </button>
+
+          </div>
+        </div>
+      )}
+
+      {/* ============================================= */}
+      {/* GAME OVER SCREEN */}
+      {/* ============================================= */}
 
       {status === "gameover" && (
         <div className="worms-overlay">
           <div className="worms-menu-card">
+
             <div className="worms-gameover-icon">
-              ☠
+              💀
+            </div>
+
+            <div className="worms-brand">
+              <span>THRONES</span>
+              <small>WORMS ARENA</small>
             </div>
 
             <h1>GAME OVER</h1>
 
-            <p>Your worm adventure has ended.</p>
-
             <div className="worms-result-score">
-              <span>FINAL SCORE</span>
-
-              <strong>
-                {score.toLocaleString()}
-              </strong>
+              {score}
+              <small>YOUR SCORE</small>
             </div>
 
-            <div className="worms-result-score">
-              <span>BEST SCORE THIS SESSION</span>
+            <div className="worms-menu-stats">
+              <div>
+                <strong>{highScore}</strong>
+                <span>BEST SCORE</span>
+              </div>
 
-              <strong>
-                {Math.max(highScore, score).toLocaleString()}
-              </strong>
+              <div>
+                <strong>{formatTime(elapsed)}</strong>
+                <span>SURVIVAL TIME</span>
+              </div>
             </div>
 
             <button
+              type="button"
               className="worms-primary-button"
               onClick={handleRestart}
-              type="button"
             >
-              ↻ PLAY AGAIN
+              PLAY AGAIN
             </button>
 
             <button
-              className="worms-secondary-button"
-              onClick={exitFullscreen}
               type="button"
-            >
-              EXIT FULLSCREEN
-            </button>
-
-            <button
               className="worms-secondary-button"
-              onClick={() => setStatus("menu")}
-              type="button"
+              onClick={() => {
+                void exitFullscreen();
+                setStatus("menu");
+              }}
             >
               MAIN MENU
             </button>
+
           </div>
         </div>
       )}
-    </div>
+
+    </main>
   );
 }
