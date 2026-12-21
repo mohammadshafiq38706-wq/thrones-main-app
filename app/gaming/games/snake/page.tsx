@@ -242,64 +242,91 @@ export default function WormsArenaPage() {
       }
 
       setIsFullscreen(
-        Boolean(document.fullscreenElement)
-      );
-    } catch (error) {
-      console.warn(
-        "Fullscreen unavailable:",
-        error
-      );
-    }
-  }, []);
+    // ==========================================
+// ENTER FULLSCREEN
+// ==========================================
 
-  const exitFullscreen = useCallback(async () => {
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      }
-
-      if (
-        screen.orientation &&
-        "unlock" in screen.orientation
-      ) {
-        screen.orientation.unlock();
-      }
-
-      setIsFullscreen(false);
-    const orientation = screen.orientation as ScreenOrientation & {
-  lock?: (orientation: string) => Promise<void>;
-};
-
-if (typeof orientation.lock === "function") {
+const enterFullscreen = useCallback(async () => {
   try {
-    await orientation.lock("landscape");
-  } catch {
-    // Orientation lock is not supported everywhere.
-  }
-}
-      // Ignore browser fullscreen errors.
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
     }
-  }, []);
 
-  // ==========================================
-  // APPLY SELECTED SKIN
-  // ==========================================
+    setIsFullscreen(
+      Boolean(document.fullscreenElement)
+    );
 
-  const applySkin = useCallback(
-    (skin: SkinOption) => {
-      setSelectedSkin(skin);
+    // Lock screen orientation to landscape where supported.
+    const orientation = screen.orientation as unknown as {
+      lock?: (orientation: string) => Promise<void>;
+    };
 
-      const game = gameRef.current;
+    if (typeof orientation.lock === "function") {
+      try {
+        await orientation.lock("landscape");
+      } catch {
+        // Orientation locking is not supported everywhere.
+      }
+    }
+  } catch (error) {
+    console.warn(
+      "Fullscreen unavailable:",
+      error
+    );
+  }
+}, []);
 
-      if (!game) return;
+// ==========================================
+// EXIT FULLSCREEN
+// ==========================================
 
-      game.player.color = skin.color;
-      game.player.eyeColor = skin.eyeColor;
-      game.player.trailColor = skin.trailColor;
-      game.player.skin = skin.id;
-    },
-    []
-  );
+const exitFullscreen = useCallback(async () => {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    }
+
+    setIsFullscreen(false);
+
+    // Unlock orientation where supported.
+    const orientation = screen.orientation as unknown as {
+      unlock?: () => void;
+    };
+
+    if (typeof orientation.unlock === "function") {
+      try {
+        orientation.unlock();
+      } catch {
+        // Orientation unlock is not supported everywhere.
+      }
+    }
+  } catch (error) {
+    console.warn(
+      "Exit fullscreen unavailable:",
+      error
+    );
+  }
+}, []);
+
+// ==========================================
+// APPLY SELECTED SKIN
+// ==========================================
+
+const applySkin = useCallback(
+  (skin: SkinOption) => {
+    setSelectedSkin(skin);
+
+    const game = gameRef.current;
+
+    if (!game) return;
+
+    game.player.color = skin.color;
+    game.player.eyeColor = skin.eyeColor;
+    game.player.trailColor = skin.trailColor;
+    game.player.skin = skin.id;
+  },
+  []
+);    
 
   // ==========================================
   // START GAME
