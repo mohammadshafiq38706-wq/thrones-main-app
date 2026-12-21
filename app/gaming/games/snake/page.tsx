@@ -848,31 +848,49 @@ case "w":
     game.player.segments[0].x,
     game.player.segments[0].y - 100
   );
-  break;
 
-        case "arrowdown":
-        case "s":
-          game.player.targetDirection =
-            direction + 0.15;
-          break;
-
-        case "arrowleft":
-        case "a":
-          game.player.targetDirection =
-            direction - 0.3;
-          break;
-
-        case "arrowright":
-        case "d":
-          game.player.targetDirection =
-            direction + 0.3;
-          break;
-
-        case " ":
-          handleBoostStart();
-          break;
+        
       }
     };
+    case "arrowup":
+case "w":
+  setPlayerDirection(
+    game,
+    game.player.segments[0].x,
+    game.player.segments[0].y - 100
+  );
+  break;
+
+case "arrowdown":
+case "s":
+  setPlayerDirection(
+    game,
+    game.player.segments[0].x,
+    game.player.segments[0].y + 100
+  );
+  break;
+
+case "arrowleft":
+case "a":
+  setPlayerDirection(
+    game,
+    game.player.segments[0].x - 100,
+    game.player.segments[0].y
+  );
+  break;
+
+case "arrowright":
+case "d":
+  setPlayerDirection(
+    game,
+    game.player.segments[0].x + 100,
+    game.player.segments[0].y
+  );
+  break;
+
+    case " ":
+          handleBoostStart();
+          break;
 
     const handleKeyUp = (
       event: KeyboardEvent
