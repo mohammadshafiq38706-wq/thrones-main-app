@@ -129,7 +129,89 @@
 .th-profile-cover {
   height: 175px;
   background:
-    radial-gradient(circle at 75% 40%, #8B
+    radial-gradient(circle at 75% 40%, rgba(139, 124, 255, 0.45), transparent 45%),
+    radial-gradient(circle at 18% 80%, rgba(99, 230, 190, 0.18), transparent 50%),
+    linear-gradient(135deg, #151F31, #222448);
+}
+
+.th-profile-main {
+  padding: 0 28px 26px;
+}
+
+.th-profile-avatar {
+  width: 110px;
+  height: 110px;
+  margin-top: -55px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  object-fit: cover;
+  background: linear-gradient(135deg, var(--th-purple), #5b4fd6);
+  color: #fff;
+  font-size: 38px;
+  font-weight: 900;
+  border: 4px solid var(--th-black);
+  box-shadow: 0 0 0 2px rgba(139, 124, 255, 0.5);
+}
+
+.th-profile-name {
+  font-size: 26px;
+  font-weight: 800;
+  margin: 14px 0 4px;
+  overflow-wrap: anywhere;
+}
+
+.th-profile-username,
+.th-profile-handle {
+  color: var(--th-mint);
+  font-size: 13px;
+  margin: 0;
+}
+
+.th-profile-bio {
+  color: var(--th-grey);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 12px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.th-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.th-profile-stats > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 8px;
+  background: rgba(9, 13, 24, 0.55);
+  border: 1px solid var(--th-border);
+  border-radius: 14px;
+  color: var(--th-white);
+  text-align: center;
+  text-decoration: none;
+}
+
+.th-profile-stats a:hover,
+.th-profile-stats button:hover {
+  border-color: var(--th-mint);
+}
+
+.th-profile-stats strong {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.th-profile-stats span {
+  color: var(--th-grey);
+  font-size: 12px;
+}
+
 /* ACTION BUTTONS */
 
 .th-profile-actions {
