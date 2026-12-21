@@ -3,10 +3,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./snake.css";
 
-// ==========================================
-// THRONES WORMS ARENA - GAME TYPES
-// ==========================================
-
 type Point = {
   x: number;
   y: number;
@@ -17,38 +13,45 @@ type Food = {
   y: number;
   radius: number;
   color: string;
-  value: number;
+};
+
+type PowerUp = {
+  x: number;
+  y: number;
+  type: "boost" | "magnet" | "shield";
+  radius: number;
 };
 
 type Worm = {
   id: number;
   name: string;
-  color: string;
-  x: number;
-  y: number;
+  segments: Point[];
   angle: number;
   speed: number;
-  radius: number;
   length: number;
+  radius: number;
+  color: string;
   score: number;
   alive: boolean;
-  segments: Point[];
-  isBot: boolean;
+  isPlayer: boolean;
+  targetFood: Point | null;
+  targetTimer: number;
+  powerBoost: number;
+  magnetTime: number;
+  shieldTime: number;
 };
 
 type GameData = {
   player: Worm;
   bots: Worm[];
   foods: Food[];
+  powerUps: PowerUp[];
   camera: Point;
+  frame: number;
 };
 
-// ==========================================
-// GAME SETTINGS
-// ==========================================
-
 const WORLD_SIZE = 5000;
-const FOOD_COUNT = 700;
+const FOOD_COUNT = 650;
 const BOT_COUNT = 10;
 
 const FOOD_COLORS = [
@@ -57,27 +60,18 @@ const FOOD_COLORS = [
   "#06D6A0",
   "#4CC9F0",
   "#B388FF",
-  "#FF8C42",
+  "#FF914D",
   "#F72585",
-  "#FFFFFF",
 ];
 
-const WORM_COLORS = [
-  "#FF4D6D",
-  "#FFD166",
-  "#4CC9F0",
-  "#B388FF",
-  "#FF8C42",
-  "#06D6A0",
-  "#F72585",
-  "#8CE99A",
-  "#F06595",
-  "#74C0FC",
+const SKINS = [
+  { name: "Royal Purple", color: "#8B7CFF" },
+  { name: "Emerald", color: "#63E6BE" },
+  { name: "Fire Red", color: "#FF4D6D" },
+  { name: "Ocean Blue", color: "#4CC9F0" },
+  { name: "Golden", color: "#FFD166" },
+  { name: "Neon Pink", color: "#F72585" },
 ];
-
-// ==========================================
-// HELPER FUNCTIONS
-// ==========================================
 
 const random = (min: number, max: number) =>
   Math.random() * (max - min) + min;
@@ -85,42 +79,44 @@ const random = (min: number, max: number) =>
 const distance = (a: Point, b: Point) =>
   Math.hypot(a.x - b.x, a.y - b.y);
 
-function normalizeAngle(angle: number) {
+const normalizeAngle = (angle: number) => {
   while (angle > Math.PI) angle -= Math.PI * 2;
   while (angle < -Math.PI) angle += Math.PI * 2;
   return angle;
-}
+};
 
-// ==========================================
-// FOOD GENERATOR
-// ==========================================
+const createFood = (): Food => ({
+  x: random(100, WORLD_SIZE - 100),
+  y: random(100, WORLD_SIZE - 100),
+  radius: random(5, 10),
+  color: FOOD_COLORS[
+    Math.floor(Math.random() * FOOD_COLORS.length)
+  ],
+});
 
-function createFood(count: number): Food[] {
-  return Array.from({ length: count }, () => ({
-    x: random(100, WORLD_SIZE - 100),
-    y: random(100, WORLD_SIZE - 100),
-    radius: random(4, 9),
-    color:
-      FOOD_COLORS[
-        Math.floor(Math.random() * FOOD_COLORS.length)
-      ],
-    value: 1,
-  }));
-}
+const createPowerUp = (): PowerUp => {
+  const types: PowerUp["type"][] = [
+    "boost",
+    "magnet",
+    "shield",
+  ];
 
-// ==========================================
-// WORM GENERATOR
-// ==========================================
+  return {
+    x: random(200, WORLD_SIZE - 200),
+    y: random(200, WORLD_SIZE - 200),
+    type: types[Math.floor(Math.random() * types.length)],
+    radius: 19,
+  };
+};
 
-function createWorm(
+const createWorm = (
   id: number,
-  name: string,
-  color: string,
-  isBot: boolean
-): Worm {
+  isPlayer = false,
+  color?: string
+): Worm => {
   const x = random(700, WORLD_SIZE - 700);
   const y = random(700, WORLD_SIZE - 700);
-  const angle = random(0, Math.PI * 2);
+  const angle = random(-Math.PI, Math.PI);
 
   const segments: Point[] = [];
 
@@ -133,70 +129,51 @@ function createWorm(
 
   return {
     id,
-    name,
-    color,
-    x,
-    y,
+    name: isPlayer ? "YOU" : `BOT ${id}`,
+    segments,
     angle,
-    speed: isBot ? random(1.7, 2.2) : 2.5,
-    radius: 12,
+    speed: isPlayer ? 2.7 : random(1.8, 2.2),
     length: 22,
+    radius: 12,
+    color: color || SKINS[Math.floor(Math.random() * SKINS.length)].color,
     score: 0,
     alive: true,
-    segments,
-    isBot,
+    isPlayer,
+    targetFood: null,
+    targetTimer: 0,
+    powerBoost: 0,
+    magnetTime: 0,
+    shieldTime: 0,
   };
-}
+};
 
-// ==========================================
-// CREATE COMPLETE GAME
-// ==========================================
-
-function createGame(): GameData {
-  const player = createWorm(
-    0,
-    "YOU",
-    "#63E6BE",
-    false
-  );
-
-  const bots = Array.from({ length: BOT_COUNT }, (_, i) =>
-    createWorm(
-      i + 1,
-      `BOT ${i + 1}`,
-      WORM_COLORS[i % WORM_COLORS.length],
-      true
-    )
-  );
-
-  return {
-    player,
-    bots,
-    foods: createFood(FOOD_COUNT),
-    camera: {
-      x: player.x,
-      y: player.y,
-    },
-  };
-}
-
-// ==========================================
-// MAIN GAME COMPONENT
-// ==========================================
+const createGame = (playerColor: string): GameData => ({
+  player: createWorm(0, true, playerColor),
+  bots: Array.from({ length: BOT_COUNT }, (_, i) =>
+    createWorm(i + 1)
+  ),
+  foods: Array.from({ length: FOOD_COUNT }, createFood),
+  powerUps: Array.from({ length: 12 }, createPowerUp),
+  camera: { x: 0, y: 0 },
+  frame: 0,
+});
 
 export default function WormsArenaPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const gameRef = useRef<GameData>(createGame(SKINS[0].color));
 
-  const gameRef = useRef<GameData>(createGame());
+  const animationRef = useRef<number | null>(null);
+  const pointerRef = useRef<Point>({ x: 1, y: 0 });
 
-  const pointerRef = useRef<Point>({
-    x: 1,
+  const joystickRef = useRef({
+    active: false,
+    x: 0,
     y: 0,
+    dx: 0,
+    dy: 0,
   });
 
   const boostingRef = useRef(false);
-
-  const animationRef = useRef<number | null>(null);
 
   const [gameStatus, setGameStatus] = useState<
     "ready" | "playing" | "over"
@@ -204,159 +181,142 @@ export default function WormsArenaPage() {
 
   const [score, setScore] = useState(0);
   const [bestScore, setBestScore] = useState(0);
-
-  const [playersAlive, setPlayersAlive] = useState(
-    BOT_COUNT + 1
-  );
+  const [playersAlive, setPlayersAlive] = useState(BOT_COUNT + 1);
 
   const [boosting, setBoosting] = useState(false);
+  const [selectedSkin, setSelectedSkin] = useState(0);
 
-  // ========================================
-  // LOAD BEST SCORE
-  // ========================================
+  const [activePower, setActivePower] = useState("");
+  const [leaderboard, setLeaderboard] = useState<
+    { name: string; score: number; isPlayer: boolean }[]
+  >([]);
 
   useEffect(() => {
-    const saved = Number(
-      localStorage.getItem("thrones_worms_best") || 0
-    );
-
+    const saved = Number(localStorage.getItem("thrones-worms-best") || 0);
     setBestScore(saved);
   }, []);
 
-  // ========================================
-  // SAVE BEST SCORE
-  // ========================================
-
-  useEffect(() => {
-    if (score > bestScore) {
-      setBestScore(score);
-
-      localStorage.setItem(
-        "thrones_worms_best",
-        String(score)
-      );
-    }
-  }, [score, bestScore]);
-
-  // ========================================
-  // FULLSCREEN
-  // ========================================
-
-  function enterFullscreen() {
+  const enterFullscreen = async () => {
     const element = document.documentElement;
 
-    if (element.requestFullscreen) {
-      element.requestFullscreen().catch(() => {});
+    try {
+      if (!document.fullscreenElement) {
+        await element.requestFullscreen();
+      }
+    } catch {
+      // Fullscreen may not be supported by every browser.
     }
-  }
+  };
 
-  function exitFullscreen() {
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    }
-  }
+  const startGame = () => {
+    gameRef.current = createGame(SKINS[selectedSkin].color);
 
-  // ========================================
-  // START GAME
-  // ========================================
-
-  function startGame() {
-    gameRef.current = createGame();
-
-    pointerRef.current = {
-      x: 1,
-      y: 0,
-    };
-
+    pointerRef.current = { x: 1, y: 0 };
+    joystickRef.current.active = false;
     boostingRef.current = false;
 
     setScore(0);
     setBoosting(false);
-    setPlayersAlive(BOT_COUNT + 1);
+    setActivePower("");
     setGameStatus("playing");
 
     enterFullscreen();
-  }
+  };
 
-  // ========================================
-  // RESTART GAME
-  // ========================================
+  const exitFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Ignore browser fullscreen errors.
+    }
+  };
 
-  function restartGame() {
-    gameRef.current = createGame();
-
-    pointerRef.current = {
-      x: 1,
-      y: 0,
-    };
-
+  const handleExit = () => {
+    setGameStatus("ready");
     boostingRef.current = false;
-
-    setScore(0);
     setBoosting(false);
-    setPlayersAlive(BOT_COUNT + 1);
-    setGameStatus("playing");
-  }
+    joystickRef.current.active = false;
+    exitFullscreen();
+  };
 
-  // ========================================
-  // MOBILE POINTER CONTROL
-  // ========================================
-
-  function handlePointerMove(
+  const handlePointerDown = (
     event: React.PointerEvent<HTMLCanvasElement>
-  ) {
+  ) => {
     const rect = event.currentTarget.getBoundingClientRect();
 
-    pointerRef.current = {
-      x: event.clientX - rect.left - rect.width / 2,
-      y: event.clientY - rect.top - rect.height / 2,
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+
+    joystickRef.current = {
+      active: true,
+      x,
+      y,
+      dx: 0,
+      dy: 0,
     };
-  }
 
-  // ========================================
-  // BOOST CONTROL
-  // ========================================
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
 
-  function startBoost() {
+  const handlePointerMove = (
+    event: React.PointerEvent<HTMLCanvasElement>
+  ) => {
+    if (!joystickRef.current.active) return;
+
+    const rect = event.currentTarget.getBoundingClientRect();
+
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+
+    const dx = x - joystickRef.current.x;
+    const dy = y - joystickRef.current.y;
+
+    const length = Math.hypot(dx, dy) || 1;
+
+    joystickRef.current.dx = dx / length;
+    joystickRef.current.dy = dy / length;
+
+    pointerRef.current = {
+      x: dx,
+      y: dy,
+    };
+  };
+
+  const handlePointerUp = () => {
+    joystickRef.current.active = false;
+  };
+
+  const startBoost = () => {
     boostingRef.current = true;
     setBoosting(true);
-  }
+  };
 
-  function stopBoost() {
+  const stopBoost = () => {
     boostingRef.current = false;
     setBoosting(false);
-  }
+  };
 
-  // ========================================
-  // EXIT GAME
-  // ========================================
-
-  function handleExit() {
-    stopBoost();
-    exitFullscreen();
-    setGameStatus("ready");
-  }
-
-  // ========================================
   // PART 2 CONTINUES BELOW
-  // ========================================
-  // ========================================
-  // DRAW FOOD
-  // ========================================
-
-  function drawFood(
+  // FOOD GRAPHICS
+  const drawFood = (
     ctx: CanvasRenderingContext2D,
     food: Food,
     camera: Point,
     width: number,
     height: number
-  ) {
+  ) => {
     const x = food.x - camera.x + width / 2;
     const y = food.y - camera.y + height / 2;
 
+    if (x < -30 || y < -30 || x > width + 30 || y > height + 30) {
+      return;
+    }
+
     const gradient = ctx.createRadialGradient(
-      x - 2,
-      y - 2,
+      x - 3,
+      y - 3,
       1,
       x,
       y,
@@ -364,16 +324,15 @@ export default function WormsArenaPage() {
     );
 
     gradient.addColorStop(0, "#FFFFFF");
-    gradient.addColorStop(0.3, food.color);
-    gradient.addColorStop(1, food.color);
+    gradient.addColorStop(0.25, food.color);
+    gradient.addColorStop(1, "#333333");
 
     ctx.beginPath();
-    ctx.fillStyle = gradient;
     ctx.arc(x, y, food.radius, 0, Math.PI * 2);
+    ctx.fillStyle = gradient;
     ctx.fill();
 
     ctx.beginPath();
-    ctx.fillStyle = "rgba(255,255,255,0.65)";
     ctx.arc(
       x - food.radius * 0.3,
       y - food.radius * 0.3,
@@ -381,346 +340,402 @@ export default function WormsArenaPage() {
       0,
       Math.PI * 2
     );
+    ctx.fillStyle = "rgba(255,255,255,0.8)";
     ctx.fill();
-  }
+  };
 
-  // ========================================
-  // DRAW WORM
-  // ========================================
+  // POWER-UP GRAPHICS
+  const drawPowerUp = (
+    ctx: CanvasRenderingContext2D,
+    power: PowerUp,
+    camera: Point,
+    width: number,
+    height: number
+  ) => {
+    const x = power.x - camera.x + width / 2;
+    const y = power.y - camera.y + height / 2;
 
-  function drawWorm(
+    if (x < -40 || y < -40 || x > width + 40 || y > height + 40) {
+      return;
+    }
+
+    const colors = {
+      boost: "#FFD166",
+      magnet: "#F72585",
+      shield: "#4CC9F0",
+    };
+
+    const symbols = {
+      boost: "⚡",
+      magnet: "🧲",
+      shield: "🛡️",
+    };
+
+    ctx.save();
+
+    ctx.shadowBlur = 18;
+    ctx.shadowColor = colors[power.type];
+
+    ctx.beginPath();
+    ctx.arc(x, y, power.radius, 0, Math.PI * 2);
+    ctx.fillStyle = colors[power.type];
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.font = "20px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(symbols[power.type], x, y);
+
+    ctx.restore();
+  };
+
+  // WORM GRAPHICS
+  const drawWorm = (
     ctx: CanvasRenderingContext2D,
     worm: Worm,
     camera: Point,
     width: number,
     height: number
-  ) {
-    if (!worm.alive || worm.segments.length === 0) return;
+  ) => {
+    if (!worm.alive) return;
 
-    for (let i = worm.segments.length - 1; i >= 0; i--) {
-      const segment = worm.segments[i];
+    const visibleSegments = worm.segments;
+
+    for (let i = visibleSegments.length - 1; i >= 0; i--) {
+      const segment = visibleSegments[i];
 
       const x = segment.x - camera.x + width / 2;
       const y = segment.y - camera.y + height / 2;
 
-      const size = worm.radius * (
-        1 - i / (worm.segments.length * 2)
-      );
+      if (x < -50 || y < -50 || x > width + 50 || y > height + 50) {
+        continue;
+      }
+
+      const progress = 1 - i / visibleSegments.length;
+      const radius = worm.radius * (0.75 + progress * 0.25);
 
       const gradient = ctx.createRadialGradient(
-        x - size * 0.35,
-        y - size * 0.4,
+        x - radius * 0.35,
+        y - radius * 0.4,
         1,
         x,
         y,
-        size
+        radius
       );
 
       gradient.addColorStop(0, "#FFFFFF");
-      gradient.addColorStop(0.2, worm.color);
-      gradient.addColorStop(1, worm.color);
+      gradient.addColorStop(0.18, worm.color);
+      gradient.addColorStop(1, "#171727");
 
       ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
       ctx.fillStyle = gradient;
-      ctx.arc(x, y, Math.max(4, size), 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = "rgba(0,0,0,0.12)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(
+        x - radius * 0.25,
+        y - radius * 0.35,
+        radius * 0.18,
+        0,
+        Math.PI * 2
+      );
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.fill();
     }
 
-    // WORM HEAD
-    const head = worm.segments[0];
+    const head = visibleSegments[0];
+
+    if (!head) return;
 
     const hx = head.x - camera.x + width / 2;
     const hy = head.y - camera.y + height / 2;
 
-    ctx.save();
-
-    ctx.translate(hx, hy);
-    ctx.rotate(worm.angle);
-
     // Eyes
-    ctx.fillStyle = "#FFFFFF";
+    const eyeOffset = worm.radius * 0.55;
 
-    ctx.beginPath();
-    ctx.ellipse(5, -5, 4, 5, 0, 0, Math.PI * 2);
-    ctx.ellipse(5, 5, 4, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
+    for (const side of [-1, 1]) {
+      const eyeX =
+        hx +
+        Math.cos(worm.angle) * eyeOffset -
+        Math.sin(worm.angle) * eyeOffset * side;
 
-    // Pupils
-    ctx.fillStyle = "#111827";
+      const eyeY =
+        hy +
+        Math.sin(worm.angle) * eyeOffset +
+        Math.cos(worm.angle) * eyeOffset * side;
 
-    ctx.beginPath();
-    ctx.arc(7, -5, 2, 0, Math.PI * 2);
-    ctx.arc(7, 5, 2, 0, Math.PI * 2);
-    ctx.fill();
+      ctx.beginPath();
+      ctx.arc(eyeX, eyeY, 5, 0, Math.PI * 2);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
 
-    ctx.restore();
+      ctx.beginPath();
+      ctx.arc(
+        eyeX + Math.cos(worm.angle) * 2,
+        eyeY + Math.sin(worm.angle) * 2,
+        2.5,
+        0,
+        Math.PI * 2
+      );
+      ctx.fillStyle = "#101018";
+      ctx.fill();
+    }
 
-    // NAME TAG
+    // Player shield effect
+    if (worm.shieldTime > 0) {
+      ctx.beginPath();
+      ctx.arc(hx, hy, worm.radius + 12, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(76,201,240,0.8)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    // Player / bot name
     ctx.font = "bold 12px Arial";
     ctx.textAlign = "center";
     ctx.fillStyle = "#FFFFFF";
+    ctx.shadowColor = "#000000";
+    ctx.shadowBlur = 5;
+    ctx.fillText(worm.name, hx, hy - 25);
+    ctx.shadowBlur = 0;
+  };
 
-    ctx.fillText(
-      worm.name,
-      hx,
-      hy - 23
-    );
-  }
-
-  // ========================================
-  // DRAW ARENA
-  // ========================================
-
-  function drawArena(
+  // ARENA BACKGROUND
+  const drawArena = (
     ctx: CanvasRenderingContext2D,
     width: number,
     height: number,
     camera: Point
-  ) {
+  ) => {
     ctx.fillStyle = "#090D18";
     ctx.fillRect(0, 0, width, height);
 
     const gridSize = 80;
 
-    const startX =
-      -((camera.x - width / 2) % gridSize);
+    const offsetX =
+      ((-camera.x + width / 2) % gridSize + gridSize) % gridSize;
 
-    const startY =
-      -((camera.y - height / 2) % gridSize);
+    const offsetY =
+      ((-camera.y + height / 2) % gridSize + gridSize) % gridSize;
 
-    ctx.strokeStyle = "rgba(139,124,255,0.10)";
+    ctx.strokeStyle = "rgba(139,124,255,0.09)";
     ctx.lineWidth = 1;
 
-    for (let x = startX; x < width; x += gridSize) {
+    for (let x = offsetX; x < width; x += gridSize) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, height);
       ctx.stroke();
     }
 
-    for (let y = startY; y < height; y += gridSize) {
+    for (let y = offsetY; y < height; y += gridSize) {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(width, y);
       ctx.stroke();
     }
-  }
+  };
 
-  // ========================================
   // PLAYER MOVEMENT
-  // ========================================
+  const updatePlayer = (worm: Worm) => {
+    const joystick = joystickRef.current;
 
-  function updatePlayer(worm: Worm) {
-    
+    if (joystick.active) {
+      const dx = joystick.dx;
+      const dy = joystick.dy;
 
-    if (Math.hypot(target.x, target.y) > 5) {
-      const targetAngle =
-   const target = pointerRef.current;
+      if (Math.abs(dx) + Math.abs(dy) > 0.1) {
+        const targetAngle = Math.atan2(dy, dx);
 
-    if (Math.hypot(target.x, target.y) > 5) {
-      const targetAngle = Math.atan2(
-        target.y,
-        target.x
-      );
+        const difference = normalizeAngle(
+          targetAngle - worm.angle
+        );
 
-      const difference = normalizeAngle(
-        targetAngle - worm.angle
-      );
+        worm.angle += Math.max(
+          -0.09,
+          Math.min(0.09, difference)
+        );
+      }
+    } else {
+      const dx = pointerRef.current.x;
+      const dy = pointerRef.current.y;
 
-      worm.angle += Math.max(
-        -0.075,
-        Math.min(0.075, difference)
-      );
+      if (Math.hypot(dx, dy) > 0.1) {
+        const targetAngle = Math.atan2(dy, dx);
+
+        const difference = normalizeAngle(
+          targetAngle - worm.angle
+        );
+
+        worm.angle += Math.max(
+          -0.075,
+          Math.min(0.075, difference)
+        );
+      }
     }
 
     const normalSpeed = Math.max(
       1.8,
-      2.7 - worm.length * 0.002
+      2.8 - worm.length * 0.002
     );
 
-    const speed = boostingRef.current
-      ? normalSpeed * 1.65
-      : normalSpeed;
+    const isBoosting =
+      boostingRef.current && worm.length > 22;
 
-    worm.x += Math.cos(worm.angle) * speed;
-    worm.y += Math.sin(worm.angle) * speed;
+    const speedMultiplier = isBoosting ? 1.65 : 1;
 
-    worm.segments.unshift({
-      x: worm.x,
-      y: worm.y,
-    });
+    worm.speed = normalSpeed * speedMultiplier;
+
+    const head = worm.segments[0];
+
+    const nextHead = {
+      x: head.x + Math.cos(worm.angle) * worm.speed,
+      y: head.y + Math.sin(worm.angle) * worm.speed,
+    };
+
+    worm.segments.unshift(nextHead);
 
     while (worm.segments.length > worm.length) {
       worm.segments.pop();
     }
-  }
 
-  // ========================================
-  // SMART BOT MOVEMENT
-  // ========================================
+    if (worm.magnetTime > 0) worm.magnetTime--;
+    if (worm.shieldTime > 0) worm.shieldTime--;
+  };
 
-  function updateBot(
-    worm: Worm,
+  // BOT AI MOVEMENT
+  const updateBot = (
+    bot: Worm,
     foods: Food[],
     opponents: Worm[]
-  ) {
-    if (!worm.alive) return;
+  ) => {
+    if (!bot.alive) return;
 
-    let target: Food | null = null;
-    let nearest = Infinity;
+    const head = bot.segments[0];
 
-    // FOOD HUNTING
-    for (const food of foods) {
-      const d = distance(
-        { x: worm.x, y: worm.y },
-        { x: food.x, y: food.y }
-      );
+    bot.targetTimer--;
 
-      if (d < nearest) {
-        nearest = d;
-        target = food;
+    if (
+      !bot.targetFood ||
+      bot.targetTimer <= 0
+    ) {
+      let nearestFood: Food | null = null;
+      let nearestDistance = Infinity;
+
+      // Limit AI food search for better mobile performance
+      for (const food of foods) {
+        const d = distance(head, food);
+
+        if (d < nearestDistance) {
+          nearestDistance = d;
+          nearestFood = food;
+        }
       }
+
+      bot.targetFood = nearestFood
+        ? { x: nearestFood.x, y: nearestFood.y }
+        : null;
+
+      bot.targetTimer = 15 + Math.floor(Math.random() * 15);
     }
 
-    if (target) {
+    if (bot.targetFood) {
       const targetAngle = Math.atan2(
-        target.y - worm.y,
-        target.x - worm.x
+        bot.targetFood.y - head.y,
+        bot.targetFood.x - head.x
       );
 
-      let difference = normalizeAngle(
-        targetAngle - worm.angle
+      const difference = normalizeAngle(
+        targetAngle - bot.angle
       );
 
-      // AVOID NEARBY WORMS
-      let avoidX = 0;
-      let avoidY = 0;
-
-      for (const opponent of opponents) {
-        if (!opponent.alive || opponent.id === worm.id) {
-          continue;
-        }
-
-        const dx = worm.x - opponent.x;
-        const dy = worm.y - opponent.y;
-        const d = Math.hypot(dx, dy);
-
-        if (d > 0 && d < 180) {
-          avoidX += dx / d;
-          avoidY += dy / d;
-        }
-      }
-
-      if (Math.hypot(avoidX, avoidY) > 0.1) {
-        const avoidAngle = Math.atan2(
-          avoidY,
-          avoidX
-        );
-
-        difference = normalizeAngle(
-          avoidAngle - worm.angle
-        );
-      }
-
-      worm.angle += Math.max(
+      bot.angle += Math.max(
         -0.045,
         Math.min(0.045, difference)
       );
     }
 
-    // WALL AVOIDANCE
+    // Avoid nearby opponents
+    for (const opponent of opponents) {
+      if (!opponent.alive || opponent.id === bot.id) continue;
+
+      const opponentHead = opponent.segments[0];
+
+      const d = distance(head, opponentHead);
+
+      if (d < 150) {
+        const awayAngle = Math.atan2(
+          head.y - opponentHead.y,
+          head.x - opponentHead.x
+        );
+
+        const difference = normalizeAngle(
+          awayAngle - bot.angle
+        );
+
+        bot.angle += Math.max(
+          -0.07,
+          Math.min(0.07, difference)
+        );
+      }
+    }
+
+    // Avoid arena boundaries
     const margin = 250;
-    let wallAngle: number | null = null;
 
-    if (worm.x < margin) wallAngle = 0;
-    else if (worm.x > WORLD_SIZE - margin) {
-      wallAngle = Math.PI;
+    if (head.x < margin) bot.angle = 0;
+    if (head.x > WORLD_SIZE - margin) bot.angle = Math.PI;
+    if (head.y < margin) bot.angle = Math.PI / 2;
+    if (head.y > WORLD_SIZE - margin) bot.angle = -Math.PI / 2;
+
+    const nextHead = {
+      x: head.x + Math.cos(bot.angle) * bot.speed,
+      y: head.y + Math.sin(bot.angle) * bot.speed,
+    };
+
+    bot.segments.unshift(nextHead);
+
+    while (bot.segments.length > bot.length) {
+      bot.segments.pop();
     }
+  };
 
-    if (worm.y < margin) wallAngle = Math.PI / 2;
-    else if (worm.y > WORLD_SIZE - margin) {
-      wallAngle = -Math.PI / 2;
-    }
-
-    if (wallAngle !== null) {
-      const difference = normalizeAngle(
-        wallAngle - worm.angle
-      );
-
-      worm.angle += Math.max(
-        -0.04,
-        Math.min(0.04, difference)
-      );
-    }
-
-    // MOVE
-    worm.x += Math.cos(worm.angle) * worm.speed;
-    worm.y += Math.sin(worm.angle) * worm.speed;
-
-    worm.segments.unshift({
-      x: worm.x,
-      y: worm.y,
-    });
-
-    while (worm.segments.length > worm.length) {
-      worm.segments.pop();
-    }
-  }
-
-  // ========================================
   // WALL COLLISION
-  // ========================================
-
-  function checkWallCollision(worm: Worm) {
-    return (
-      worm.x < 20 ||
-      worm.y < 20 ||
-      worm.x > WORLD_SIZE - 20 ||
-      worm.y > WORLD_SIZE - 20
-    );
-  }
-
-  // ========================================
-  // SELF COLLISION
-  // ========================================
-
-  function checkSelfCollision(worm: Worm) {
+  const checkWallCollision = (worm: Worm) => {
     const head = worm.segments[0];
 
-    if (!head) return false;
+    return (
+      head.x < 10 ||
+      head.y < 10 ||
+      head.x > WORLD_SIZE - 10 ||
+      head.y > WORLD_SIZE - 10
+    );
+  };
 
-    for (let i = 12; i < worm.segments.length; i++) {
-      if (
-        distance(head, worm.segments[i]) <
-        worm.radius * 1.2
-      ) {
+  // SELF COLLISION
+  const checkSelfCollision = (worm: Worm) => {
+    const head = worm.segments[0];
+
+    for (let i = 12; i < worm.segments.length; i += 2) {
+      if (distance(head, worm.segments[i]) < worm.radius * 1.35) {
         return true;
       }
     }
 
     return false;
-  }
+  };
 
-  // ========================================
-  // WORM BODY COLLISION
-  // ========================================
-
-  function checkWormCollision(
+  // OPPONENT COLLISION
+  const checkWormCollision = (
     worm: Worm,
     opponents: Worm[]
-  ) {
+  ) => {
     const head = worm.segments[0];
 
-    if (!head) return false;
-
     for (const opponent of opponents) {
-      if (!opponent.alive || opponent.id === worm.id) {
-        continue;
-      }
+      if (!opponent.alive || opponent.id === worm.id) continue;
 
       for (
         let i = 5;
@@ -737,31 +752,24 @@ export default function WormsArenaPage() {
     }
 
     return false;
-  }
+  };
 
-  // ========================================
   // PART 3 CONTINUES BELOW
-  // =======================================
-  // ========================================
-  // GAME ANIMATION ENGINE
-  // ========================================
-
+  // MAIN GAME ENGINE
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const ctx = canvas?.getContext("2d");
 
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!canvas || !ctx) return;
 
-    let width = 0;
-    let height = 0;
-    let lastHudUpdate = 0;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
       width = window.innerWidth;
       height = window.innerHeight;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       canvas.width = width * dpr;
       canvas.height = height * dpr;
@@ -775,101 +783,178 @@ export default function WormsArenaPage() {
     resize();
     window.addEventListener("resize", resize);
 
-    const loop = (time: number) => {
+    let lastHudUpdate = 0;
+
+    const animate = (time: number) => {
       const game = gameRef.current;
       const player = game.player;
 
       if (gameStatus === "playing" && player.alive) {
-        // PLAYER MOVEMENT
+        game.frame++;
+
+        // Move player
         updatePlayer(player);
 
-        // AI MOVEMENT
+        // Move bots
         const allWorms = [player, ...game.bots];
 
         game.bots.forEach((bot) => {
           if (bot.alive) {
-            updateBot(bot, game.foods, allWorms);
+            updateBot(
+              bot,
+              game.foods,
+              allWorms.filter((w) => w.id !== bot.id)
+            );
           }
         });
 
-        // PLAYER EATS FOOD
+        // Player eats food
+        const playerHead = player.segments[0];
+
         for (let i = game.foods.length - 1; i >= 0; i--) {
           const food = game.foods[i];
 
-          if (
-            distance(
-              { x: player.x, y: player.y },
-              { x: food.x, y: food.y }
-            ) < player.radius + food.radius
-          ) {
-            player.score += food.value;
-            player.length += 1;
+          if (distance(playerHead, food) < player.radius + food.radius) {
             game.foods.splice(i, 1);
-          }
-        }
 
-        // BOTS EAT FOOD
-        for (const bot of game.bots) {
-          if (!bot.alive) continue;
+            player.score += 10;
+            player.length += 1;
 
-          for (let i = game.foods.length - 1; i >= 0; i--) {
-            const food = game.foods[i];
-
-            if (
-              distance(
-                { x: bot.x, y: bot.y },
-                { x: food.x, y: food.y }
-              ) < bot.radius + food.radius
-            ) {
-              bot.score += food.value;
-              bot.length += 1;
-              game.foods.splice(i, 1);
+            if (game.frame % 3 === 0) {
+              player.length += 1;
             }
           }
         }
 
-        // REFILL FOOD
-        if (game.foods.length < FOOD_COUNT) {
-          game.foods.push(
-            ...createFood(FOOD_COUNT - game.foods.length)
-          );
-        }
+        // Magnet attracts nearby food
+        if (player.magnetTime > 0) {
+          for (const food of game.foods) {
+            const d = distance(playerHead, food);
 
-        // BOOST FOOD DROP
-        if (boostingRef.current && player.length > 22) {
-          if (Math.random() < 0.12) {
-            player.length -= 1;
+            if (d < 260 && d > 1) {
+              const pull = Math.min(3, 90 / d);
 
-            game.foods.push({
-              x: player.x - Math.cos(player.angle) * 25,
-              y: player.y - Math.sin(player.angle) * 25,
-              radius: 6,
-              color: player.color,
-              value: 1,
-            });
+              food.x += ((playerHead.x - food.x) / d) * pull;
+              food.y += ((playerHead.y - food.y) / d) * pull;
+            }
           }
         }
 
-        // PLAYER COLLISION
+        // Bots eat food
+        game.bots.forEach((bot) => {
+          if (!bot.alive) return;
+
+          const head = bot.segments[0];
+
+          for (let i = game.foods.length - 1; i >= 0; i--) {
+            const food = game.foods[i];
+
+            if (distance(head, food) < bot.radius + food.radius) {
+              game.foods.splice(i, 1);
+              bot.score += 10;
+              bot.length += 1;
+            }
+          }
+        });
+
+        // Collect power-ups
+        for (let i = game.powerUps.length - 1; i >= 0; i--) {
+          const power = game.powerUps[i];
+
+          if (distance(playerHead, power) < player.radius + power.radius) {
+            if (power.type === "boost") {
+              player.powerBoost = 600;
+              setActivePower("⚡ SPEED BOOST");
+            }
+
+            if (power.type === "magnet") {
+              player.magnetTime = 600;
+              setActivePower("🧲 FOOD MAGNET");
+            }
+
+            if (power.type === "shield") {
+              player.shieldTime = 600;
+              setActivePower("🛡️ SHIELD");
+            }
+
+            game.powerUps.splice(i, 1);
+
+            setTimeout(() => {
+              setActivePower("");
+            }, 10000);
+          }
+        }
+
+        // Power-up speed
+        if (player.powerBoost > 0) {
+          player.powerBoost--;
+          player.speed *= 1.4;
+        }
+
+        // Natural boost food dropping
+        if (
+          boostingRef.current &&
+          player.length > 22 &&
+          game.frame % 8 === 0
+        ) {
+          const tail = player.segments[player.segments.length - 1];
+
+          if (tail) {
+            game.foods.push({
+              x: tail.x,
+              y: tail.y,
+              radius: 6,
+              color: player.color,
+            });
+
+            player.length -= 1;
+          }
+        }
+
+        // Refill food
+        while (game.foods.length < FOOD_COUNT) {
+          game.foods.push(createFood());
+        }
+
+        // Refill power-ups
+        if (game.powerUps.length < 12 && game.frame % 180 === 0) {
+          game.powerUps.push(createPowerUp());
+        }
+
+        // Player collision
         if (
           checkWallCollision(player) ||
           checkSelfCollision(player) ||
-          checkWormCollision(player, game.bots)
+          (
+            checkWormCollision(player, game.bots) &&
+            player.shieldTime <= 0
+          )
         ) {
           player.alive = false;
+
           boostingRef.current = false;
           setBoosting(false);
+
           setGameStatus("over");
+
+          const finalScore = player.score;
+
+          if (finalScore > bestScore) {
+            setBestScore(finalScore);
+            localStorage.setItem(
+              "thrones-worms-best",
+              String(finalScore)
+            );
+          }
         }
 
-        // BOT COLLISION
-        for (const bot of game.bots) {
-          if (!bot.alive) continue;
+        // Bot collision and elimination
+        game.bots.forEach((bot) => {
+          if (!bot.alive) return;
 
-          const opponents = [
-            player,
-            ...game.bots.filter((other) => other.id !== bot.id),
-          ];
+          const opponents = [player, ...game.bots].filter(
+            (w) => w.id !== bot.id && w.alive
+          );
 
           if (
             checkWallCollision(bot) ||
@@ -878,55 +963,110 @@ export default function WormsArenaPage() {
           ) {
             bot.alive = false;
 
-            // ELIMINATED BOT DROPS FOOD
-            for (let i = 0; i < 8; i++) {
+            for (let i = 0; i < 12; i++) {
+              const head = bot.segments[
+                Math.min(i * 2, bot.segments.length - 1)
+              ];
+
               game.foods.push({
-                x: bot.x + random(-35, 35),
-                y: bot.y + random(-35, 35),
-                radius: random(6, 10),
+                x: head.x + random(-20, 20),
+                y: head.y + random(-20, 20),
+                radius: 8,
                 color: bot.color,
-                value: 1,
               });
             }
           }
-        }
+        });
 
-        // CAMERA FOLLOW
-        game.camera.x += (player.x - game.camera.x) * 0.12;
-        game.camera.y += (player.y - game.camera.y) * 0.12;
+        // Camera follows player
+        game.camera.x +=
+          (playerHead.x - game.camera.x) * 0.12;
 
-        // HUD UPDATE
-        if (time - lastHudUpdate > 120) {
+        game.camera.y +=
+          (playerHead.y - game.camera.y) * 0.12;
+
+        // Update HUD
+        if (time - lastHudUpdate > 150) {
+          lastHudUpdate = time;
+
           setScore(player.score);
 
-          setPlayersAlive(
-            1 + game.bots.filter((bot) => bot.alive).length
-          );
+          const alive = game.bots.filter((b) => b.alive).length + 1;
+          setPlayersAlive(alive);
 
-          lastHudUpdate = time;
+          const ranks = [
+            {
+              name: player.name,
+              score: player.score,
+              isPlayer: true,
+            },
+            ...game.bots
+              .filter((b) => b.alive)
+              .map((b) => ({
+                name: b.name,
+                score: b.score,
+                isPlayer: false,
+              })),
+          ]
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 5);
+
+          setLeaderboard(ranks);
         }
       }
 
-      // DRAW BACKGROUND
-      drawArena(ctx, width, height, game.camera);
+      // Draw game
+      const game = gameRef.current;
 
-      // DRAW FOOD
+      drawArena(
+        ctx,
+        width,
+        height,
+        game.camera
+      );
+
       game.foods.forEach((food) => {
-        drawFood(ctx, food, game.camera, width, height);
+        drawFood(
+          ctx,
+          food,
+          game.camera,
+          width,
+          height
+        );
       });
 
-      // DRAW BOTS
+      game.powerUps.forEach((power) => {
+        drawPowerUp(
+          ctx,
+          power,
+          game.camera,
+          width,
+          height
+        );
+      });
+
       game.bots.forEach((bot) => {
-        drawWorm(ctx, bot, game.camera, width, height);
+        drawWorm(
+          ctx,
+          bot,
+          game.camera,
+          width,
+          height
+        );
       });
 
-      // DRAW PLAYER
-      drawWorm(ctx, player, game.camera, width, height);
+      drawWorm(
+        ctx,
+        game.player,
+        game.camera,
+        width,
+        height
+      );
 
-      animationRef.current = requestAnimationFrame(loop);
+      animationRef.current = requestAnimationFrame(animate);
     };
 
-    animationRef.current = requestAnimationFrame(loop);
+    animationRef.current = requestAnimationFrame(animate);
 
     return () => {
       window.removeEventListener("resize", resize);
@@ -935,127 +1075,170 @@ export default function WormsArenaPage() {
         cancelAnimationFrame(animationRef.current);
       }
     };
-  }, [gameStatus]);
+  }, [gameStatus, bestScore]);
 
-  // ========================================
-  // GAME USER INTERFACE
-  // ========================================
-
+  // FULLSCREEN UI
   return (
     <main className="worms-game">
 
       <canvas
         ref={canvasRef}
         className="worms-canvas"
+        onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onContextMenu={(event) => event.preventDefault()}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onContextMenu={(e) => e.preventDefault()}
       />
 
-      {/* TOP HUD */}
-      <div className="worms-hud">
-
-        <div className="worms-hud-left">
-          <div className="worms-brand">♛ THRONES</div>
-          <div className="worms-subtitle">WORMS ARENA</div>
-        </div>
-
-        <div className="worms-hud-stats">
-
-          <div className="worms-stat">
-            <span>SCORE</span>
-            <strong>{score}</strong>
-          </div>
-
-          <div className="worms-stat">
-            <span>BEST</span>
-            <strong>{bestScore}</strong>
-          </div>
-
-          <div className="worms-stat">
-            <span>ALIVE</span>
-            <strong>{playersAlive}</strong>
-          </div>
-
-        </div>
-      </div>
-
-      {/* EXIT BUTTON */}
       {gameStatus === "playing" && (
-        <button
-          className="worms-exit-btn"
-          onClick={handleExit}
-        >
-          ✕ EXIT
-        </button>
+        <>
+          <div className="worms-hud">
+            <div className="worms-brand">
+              <strong>♛ THRONES</strong>
+              <span>WORMS ARENA</span>
+            </div>
+
+            <div className="worms-stat">
+              <span>SCORE</span>
+              <strong>{score}</strong>
+            </div>
+
+            <div className="worms-stat">
+              <span>BEST</span>
+              <strong>{bestScore}</strong>
+            </div>
+
+            <div className="worms-stat">
+              <span>ALIVE</span>
+              <strong>{playersAlive}</strong>
+            </div>
+
+            <button
+              className="worms-exit-btn"
+              onClick={handleExit}
+            >
+              ✕
+            </button>
+          </div>
+
+          {activePower && (
+            <div className="worms-active-power">
+              {activePower}
+            </div>
+          )}
+
+          <div className="worms-leaderboard">
+            <strong>🏆 TOP PLAYERS</strong>
+
+            {leaderboard.map((item, index) => (
+              <div
+                key={item.name}
+                className={
+                  item.isPlayer
+                    ? "worms-rank worms-rank-player"
+                    : "worms-rank"
+                }
+              >
+                <span>{index + 1}. {item.name}</span>
+                <b>{item.score}</b>
+              </div>
+            ))}
+          </div>
+
+          <div
+            className="worms-joystick"
+            style={{
+              left: joystickRef.current.active
+                ? joystickRef.current.x
+                : undefined,
+              top: joystickRef.current.active
+                ? joystickRef.current.y
+                : undefined,
+            }}
+          >
+            <div className="worms-joystick-inner" />
+          </div>
+
+          <button
+            className={`worms-boost-btn ${boosting ? "active" : ""}`}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              startBoost();
+            }}
+            onPointerUp={stopBoost}
+            onPointerLeave={stopBoost}
+            onPointerCancel={stopBoost}
+          >
+            ⚡
+            <span>BOOST</span>
+          </button>
+        </>
       )}
 
-      {/* START SCREEN */}
       {gameStatus === "ready" && (
         <div className="worms-overlay">
-
           <div className="worms-start-card">
-
             <div className="worms-logo">♛</div>
 
-            <h1>WORMS ARENA</h1>
+            <h1>THRONES</h1>
+            <h2>WORMS ARENA</h2>
 
-            <p className="worms-tagline">
-              EAT • GROW • SURVIVE
+            <p>
+              Eat food. Grow bigger. Become the arena champion.
             </p>
 
-            <div className="worms-start-info">
+            <div className="worms-skin-section">
+              <strong>CHOOSE YOUR WORM</strong>
 
-              <div>
-                <strong>10</strong>
-                <span>AI RIVALS</span>
+              <div className="worms-skin-list">
+                {SKINS.map((skin, index) => (
+                  <button
+                    key={skin.name}
+                    className={
+                      selectedSkin === index
+                        ? "worms-skin selected"
+                        : "worms-skin"
+                    }
+                    style={{ background: skin.color }}
+                    onClick={() => setSelectedSkin(index)}
+                    title={skin.name}
+                  />
+                ))}
               </div>
 
-              <div>
-                <strong>∞</strong>
-                <span>FOOD</span>
-              </div>
-
-              <div>
-                <strong>1</strong>
-                <span>ARENA</span>
-              </div>
-
+              <span>{SKINS[selectedSkin].name}</span>
             </div>
 
             <button
               className="worms-play-btn"
               onClick={startGame}
             >
-              PLAY NOW <span>➜</span>
+              PLAY NOW
             </button>
 
-            <p className="worms-instruction">
-              Move your finger to control your worm.
-              Hold BOOST to move faster.
-            </p>
-
+            <div className="worms-instructions">
+              <span>🕹️ Drag to move</span>
+              <span>⚡ Hold to boost</span>
+              <span>🍬 Eat food to grow</span>
+            </div>
           </div>
         </div>
       )}
 
-      {/* GAME OVER */}
       {gameStatus === "over" && (
         <div className="worms-overlay">
-
-          <div className="worms-start-card worms-over-card">
-
-            <div className="worms-gameover-icon">☠</div>
+          <div className="worms-start-card">
+            <div className="worms-logo">💀</div>
 
             <h1>GAME OVER</h1>
+            <h2>YOUR SCORE: {score}</h2>
 
-            <p className="worms-tagline">
-              YOUR WORM HAS BEEN ELIMINATED
+            <p>
+              {score > 0
+                ? "Great battle! Try to beat your best score."
+                : "Try again and become the arena champion."}
             </p>
-
-            <div className="worms-final-score">
-              <span>YOUR SCORE</span>
-              <strong>{score}</strong>
-            </div>
 
             <div className="worms-best-score">
               BEST SCORE: {bestScore}
@@ -1063,9 +1246,9 @@ export default function WormsArenaPage() {
 
             <button
               className="worms-play-btn"
-              onClick={restartGame}
+              onClick={startGame}
             >
-              PLAY AGAIN <span>➜</span>
+              PLAY AGAIN
             </button>
 
             <button
@@ -1074,34 +1257,7 @@ export default function WormsArenaPage() {
             >
               BACK TO MENU
             </button>
-
           </div>
-        </div>
-      )}
-
-      {/* BOOST BUTTON */}
-      {gameStatus === "playing" && (
-        <button
-          className={`worms-boost-btn ${
-            boosting ? "active" : ""
-          }`}
-          onPointerDown={(event) => {
-            event.preventDefault();
-            startBoost();
-          }}
-          onPointerUp={stopBoost}
-          onPointerLeave={stopBoost}
-          onPointerCancel={stopBoost}
-        >
-          ⚡
-          <span>BOOST</span>
-        </button>
-      )}
-
-      {/* CONTROL HINT */}
-      {gameStatus === "playing" && (
-        <div className="worms-control-hint">
-          MOVE · EAT · GROW
         </div>
       )}
 
