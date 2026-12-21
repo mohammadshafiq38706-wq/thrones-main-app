@@ -1,9 +1,8 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import "./shorts.css";
 import BottomNavigation from "../components/BottomNavigation";
-import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "../lib/supabase";
@@ -131,7 +130,7 @@ function Icon({
   }
 }
 
-export default function ShortsPage() {
+function ShortsContent() {
   const searchParams = useSearchParams();
 
   const [videos, setVideos] = useState<Video[]>([]);
@@ -152,15 +151,9 @@ export default function ShortsPage() {
   const [posting, setPosting] = useState(false);
   const [commentsLoading, setCommentsLoading] = useState(false);
 
-  const videoRefs = useRef<
-    Record<string, HTMLVideoElement | null>
-  >({});
-
+  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const lastTap = useRef(0);
-
-  const tapTimer = useRef<
-    ReturnType<typeof setTimeout> | null
-  >(null);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // LOAD SHORTS
 
@@ -182,19 +175,15 @@ export default function ShortsPage() {
 
           const video = videoRefs.current[id];
 
-          if (
-            entry.isIntersecting &&
-            entry.intersectionRatio >= 0.7
-          ) {
-            video?.play()
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.7) {
+            video
+              ?.play()
               .then(() => setPlaying(id))
               .catch(() => {});
           } else {
             video?.pause();
 
-            setPlaying((current) =>
-              current === id ? "" : current
-            );
+            setPlaying((current) => (current === id ? "" : current));
           }
         });
       },
@@ -238,17 +227,9 @@ export default function ShortsPage() {
 
     const ids = rows.map((v) => v.id);
 
-    const userIds = [
-      ...new Set(rows.map((v) => v.user_id)),
-    ];
+    const userIds = [...new Set(rows.map((v) => v.user_id))];
 
-    const [
-      profiles,
-      likes,
-      commentsResult,
-      saves,
-      shares,
-    ] = await Promise.all([
+    const [profiles, likes, commentsResult, saves, shares] = await Promise.all([
       userIds.length
         ? supabase
             .from("profiles")
@@ -262,8 +243,6 @@ export default function ShortsPage() {
             .select("video_id,user_id")
             .in("video_id", ids)
         : Promise.resolve({ data: [] }),
-
-      // CORRECT COMMENTS TABLE
 
       ids.length
         ? supabase
@@ -289,44 +268,31 @@ export default function ShortsPage() {
     ]);
 
     const formatted: Video[] = rows.map((v) => {
-      const profile = profiles.data?.find(
-        (p: any) => p.id === v.user_id
-      );
+      const profile = profiles.data?.find((p: any) => p.id === v.user_id);
 
       return {
         ...v,
 
         creator:
-          profile?.display_name ||
-          profile?.username ||
-          "THRONES Creator",
+          profile?.display_name || profile?.username || "THRONES Creator",
 
         avatar: profile?.avatar_url || null,
 
         liked: !!likes.data?.some(
-          (l: any) =>
-            l.video_id === v.id &&
-            l.user_id === uid
+          (l: any) => l.video_id === v.id && l.user_id === uid
         ),
 
-        saved: !!saves.data?.some(
-          (s: any) => s.video_id === v.id
-        ),
+        saved: !!saves.data?.some((s: any) => s.video_id === v.id),
 
         likes:
-          likes.data?.filter(
-            (l: any) => l.video_id === v.id
-          ).length || 0,
+          likes.data?.filter((l: any) => l.video_id === v.id).length || 0,
 
         comments:
-          commentsResult.data?.filter(
-            (c: any) => c.video_id === v.id
-          ).length || 0,
+          commentsResult.data?.filter((c: any) => c.video_id === v.id)
+            .length || 0,
 
         shares:
-          shares.data?.filter(
-            (s: any) => s.video_id === v.id
-          ).length || 0,
+          shares.data?.filter((s: any) => s.video_id === v.id).length || 0,
       };
     });
 
@@ -348,7 +314,7 @@ export default function ShortsPage() {
     return String(n);
   }
 
-    // TOGGLE LIKE
+  // TOGGLE LIKE
 
   async function toggleLike(video: Video) {
     if (!userId) {
@@ -371,21 +337,15 @@ export default function ShortsPage() {
       setVideos((prev) =>
         prev.map((v) =>
           v.id === video.id
-            ? {
-                ...v,
-                liked: false,
-                likes: Math.max(0, v.likes - 1),
-              }
+            ? { ...v, liked: false, likes: Math.max(0, v.likes - 1) }
             : v
         )
       );
     } else {
-      const { error } = await supabase
-        .from("video_likes")
-        .insert({
-          video_id: video.id,
-          user_id: userId,
-        });
+      const { error } = await supabase.from("video_likes").insert({
+        video_id: video.id,
+        user_id: userId,
+      });
 
       if (error) {
         setMessage(error.message);
@@ -394,13 +354,7 @@ export default function ShortsPage() {
 
       setVideos((prev) =>
         prev.map((v) =>
-          v.id === video.id
-            ? {
-                ...v,
-                liked: true,
-                likes: v.likes + 1,
-              }
-            : v
+          v.id === video.id ? { ...v, liked: true, likes: v.likes + 1 } : v
         )
       );
     }
@@ -427,19 +381,13 @@ export default function ShortsPage() {
       }
 
       setVideos((prev) =>
-        prev.map((v) =>
-          v.id === video.id
-            ? { ...v, saved: false }
-            : v
-        )
+        prev.map((v) => (v.id === video.id ? { ...v, saved: false } : v))
       );
     } else {
-      const { error } = await supabase
-        .from("saved_videos")
-        .insert({
-          video_id: video.id,
-          user_id: userId,
-        });
+      const { error } = await supabase.from("saved_videos").insert({
+        video_id: video.id,
+        user_id: userId,
+      });
 
       if (error) {
         setMessage(error.message);
@@ -447,11 +395,7 @@ export default function ShortsPage() {
       }
 
       setVideos((prev) =>
-        prev.map((v) =>
-          v.id === video.id
-            ? { ...v, saved: true }
-            : v
-        )
+        prev.map((v) => (v.id === video.id ? { ...v, saved: true } : v))
       );
     }
   }
@@ -480,9 +424,7 @@ export default function ShortsPage() {
 
       setVideos((prev) =>
         prev.map((v) =>
-          v.id === video.id
-            ? { ...v, shares: v.shares + 1 }
-            : v
+          v.id === video.id ? { ...v, shares: v.shares + 1 } : v
         )
       );
     } catch (error) {
@@ -513,9 +455,7 @@ export default function ShortsPage() {
       return;
     }
 
-    const userIds = [
-      ...new Set((data || []).map((c) => c.user_id)),
-    ];
+    const userIds = [...new Set((data || []).map((c) => c.user_id))];
 
     const { data: profiles } = userIds.length
       ? await supabase
@@ -525,19 +465,14 @@ export default function ShortsPage() {
       : { data: [] };
 
     const formatted: Comment[] = (data || []).map((c) => {
-      const profile = profiles?.find(
-        (p: any) => p.id === c.user_id
-      );
+      const profile = profiles?.find((p: any) => p.id === c.user_id);
 
       return {
         id: c.id,
         comment: c.content,
         user_id: c.user_id,
         created_at: c.created_at,
-        creator:
-          profile?.display_name ||
-          profile?.username ||
-          "User",
+        creator: profile?.display_name || profile?.username || "User",
       };
     });
 
@@ -594,19 +529,14 @@ export default function ShortsPage() {
       comment: data.content,
       user_id: data.user_id,
       created_at: data.created_at,
-      creator:
-        profile?.display_name ||
-        profile?.username ||
-        "You",
+      creator: profile?.display_name || profile?.username || "You",
     };
 
     setComments((prev) => [...prev, newComment]);
 
     setVideos((prev) =>
       prev.map((v) =>
-        v.id === commentVideo
-          ? { ...v, comments: v.comments + 1 }
-          : v
+        v.id === commentVideo ? { ...v, comments: v.comments + 1 } : v
       )
     );
 
@@ -676,9 +606,7 @@ export default function ShortsPage() {
 
     if (!url) return;
 
-    setCommentText((prev) =>
-      prev ? `${prev} ${url}` : url
-    );
+    setCommentText((prev) => (prev ? `${prev} ${url}` : url));
 
     setGifUrl("");
     setShowGifInput(false);
@@ -691,9 +619,7 @@ export default function ShortsPage() {
 
     if (!id || !videos.length) return;
 
-    const target = document.querySelector(
-      `[data-id="${id}"]`
-    );
+    const target = document.querySelector(`[data-id="${id}"]`);
 
     target?.scrollIntoView({
       behavior: "smooth",
@@ -703,13 +629,10 @@ export default function ShortsPage() {
 
   // ACTIVE VIDEO
 
-  const activeVideo = videos.find(
-    (v) => v.id === commentVideo
-  );
+  const activeVideo = videos.find((v) => v.id === commentVideo);
 
-    return (
+  return (
     <main className="shorts-page">
-
       {/* HEADER */}
 
       <header className="shorts-header">
@@ -733,9 +656,7 @@ export default function ShortsPage() {
       {message && (
         <div className="shorts-message">
           {message}
-          <button onClick={() => setMessage("")}>
-            ×
-          </button>
+          <button onClick={() => setMessage("")}>×</button>
         </div>
       )}
 
@@ -748,16 +669,14 @@ export default function ShortsPage() {
         </div>
       )}
 
-      {/* ERROR / EMPTY */}
+      {/* EMPTY */}
 
       {!loading && !videos.length && (
         <div className="shorts-empty">
           <h2>No Shorts Found</h2>
           <p>Published Shorts will appear here.</p>
 
-          <button onClick={loadShorts}>
-            Try Again
-          </button>
+          <button onClick={loadShorts}>Try Again</button>
         </div>
       )}
 
@@ -765,18 +684,11 @@ export default function ShortsPage() {
 
       {!loading && videos.length > 0 && (
         <section className="shorts-feed">
-
           {videos.map((video) => (
-            <article
-              className="short-card"
-              data-id={video.id}
-              key={video.id}
-            >
-
+            <article className="short-card" data-id={video.id} key={video.id}>
               {/* VIDEO */}
 
               <div className="short-video-container">
-
                 <video
                   ref={(el) => {
                     videoRefs.current[video.id] = el;
@@ -813,16 +725,12 @@ export default function ShortsPage() {
                 {/* RIGHT ACTIONS */}
 
                 <div className="short-actions">
-
                   <button
                     onClick={() => toggleLike(video)}
                     className={video.liked ? "active" : ""}
                     aria-label="Like"
                   >
-                    <Icon
-                      name="heart"
-                      filled={video.liked}
-                    />
+                    <Icon name="heart" filled={video.liked} />
                     <span>{formatCount(video.likes)}</span>
                   </button>
 
@@ -839,10 +747,7 @@ export default function ShortsPage() {
                     className={video.saved ? "active" : ""}
                     aria-label="Save"
                   >
-                    <Icon
-                      name="bookmark"
-                      filled={video.saved}
-                    />
+                    <Icon name="bookmark" filled={video.saved} />
                     <span>Save</span>
                   </button>
 
@@ -853,22 +758,17 @@ export default function ShortsPage() {
                     <Icon name="share" />
                     <span>{formatCount(video.shares)}</span>
                   </button>
-
                 </div>
 
                 {/* VIDEO DETAILS */}
 
                 <div className="short-details">
-
                   <Link
                     href={`/profile/${video.user_id}`}
                     className="short-creator"
                   >
                     {video.avatar ? (
-                      <img
-                        src={video.avatar}
-                        alt={video.creator}
-                      />
+                      <img src={video.avatar} alt={video.creator} />
                     ) : (
                       <div className="short-avatar-placeholder">
                         {video.creator.charAt(0).toUpperCase()}
@@ -880,44 +780,32 @@ export default function ShortsPage() {
 
                   <h3>{video.title}</h3>
 
-                  {video.description && (
-                    <p>{video.description}</p>
-                  )}
+                  {video.description && <p>{video.description}</p>}
 
                   {video.music_title && (
                     <div className="short-music">
                       <Icon name="music" />
                       <span>
                         {video.music_title}
-                        {video.music_artist
-                          ? ` · ${video.music_artist}`
-                          : ""}
+                        {video.music_artist ? ` · ${video.music_artist}` : ""}
                       </span>
                     </div>
                   )}
-
                 </div>
-
               </div>
-
             </article>
           ))}
-
         </section>
       )}
 
       {/* COMMENTS OVERLAY */}
 
       {commentVideo && (
-        <div
-          className="short-comments-backdrop"
-          onClick={closeComments}
-        >
+        <div className="short-comments-backdrop" onClick={closeComments}>
           <section
             className="short-comments-panel"
             onClick={(e) => e.stopPropagation()}
           >
-
             {/* COMMENTS HEADER */}
 
             <div className="short-comments-header">
@@ -925,10 +813,7 @@ export default function ShortsPage() {
                 Comments ({activeVideo?.comments || comments.length})
               </h3>
 
-              <button
-                onClick={closeComments}
-                aria-label="Close comments"
-              >
+              <button onClick={clcloseComments} aria-label="Close comments">
                 ×
               </button>
             </div>
@@ -936,11 +821,8 @@ export default function ShortsPage() {
             {/* COMMENTS LIST */}
 
             <div className="short-comments-list">
-
               {commentsLoading && (
-                <div className="short-comments-loading">
-                  Loading comments...
-                </div>
+                <div className="short-comments-loading">Loading comments...</div>
               )}
 
               {!commentsLoading && comments.length === 0 && (
@@ -952,10 +834,7 @@ export default function ShortsPage() {
 
               {!commentsLoading &&
                 comments.map((comment) => (
-                  <div
-                    className="short-comment"
-                    key={comment.id}
-                  >
+                  <div className="short-comment" key={comment.id}>
                     <div className="short-comment-avatar">
                       {comment.creator.charAt(0).toUpperCase()}
                     </div>
@@ -964,14 +843,11 @@ export default function ShortsPage() {
                       <strong>{comment.creator}</strong>
                       <p>{comment.comment}</p>
                       <small>
-                        {new Date(
-                          comment.created_at
-                        ).toLocaleString()}
+                        {new Date(comment.created_at).toLocaleString()}
                       </small>
                     </div>
                   </div>
                 ))}
-
             </div>
 
             {/* EMOJI PICKER */}
@@ -979,10 +855,7 @@ export default function ShortsPage() {
             {showEmojiPicker && (
               <div className="short-emoji-picker">
                 {EMOJIS.map((emoji) => (
-                  <button
-                    key={emoji}
-                    onClick={() => selectEmoji(emoji)}
-                  >
+                  <button key={emoji} onClick={() => selectEmoji(emoji)}>
                     {emoji}
                   </button>
                 ))}
@@ -1000,16 +873,13 @@ export default function ShortsPage() {
                   onChange={(e) => setGifUrl(e.target.value)}
                 />
 
-                <button onClick={addGif}>
-                  Add
-                </button>
+                <button onClick={addGif}>Add</button>
               </div>
             )}
 
             {/* COMMENT INPUT */}
 
             <div className="short-comment-input">
-
               <button
                 type="button"
                 onClick={() => {
@@ -1021,11 +891,7 @@ export default function ShortsPage() {
                 😊
               </button>
 
-              <button
-                type="button"
-                onClick={openGifInput}
-                aria-label="GIF"
-              >
+              <button type="button" onClick={openGifInput} aria-label="GIF">
                 GIF
               </button>
 
@@ -1048,24 +914,22 @@ export default function ShortsPage() {
               >
                 {posting ? "..." : "Post"}
               </button>
-
             </div>
-
           </section>
         </div>
       )}
+
+      {/* BOTTOM NAVIGATION */}
+
+      <BottomNavigation />
+    </main>
+  );
+}
+
 export default function ShortsPage() {
   return (
     <Suspense fallback={null}>
       <ShortsContent />
     </Suspense>
-  );
-}
-
-      {/* BOTTOM NAVIGATION */}
-
-      <BottomNavigation />
-
-    </main>
   );
 }
