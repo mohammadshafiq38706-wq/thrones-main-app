@@ -171,7 +171,8 @@ export default function Home() {
               Explore Universe →
             </Link>
 
-            <Link href="/gaming" className="secondary">
+
+            <Link href="/gaming/games/snake"
               ♛ Gaming Arena
             </Link>
 
