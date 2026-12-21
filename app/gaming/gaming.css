@@ -1,0 +1,1316 @@
+/* =====================================
+   THRONES GAMING ARENA
+   MIDNIGHT ROYAL THEME
+===================================== */
+
+.gaming-page {
+  --gaming-bg: #090D18;
+  --gaming-card: #151F31;
+  --gaming-purple: #8B7CFF;
+  --gaming-mint: #63E6BE;
+  --gaming-white: #F4F7FF;
+  --gaming-grey: #98A5BC;
+
+  min-height: 100vh;
+  padding: 0 0 110px;
+  background: var(--gaming-bg);
+  color: var(--gaming-white);
+  font-family: inherit;
+  overflow-x: hidden;
+}
+
+.gaming-page * {
+  box-sizing: border-box;
+}
+
+.gaming-page a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.gaming-page button {
+  font: inherit;
+}
+
+/* HEADER */
+
+.gaming-header {
+  width: 100%;
+  min-height: 76px;
+  padding: 12px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(9, 13, 24, 0.94);
+  border-bottom: 1px solid rgba(139, 124, 255, 0.14);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(18px);
+}
+
+.gaming-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gaming-brand-icon {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: linear-gradient(
+    135deg,
+    #8B7CFF,
+    #5544C9
+  );
+  color: white;
+  font-size: 25px;
+  box-shadow: 0 5px 25px rgba(139, 124, 255, 0.25);
+}
+
+.gaming-brand strong {
+  display: block;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.gaming-brand small {
+  display: block;
+  margin-top: 3px;
+  color: var(--gaming-grey);
+  font-size: 8px;
+  letter-spacing: 2px;
+}
+
+.gaming-header-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.gaming-online {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gaming-mint);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.gaming-online i,
+.gaming-player-count i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gaming-mint);
+  box-shadow: 0 0 10px var(--gaming-mint);
+}
+
+.gaming-profile-button {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  background: var(--gaming-card);
+  border: 1px solid rgba(139, 124, 255, 0.25);
+  border-radius: 50%;
+  font-size: 18px;
+}
+
+/* HERO */
+
+.gaming-hero {
+  position: relative;
+  min-height: 470px;
+  margin: 25px 5% 45px;
+  padding: 65px 7%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  border-radius: 28px;
+  background:
+    radial-gradient(
+      circle at 80% 50%,
+      rgba(139, 124, 255, 0.22),
+      transparent 35%
+    ),
+    linear-gradient(
+      115deg,
+      #151F31,
+      #101529 65%,
+      #171432
+    );
+  border: 1px solid rgba(139, 124, 255, 0.2);
+}
+
+.gaming-hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 590px;
+}
+
+.gaming-eyebrow,
+.gaming-section-label {
+  color: var(--gaming-mint);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.gaming-eyebrow span {
+  color: var(--gaming-purple);
+  font-size: 16px;
+  margin-right: 7px;
+}
+
+.gaming-hero h1 {
+  margin: 22px 0 17px;
+  font-size: clamp(38px, 5vw, 66px);
+  line-height: 1.04;
+  font-weight: 1000;
+  letter-spacing: -2px;
+}
+
+.gaming-hero h1 span {
+  color: var(--gaming-purple);
+  text-shadow: 0 0 30px rgba(139, 124, 255, 0.35);
+}
+
+.gaming-hero-content > p {
+  max-width: 470px;
+  color: var(--gaming-grey);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.gaming-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+/* BUTTONS */
+
+.gaming-primary-button,
+.gaming-secondary-button {
+  min-height: 45px;
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 900;
+  transition: 0.25s ease;
+}
+
+.gaming-primary-button {
+  background: var(--gaming-purple);
+  color: #fff !important;
+  box-shadow: 0 7px 25px rgba(139, 124, 255, 0.2);
+}
+
+.gaming-primary-button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 30px rgba(139, 124, 255, 0.35);
+}
+
+.gaming-secondary-button {
+  color: var(--gaming-white) !important;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.gaming-secondary-button:hover {
+  border-color: var(--gaming-purple);
+  background: rgba(139, 124, 255, 0.1);
+}
+
+/* HERO STATS */
+
+.gaming-hero-stats {
+  display: flex;
+  gap: 38px;
+  margin-top: 42px;
+}
+
+.gaming-hero-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gaming-hero-stats strong {
+  font-size: 22px;
+  color: var(--gaming-white);
+}
+
+.gaming-hero-stats span {
+  font-size: 9px;
+  color: var(--gaming-grey);
+  letter-spacing: 1px;
+}
+
+/* HERO ART */
+
+.gaming-hero-art {
+  position: relative;
+  width: 340px;
+  height: 340px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.gaming-orbit {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border: 1px solid rgba(139, 124, 255, 0.25);
+  border-radius: 50%;
+}
+
+.gaming-orbit-one {
+  transform: rotateX(65deg) rotateZ(20deg);
+}
+
+.gaming-orbit-two {
+  width: 220px;
+  height: 220px;
+  transform: rotateX(65deg) rotateZ(-35deg);
+}
+
+.gaming-hero-controller {
+  width: 155px;
+  height: 155px;
+  display: grid;
+  place-items: center;
+  font-size: 95px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(139, 124, 255, 0.25),
+    transparent 70%
+  );
+  filter: drop-shadow(0 0 25px rgba(139, 124, 255, 0.3));
+}
+
+.gaming-floating-icon {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  background: #202943;
+  border: 1px solid rgba(139, 124, 255, 0.3);
+  border-radius: 14px;
+  font-size: 23px;
+  animation: gamingFloat 3s ease-in-out infinite;
+}
+
+.icon-one {
+  top: 28px;
+  right: 42px;
+}
+
+.icon-two {
+  left: 8px;
+  top: 130px;
+  animation-delay: 0.5s;
+}
+
+.icon-three {
+  right: 25px;
+  bottom: 25px;
+  animation-delay: 1s;
+}
+
+@keyframes gamingFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+/* SECTION HEADINGS */
+
+.gaming-categories,
+.gaming-games-section,
+.gaming-challenge,
+.gaming-tournament-section,
+.gaming-leaderboard-section,
+.gaming-rewards-section {
+  margin: 0 5% 48px;
+}
+
+.gaming-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.gaming-section-heading h2 {
+  margin: 8px 0 0;
+  font-size: 25px;
+  font-weight: 900;
+}
+
+.gaming-section-heading p {
+  margin: 8px 0 0;
+  color: var(--gaming-grey);
+  font-size: 12px;
+}
+
+/* CATEGORIES */
+
+.gaming-category-list {
+  display: flex;
+  gap: 11px;
+  flex-wrap: wrap;
+}
+
+.gaming-category {
+  min-height: 43px;
+  padding: 0 17px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 11px;
+  background: var(--gaming-card);
+  color: var(--gaming-grey);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+  transition: 0.2s ease;
+}
+
+.gaming-category:hover,
+.gaming-category.active {
+  background: rgba(139, 124, 255, 0.16);
+  border-color: var(--gaming-purple);
+  color: var(--gaming-white);
+}
+
+.gaming-category span {
+  font-size: 17px;
+}
+
+/* =====================================
+   GAME CARDS
+===================================== */
+
+.gaming-game-count {
+  color: var(--gaming-mint);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.gaming-game-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.gaming-game-card {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 17px;
+  background: var(--gaming-card);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  transition: 0.3s ease;
+}
+
+.gaming-game-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(139, 124, 255, 0.55);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+}
+
+.gaming-game-art {
+  height: 170px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.gaming-game-card.green .gaming-game-art {
+  background: radial-gradient(circle, #174b42, #102c2c);
+}
+
+.gaming-game-card.purple .gaming-game-art {
+  background: radial-gradient(circle, #40316d, #211d40);
+}
+
+.gaming-game-card.blue .gaming-game-art {
+  background: radial-gradient(circle, #1c4d75, #14283f);
+}
+
+.gaming-game-card.orange .gaming-game-art {
+  background: radial-gradient(circle, #70452b, #38251f);
+}
+
+.gaming-game-category {
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: rgba(9, 13, 24, 0.65);
+  color: var(--gaming-white);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.gaming-game-icon {
+  font-size: 75px;
+  filter: drop-shadow(0 8px 15px rgba(0, 0, 0, 0.3));
+  transition: transform 0.3s ease;
+}
+
+.gaming-game-card:hover .gaming-game-icon {
+  transform: scale(1.12) rotate(-5deg);
+}
+
+.gaming-game-mode {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.gaming-game-info {
+  padding: 16px;
+}
+
+.gaming-game-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gaming-game-title h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.gaming-game-status {
+  padding: 5px 7px;
+  border-radius: 5px;
+  background: rgba(99, 230, 190, 0.12);
+  color: var(--gaming-mint);
+  font-size: 8px;
+  font-weight: 900;
+}
+
+.gaming-game-info > p {
+  min-height: 35px;
+  margin: 10px 0 15px;
+  color: var(--gaming-grey);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.gaming-game-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gaming-player-count {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--gaming-grey);
+  font-size: 9px;
+}
+
+.gaming-player-count i {
+  width: 6px;
+  height: 6px;
+}
+
+.gaming-play-button {
+  min-height: 34px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 8px;
+  background: var(--gaming-purple);
+  color: white !important;
+  font-size: 10px;
+  font-weight: 900;
+  transition: 0.2s ease;
+}
+
+.gaming-play-button:hover {
+  background: #7564ef;
+  transform: translateY(-2px);
+}
+
+.gaming-no-games {
+  padding: 55px 15px;
+  text-align: center;
+  border-radius: 16px;
+  background: var(--gaming-card);
+}
+
+.gaming-no-games > span {
+  font-size: 40px;
+}
+
+.gaming-no-games h3 {
+  margin: 12px 0 5px;
+}
+
+.gaming-no-games p {
+  color: var(--gaming-grey);
+  font-size: 12px;
+}
+
+/* =====================================
+   DAILY CHALLENGE
+===================================== */
+
+.gaming-challenge {
+  min-height: 270px;
+  padding: 38px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  border: 1px solid rgba(139, 124, 255, 0.22);
+  border-radius: 22px;
+  background:
+    radial-gradient(
+      circle at 85% 50%,
+      rgba(139, 124, 255, 0.2),
+      transparent 35%
+    ),
+    linear-gradient(110deg, #151f31, #191735);
+}
+
+.gaming-challenge-content h2 {
+  margin: 12px 0;
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 1000;
+}
+
+.gaming-challenge-content h2 span {
+  color: var(--gaming-purple);
+}
+
+.gaming-challenge-content p {
+  max-width: 420px;
+  margin-bottom: 20px;
+  color: var(--gaming-grey);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.gaming-challenge-art {
+  position: relative;
+  width: 230px;
+  height: 190px;
+  display: grid;
+  place-items: center;
+}
+
+.gaming-challenge-glow {
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: rgba(139, 124, 255, 0.16);
+  filter: blur(25px);
+}
+
+.gaming-challenge-trophy {
+  position: relative;
+  z-index: 1;
+  font-size: 100px;
+  filter: drop-shadow(0 0 25px rgba(255, 205, 90, 0.3));
+}
+
+.gaming-challenge-star {
+  position: absolute;
+  color: var(--gaming-mint);
+  font-size: 25px;
+}
+
+.star-one {
+  top: 10px;
+  right: 25px;
+}
+
+.star-two {
+  bottom: 20px;
+  left: 15px;
+}
+
+/* =====================================
+   TOURNAMENTS
+===================================== */
+
+.gaming-view-all {
+  color: var(--gaming-purple) !important;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.gaming-view-all:hover {
+  color: var(--gaming-mint) !important;
+}
+
+.gaming-tournament-card {
+  min-height: 155px;
+  padding: 25px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  border-radius: 17px;
+  border: 1px solid rgba(139, 124, 255, 0.18);
+  background: var(--gaming-card);
+}
+
+.gaming-tournament-icon {
+  width: 75px;
+  height: 75px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: rgba(139, 124, 255, 0.12);
+  font-size: 38px;
+}
+
+.gaming-tournament-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.gaming-tournament-badge {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: rgba(99, 230, 190, 0.12);
+  color: var(--gaming-mint);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.gaming-tournament-details h3 {
+  margin: 10px 0 6px;
+  font-size: 17px;
+}
+
+.gaming-tournament-details p {
+  max-width: 540px;
+  margin: 0;
+  color: var(--gaming-grey);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* =====================================
+   LEADERBOARD
+===================================== */
+
+.gaming-leaderboard-card {
+  padding: 35px 20px;
+  border-radius: 18px;
+  background: var(--gaming-card);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.gaming-leaderboard-empty {
+  text-align: center;
+}
+
+.gaming-leaderboard-empty > span {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 45px;
+}
+
+.gaming-leaderboard-empty h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+
+.gaming-leaderboard-empty p {
+  margin: 0;
+  color: var(--gaming-grey);
+  font-size: 11px;
+}
+
+/* =====================================
+   REWARDS
+===================================== */
+
+.gaming-rewards-section {
+  min-height: 250px;
+  padding: 35px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid rgba(99, 230, 190, 0.17);
+  background:
+    radial-gradient(
+      circle at 85% 50%,
+      rgba(99, 230, 190, 0.13),
+      transparent 35%
+    ),
+    #151f31;
+}
+
+.gaming-rewards-content h2 {
+  margin: 12px 0;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 1000;
+}
+
+.gaming-rewards-content p {
+  max-width: 430px;
+  color: var(--gaming-grey);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.gaming-rewards-art {
+  position: relative;
+  width: 190px;
+  height: 170px;
+  display: grid;
+  place-items: center;
+}
+
+.gaming-rewards-art > span {
+  font-size: 85px;
+  filter: drop-shadow(0 0 25px rgba(99, 230, 190, 0.25));
+}
+
+.gaming-rewards-art > div {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  font-size: 45px;
+}
+
+.gaming-rewards-art > small {
+  position: absolute;
+  top: 5px;
+  left: 10px;
+  color: var(--gaming-mint);
+  font-size: 30px;
+}
+/* =====================================
+   FOOTER
+===================================== */
+
+.gaming-footer {
+  margin: 55px 5% 0;
+  padding: 28px 0 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.gaming-footer-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gaming-footer-brand strong {
+  font-size: 17px;
+  font-weight: 1000;
+  letter-spacing: 1px;
+}
+
+.gaming-footer-brand span {
+  color: var(--gaming-grey);
+  font-size: 8px;
+  letter-spacing: 2px;
+}
+
+.gaming-footer > p {
+  color: var(--gaming-grey);
+  font-size: 11px;
+}
+
+.gaming-footer-copy {
+  width: 100%;
+  color: var(--gaming-grey);
+  font-size: 9px;
+  text-align: center;
+}
+
+/* =====================================
+   MESSAGE / LOADING
+===================================== */
+
+.gaming-page .gaming-message {
+  margin: 20px 5%;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(139, 124, 255, 0.12);
+  color: var(--gaming-white);
+  font-size: 12px;
+}
+
+.gaming-page .gaming-loading {
+  min-height: 200px;
+  display: grid;
+  place-items: center;
+  color: var(--gaming-grey);
+}
+
+/* =====================================
+   HOVER / INTERACTIONS
+===================================== */
+
+.gaming-page button,
+.gaming-page a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gaming-page button:focus-visible,
+.gaming-page a:focus-visible {
+  outline: 2px solid var(--gaming-mint);
+  outline-offset: 4px;
+}
+
+.gaming-game-card,
+.gaming-category,
+.gaming-play-button,
+.gaming-primary-button,
+.gaming-secondary-button {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* =====================================
+   TABLET RESPONSIVE
+===================================== */
+
+@media (max-width: 1050px) {
+
+  .gaming-hero {
+    padding: 55px 5%;
+  }
+
+  .gaming-hero-art {
+    width: 270px;
+    height: 270px;
+  }
+
+  .gaming-orbit {
+    width: 230px;
+    height: 230px;
+  }
+
+  .gaming-orbit-two {
+    width: 180px;
+    height: 180px;
+  }
+
+  .gaming-game-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+/* =====================================
+   MOBILE RESPONSIVE
+===================================== */
+
+@media (max-width: 700px) {
+
+  .gaming-page {
+    padding-bottom: 100px;
+  }
+
+  .gaming-header {
+    min-height: 65px;
+    padding: 10px 4%;
+  }
+
+  .gaming-brand-icon {
+    width: 37px;
+    height: 37px;
+    font-size: 21px;
+  }
+
+  .gaming-brand strong {
+    font-size: 16px;
+  }
+
+  .gaming-brand small {
+    font-size: 7px;
+  }
+
+  .gaming-header-right {
+    gap: 12px;
+  }
+
+  .gaming-online {
+    font-size: 8px;
+    gap: 5px;
+  }
+
+  .gaming-profile-button {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* HERO */
+
+  .gaming-hero {
+    min-height: auto;
+    margin: 15px 3% 35px;
+    padding: 35px 6% 25px;
+    border-radius: 20px;
+  }
+
+  .gaming-hero-content {
+    width: 100%;
+  }
+
+  .gaming-eyebrow {
+    font-size: 8px;
+    letter-spacing: 1.2px;
+  }
+
+  .gaming-hero h1 {
+    font-size: clamp(35px, 10vw, 49px);
+    letter-spacing: -1.5px;
+  }
+
+  .gaming-hero-content > p {
+    font-size: 12px;
+  }
+
+  .gaming-hero-actions {
+    gap: 9px;
+  }
+
+  .gaming-primary-button,
+  .gaming-secondary-button {
+    min-height: 42px;
+    padding: 0 13px;
+    font-size: 10px;
+  }
+
+  .gaming-hero-stats {
+    gap: 25px;
+    margin-top: 30px;
+  }
+
+  .gaming-hero-stats strong {
+    font-size: 18px;
+  }
+
+  .gaming-hero-stats span {
+    font-size: 8px;
+  }
+
+  .gaming-hero-art {
+    display: none;
+  }
+
+  /* SECTIONS */
+
+  .gaming-categories,
+  .gaming-games-section,
+  .gaming-challenge,
+  .gaming-tournament-section,
+  .gaming-leaderboard-section,
+  .gaming-rewards-section {
+    margin-right: 4%;
+    margin-left: 4%;
+    margin-bottom: 35px;
+  }
+
+  .gaming-section-heading {
+    margin-bottom: 17px;
+  }
+
+  .gaming-section-heading h2 {
+    font-size: 21px;
+  }
+
+  .gaming-section-heading p {
+    font-size: 10px;
+  }
+
+  /* CATEGORY */
+
+  .gaming-category-list {
+    gap: 8px;
+  }
+
+  .gaming-category {
+    min-height: 38px;
+    padding: 0 11px;
+    font-size: 9px;
+    gap: 6px;
+  }
+
+  .gaming-category span {
+    font-size: 14px;
+  }
+
+  /* GAME GRID */
+
+  .gaming-game-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+
+  .gaming-game-art {
+    height: 125px;
+  }
+
+  .gaming-game-icon {
+    font-size: 55px;
+  }
+
+  .gaming-game-info {
+    padding: 11px;
+  }
+
+  .gaming-game-title h3 {
+    font-size: 11px;
+  }
+
+  .gaming-game-status {
+    font-size: 7px;
+    padding: 4px 5px;
+  }
+
+  .gaming-game-info > p {
+    min-height: 32px;
+    font-size: 9px;
+  }
+
+  .gaming-player-count {
+    font-size: 8px;
+  }
+
+  .gaming-play-button {
+    min-height: 30px;
+    padding: 0 9px;
+    font-size: 9px;
+  }
+
+  /* CHALLENGE */
+
+  .gaming-challenge {
+    min-height: 230px;
+    padding: 25px 6%;
+  }
+
+  .gaming-challenge-content h2 {
+    font-size: 27px;
+  }
+
+  .gaming-challenge-content p {
+    max-width: 260px;
+    font-size: 10px;
+  }
+
+  .gaming-challenge-art {
+    width: 90px;
+    height: 120px;
+  }
+
+  .gaming-challenge-trophy {
+    font-size: 60px;
+  }
+
+  .gaming-challenge-glow {
+    width: 100px;
+    height: 100px;
+  }
+
+  /* TOURNAMENT */
+
+  .gaming-tournament-card {
+    padding: 17px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .gaming-tournament-icon {
+    width: 52px;
+    height: 52px;
+    font-size: 27px;
+    border-radius: 12px;
+  }
+
+  .gaming-tournament-details {
+    flex: 1;
+    min-width: 150px;
+  }
+
+  .gaming-tournament-details h3 {
+    font-size: 13px;
+  }
+
+  .gaming-tournament-details p {
+    font-size: 9px;
+  }
+
+  .gaming-tournament-card > .gaming-secondary-button {
+    margin-left: 64px;
+  }
+
+  /* LEADERBOARD */
+
+  .gaming-leaderboard-card {
+    padding: 27px 12px;
+  }
+
+  .gaming-leaderboard-empty > span {
+    font-size: 37px;
+  }
+
+  .gaming-leaderboard-empty h3 {
+    font-size: 14px;
+  }
+
+  .gaming-leaderboard-empty p {
+    font-size: 9px;
+  }
+
+  /* REWARDS */
+
+  .gaming-rewards-section {
+    min-height: 220px;
+    padding: 25px 6%;
+  }
+
+  .gaming-rewards-content h2 {
+    font-size: 23px;
+  }
+
+  .gaming-rewards-content p {
+    max-width: 230px;
+    font-size: 10px;
+  }
+
+  .gaming-rewards-art {
+    width: 90px;
+    height: 120px;
+  }
+
+  .gaming-rewards-art > span {
+    font-size: 55px;
+  }
+
+  .gaming-rewards-art > div {
+    font-size: 30px;
+  }
+
+  /* FOOTER */
+
+  .gaming-footer {
+    margin: 35px 4% 0;
+    justify-content: center;
+    text-align: center;
+  }
+
+}
+
+/* =====================================
+   SMALL MOBILE
+===================================== */
+
+@media (max-width: 380px) {
+
+  .gaming-online {
+    display: none;
+  }
+
+  .gaming-hero h1 {
+    font-size: 34px;
+  }
+
+  .gaming-hero-stats {
+    gap: 18px;
+  }
+
+  .gaming-game-grid {
+    gap: 8px;
+  }
+
+  .gaming-game-info {
+    padding: 9px;
+  }
+
+  .gaming-game-title h3 {
+    font-size: 10px;
+  }
+
+  .gaming-game-art {
+    height: 110px;
+  }
+
+  .gaming-game-icon {
+    font-size: 48px;
+  }
+
+  .gaming-play-button {
+    padding: 0 7px;
+  }
+
+}
+
+/* =====================================
+   REDUCED MOTION
+===================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .gaming-page *,
+  .gaming-page *::before,
+  .gaming-page *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+
+}
