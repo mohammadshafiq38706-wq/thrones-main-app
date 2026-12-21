@@ -266,7 +266,17 @@ export default function WormsArenaPage() {
       }
 
       setIsFullscreen(false);
-    } catch {
+    const orientation = screen.orientation as ScreenOrientation & {
+  lock?: (orientation: string) => Promise<void>;
+};
+
+if (typeof orientation.lock === "function") {
+  try {
+    await orientation.lock("landscape");
+  } catch {
+    // Orientation lock is not supported everywhere.
+  }
+}
       // Ignore browser fullscreen errors.
     }
   }, []);
