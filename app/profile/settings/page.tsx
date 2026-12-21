@@ -1,6 +1,6 @@
-"use client";
+"use clients 
 
-import BottomNavigation from "../components/BottomNavigation";
+import BottomNavigation from "../../components/BottomNavigation";
 
 
 import { useEffect, useState } from "react";
