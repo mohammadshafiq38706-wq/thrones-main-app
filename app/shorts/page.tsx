@@ -813,7 +813,7 @@ function ShortsContent() {
                 Comments ({activeVideo?.comments || comments.length})
               </h3>
 
-              <button onClick={clcloseComments} aria-label="Close comments">
+              <button onClick={closeComments} aria-label="Close comments">
                 ×
               </button>
             </div>
