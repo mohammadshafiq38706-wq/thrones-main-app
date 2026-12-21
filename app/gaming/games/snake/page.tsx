@@ -803,56 +803,125 @@ export default function WormsArenaPage() {
 
   // ===================================================
   // KEYBOARD CONTROLS
-  // ===================================================
+  // =================================================
+    useEffect(() => {
+  if (status !== "playing") return;
 
-  useEffect(() => {
-    if (status !== "playing") return;
+  const handleKeyDown = (
+    event: KeyboardEvent
+  ) => {
+    const game = gameRef.current;
 
-    const handleKeyDown = (
-      event: KeyboardEvent
-    ) => {
-      const game = gameRef.current;
+    if (!game) return;
 
-      if (!game) return;
+    const key = event.key.toLowerCase();
 
-      const key = event.key.toLowerCase();
+    if (
+      [
+        "arrowup",
+        "arrowdown",
+        "arrowleft",
+        "arrowright",
+        " ",
+        "w",
+        "a",
+        "s",
+        "d",
+      ].includes(key)
+    ) {
+      event.preventDefault();
+    }
 
-      if (
-        [
-          "arrowup",
-          "arrowdown",
-          "arrowleft",
-          "arrowright",
-          " ",
-        ].includes(key)
-      ) {
-        event.preventDefault();
-      }
+    if (key === "escape") {
+      event.preventDefault();
+      handlePause();
+      return;
+    }
 
-      if (key === "escape") {
-        event.preventDefault();
+    const head = game.player.segments[0];
 
-        handlePause();
+    if (!head) return;
 
-        return;
-      }
+    switch (key) {
+      case "arrowup":
+      case "w":
+        setPlayerDirection(
+          game,
+          head.x,
+          head.y - 100
+        );
+        break;
 
-      const direction =
-        game.player.targetDirection;
+      case "arrowdown":
+      case "s":
+        setPlayerDirection(
+          game,
+          head.x,
+          head.y + 100
+        );
+        break;
 
-      switch (key) {
-        case "arrowup":
-case "w":
-  setPlayerDirection(
-    game,
-    game.player.segments[0].x,
-    game.player.segments[0].y - 100
+      case "arrowleft":
+      case "a":
+        setPlayerDirection(
+          game,
+          head.x - 100,
+          head.y
+        );
+        break;
+
+      case "arrowright":
+      case "d":
+        setPlayerDirection(
+          game,
+          head.x + 100,
+          head.y
+        );
+        break;
+
+      case " ":
+        handleBoostStart();
+        break;
+    }
+  };
+
+  const handleKeyUp = (
+    event: KeyboardEvent
+  ) => {
+    if (event.key === " ") {
+      handleBoostEnd();
+    }
+  };
+
+  window.addEventListener(
+    "keydown",
+    handleKeyDown
   );
 
-        
-      }
-    };
-    case "arrowup":
+  window.addEventListener(
+    "keyup",
+    handleKeyUp
+  );
+
+  return () => {
+    window.removeEventListener(
+      "keydown",
+      handleKeyDown
+    );
+
+    window.removeEventListener(
+      "keyup",
+      handleKeyUp
+    );
+  };
+}, [
+  status,
+  handlePause,
+  handleBoostStart,
+  handleBoostEnd,
+]);
+  
+  case "arrowup":
 case "w":
   setPlayerDirection(
     game,
@@ -888,9 +957,7 @@ case "d":
   );
   break;
 
-    case " ":
-          handleBoostStart();
-          break;
+    
 
     const handleKeyUp = (
       event: KeyboardEvent
