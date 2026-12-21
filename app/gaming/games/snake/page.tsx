@@ -3,6 +3,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./snake.css";
 
+// ==========================================
+// THRONES WORMS ARENA - GAME TYPES
+// ==========================================
+
 type Point = {
   x: number;
   y: number;
@@ -39,6 +43,10 @@ type GameData = {
   camera: Point;
 };
 
+// ==========================================
+// GAME SETTINGS
+// ==========================================
+
 const WORLD_SIZE = 5000;
 const FOOD_COUNT = 700;
 const BOT_COUNT = 10;
@@ -67,23 +75,42 @@ const WORM_COLORS = [
   "#74C0FC",
 ];
 
+// ==========================================
+// HELPER FUNCTIONS
+// ==========================================
+
 const random = (min: number, max: number) =>
   Math.random() * (max - min) + min;
 
 const distance = (a: Point, b: Point) =>
   Math.hypot(a.x - b.x, a.y - b.y);
 
+function normalizeAngle(angle: number) {
+  while (angle > Math.PI) angle -= Math.PI * 2;
+  while (angle < -Math.PI) angle += Math.PI * 2;
+  return angle;
+}
+
+// ==========================================
+// FOOD GENERATOR
+// ==========================================
+
 function createFood(count: number): Food[] {
   return Array.from({ length: count }, () => ({
     x: random(100, WORLD_SIZE - 100),
     y: random(100, WORLD_SIZE - 100),
     radius: random(4, 9),
-    color: FOOD_COLORS[
-      Math.floor(Math.random() * FOOD_COLORS.length)
-    ],
+    color:
+      FOOD_COLORS[
+        Math.floor(Math.random() * FOOD_COLORS.length)
+      ],
     value: 1,
   }));
 }
+
+// ==========================================
+// WORM GENERATOR
+// ==========================================
 
 function createWorm(
   id: number,
@@ -94,6 +121,7 @@ function createWorm(
   const x = random(700, WORLD_SIZE - 700);
   const y = random(700, WORLD_SIZE - 700);
   const angle = random(0, Math.PI * 2);
+
   const segments: Point[] = [];
 
   for (let i = 0; i < 22; i++) {
@@ -110,7 +138,7 @@ function createWorm(
     x,
     y,
     angle,
-    speed: isBot ? random(1.5, 2.1) : 2.4,
+    speed: isBot ? random(1.7, 2.2) : 2.5,
     radius: 12,
     length: 22,
     score: 0,
@@ -119,6 +147,10 @@ function createWorm(
     isBot,
   };
 }
+
+// ==========================================
+// CREATE COMPLETE GAME
+// ==========================================
 
 function createGame(): GameData {
   const player = createWorm(
@@ -141,16 +173,29 @@ function createGame(): GameData {
     player,
     bots,
     foods: createFood(FOOD_COUNT),
-    camera: { x: player.x, y: player.y },
+    camera: {
+      x: player.x,
+      y: player.y,
+    },
   };
 }
 
+// ==========================================
+// MAIN GAME COMPONENT
+// ==========================================
+
 export default function WormsArenaPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
   const gameRef = useRef<GameData>(createGame());
 
-  const pointerRef = useRef<Point>({ x: 1, y: 0 });
+  const pointerRef = useRef<Point>({
+    x: 1,
+    y: 0,
+  });
+
   const boostingRef = useRef(false);
+
   const animationRef = useRef<number | null>(null);
 
   const [gameStatus, setGameStatus] = useState<
@@ -159,26 +204,43 @@ export default function WormsArenaPage() {
 
   const [score, setScore] = useState(0);
   const [bestScore, setBestScore] = useState(0);
-  const [playersAlive, setPlayersAlive] = useState(BOT_COUNT + 1);
+
+  const [playersAlive, setPlayersAlive] = useState(
+    BOT_COUNT + 1
+  );
+
   const [boosting, setBoosting] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+
+  // ========================================
+  // LOAD BEST SCORE
+  // ========================================
 
   useEffect(() => {
     const saved = Number(
       localStorage.getItem("thrones_worms_best") || 0
     );
+
     setBestScore(saved);
   }, []);
+
+  // ========================================
+  // SAVE BEST SCORE
+  // ========================================
 
   useEffect(() => {
     if (score > bestScore) {
       setBestScore(score);
+
       localStorage.setItem(
         "thrones_worms_best",
         String(score)
       );
     }
   }, [score, bestScore]);
+
+  // ========================================
+  // FULLSCREEN
+  // ========================================
 
   function enterFullscreen() {
     const element = document.documentElement;
@@ -194,9 +256,18 @@ export default function WormsArenaPage() {
     }
   }
 
+  // ========================================
+  // START GAME
+  // ========================================
+
   function startGame() {
     gameRef.current = createGame();
-    pointerRef.current = { x: 1, y: 0 };
+
+    pointerRef.current = {
+      x: 1,
+      y: 0,
+    };
+
     boostingRef.current = false;
 
     setScore(0);
@@ -207,9 +278,18 @@ export default function WormsArenaPage() {
     enterFullscreen();
   }
 
+  // ========================================
+  // RESTART GAME
+  // ========================================
+
   function restartGame() {
     gameRef.current = createGame();
-    pointerRef.current = { x: 1, y: 0 };
+
+    pointerRef.current = {
+      x: 1,
+      y: 0,
+    };
+
     boostingRef.current = false;
 
     setScore(0);
@@ -217,6 +297,10 @@ export default function WormsArenaPage() {
     setPlayersAlive(BOT_COUNT + 1);
     setGameStatus("playing");
   }
+
+  // ========================================
+  // MOBILE POINTER CONTROL
+  // ========================================
 
   function handlePointerMove(
     event: React.PointerEvent<HTMLCanvasElement>
@@ -229,6 +313,10 @@ export default function WormsArenaPage() {
     };
   }
 
+  // ========================================
+  // BOOST CONTROL
+  // ========================================
+
   function startBoost() {
     boostingRef.current = true;
     setBoosting(true);
@@ -239,22 +327,32 @@ export default function WormsArenaPage() {
     setBoosting(false);
   }
 
+  // ========================================
+  // EXIT GAME
+  // ========================================
+
   function handleExit() {
     stopBoost();
     exitFullscreen();
     setGameStatus("ready");
   }
 
+  // ========================================
   // PART 2 CONTINUES BELOW
+  // ========================================
+  // ========================================
+  // DRAW FOOD
+  // ========================================
 
-  // FOOD DRAWING
   function drawFood(
     ctx: CanvasRenderingContext2D,
     food: Food,
-    camera: Point
+    camera: Point,
+    width: number,
+    height: number
   ) {
-    const x = food.x - camera.x;
-    const y = food.y - camera.y;
+    const x = food.x - camera.x + width / 2;
+    const y = food.y - camera.y + height / 2;
 
     const gradient = ctx.createRadialGradient(
       x - 2,
@@ -266,7 +364,7 @@ export default function WormsArenaPage() {
     );
 
     gradient.addColorStop(0, "#FFFFFF");
-    gradient.addColorStop(0.25, food.color);
+    gradient.addColorStop(0.3, food.color);
     gradient.addColorStop(1, food.color);
 
     ctx.beginPath();
@@ -286,21 +384,28 @@ export default function WormsArenaPage() {
     ctx.fill();
   }
 
-  // WORM DRAWING
+  // ========================================
+  // DRAW WORM
+  // ========================================
+
   function drawWorm(
     ctx: CanvasRenderingContext2D,
     worm: Worm,
-    camera: Point
+    camera: Point,
+    width: number,
+    height: number
   ) {
     if (!worm.alive || worm.segments.length === 0) return;
 
     for (let i = worm.segments.length - 1; i >= 0; i--) {
       const segment = worm.segments[i];
 
-      const x = segment.x - camera.x;
-      const y = segment.y - camera.y;
+      const x = segment.x - camera.x + width / 2;
+      const y = segment.y - camera.y + height / 2;
 
-      const size = worm.radius * (1 - i / (worm.segments.length * 2));
+      const size = worm.radius * (
+        1 - i / (worm.segments.length * 2)
+      );
 
       const gradient = ctx.createRadialGradient(
         x - size * 0.35,
@@ -325,14 +430,18 @@ export default function WormsArenaPage() {
       ctx.stroke();
     }
 
+    // WORM HEAD
     const head = worm.segments[0];
-    const hx = head.x - camera.x;
-    const hy = head.y - camera.y;
+
+    const hx = head.x - camera.x + width / 2;
+    const hy = head.y - camera.y + height / 2;
 
     ctx.save();
+
     ctx.translate(hx, hy);
     ctx.rotate(worm.angle);
 
+    // Eyes
     ctx.fillStyle = "#FFFFFF";
 
     ctx.beginPath();
@@ -340,6 +449,7 @@ export default function WormsArenaPage() {
     ctx.ellipse(5, 5, 4, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // Pupils
     ctx.fillStyle = "#111827";
 
     ctx.beginPath();
@@ -349,13 +459,22 @@ export default function WormsArenaPage() {
 
     ctx.restore();
 
+    // NAME TAG
     ctx.font = "bold 12px Arial";
     ctx.textAlign = "center";
     ctx.fillStyle = "#FFFFFF";
-    ctx.fillText(worm.name, hx, hy - 23);
+
+    ctx.fillText(
+      worm.name,
+      hx,
+      hy - 23
+    );
   }
 
-  // ARENA BACKGROUND
+  // ========================================
+  // DRAW ARENA
+  // ========================================
+
   function drawArena(
     ctx: CanvasRenderingContext2D,
     width: number,
@@ -391,27 +510,41 @@ export default function WormsArenaPage() {
     }
   }
 
-  // MOVE PLAYER
+  // ========================================
+  // PLAYER MOVEMENT
+  // ========================================
+
   function updatePlayer(worm: Worm) {
-    const target = pointerRef.current;
+    
 
     if (Math.hypot(target.x, target.y) > 5) {
-      const targetAngle = Math.atan2(target.y, target.x);
+      const targetAngle =
+   const target = pointerRef.current;
 
-      let difference = targetAngle - worm.angle;
+    if (Math.hypot(target.x, target.y) > 5) {
+      const targetAngle = Math.atan2(
+        target.y,
+        target.x
+      );
 
-      while (difference > Math.PI) difference -= Math.PI * 2;
-      while (difference < -Math.PI) difference += Math.PI * 2;
+      const difference = normalizeAngle(
+        targetAngle - worm.angle
+      );
 
       worm.angle += Math.max(
-        -0.08,
-        Math.min(0.08, difference)
+        -0.075,
+        Math.min(0.075, difference)
       );
     }
 
+    const normalSpeed = Math.max(
+      1.8,
+      2.7 - worm.length * 0.002
+    );
+
     const speed = boostingRef.current
-      ? worm.speed * 1.8
-      : worm.speed;
+      ? normalSpeed * 1.65
+      : normalSpeed;
 
     worm.x += Math.cos(worm.angle) * speed;
     worm.y += Math.sin(worm.angle) * speed;
@@ -421,20 +554,26 @@ export default function WormsArenaPage() {
       y: worm.y,
     });
 
-    const wantedLength = Math.max(22, worm.length);
-
-    while (worm.segments.length > wantedLength) {
+    while (worm.segments.length > worm.length) {
       worm.segments.pop();
     }
   }
 
-  // MOVE AI BOTS
-  function updateBot(worm: Worm, foods: Food[]) {
+  // ========================================
+  // SMART BOT MOVEMENT
+  // ========================================
+
+  function updateBot(
+    worm: Worm,
+    foods: Food[],
+    opponents: Worm[]
+  ) {
     if (!worm.alive) return;
 
     let target: Food | null = null;
     let nearest = Infinity;
 
+    // FOOD HUNTING
     for (const food of foods) {
       const d = distance(
         { x: worm.x, y: worm.y },
@@ -453,10 +592,39 @@ export default function WormsArenaPage() {
         target.x - worm.x
       );
 
-      let difference = targetAngle - worm.angle;
+      let difference = normalizeAngle(
+        targetAngle - worm.angle
+      );
 
-      while (difference > Math.PI) difference -= Math.PI * 2;
-      while (difference < -Math.PI) difference += Math.PI * 2;
+      // AVOID NEARBY WORMS
+      let avoidX = 0;
+      let avoidY = 0;
+
+      for (const opponent of opponents) {
+        if (!opponent.alive || opponent.id === worm.id) {
+          continue;
+        }
+
+        const dx = worm.x - opponent.x;
+        const dy = worm.y - opponent.y;
+        const d = Math.hypot(dx, dy);
+
+        if (d > 0 && d < 180) {
+          avoidX += dx / d;
+          avoidY += dy / d;
+        }
+      }
+
+      if (Math.hypot(avoidX, avoidY) > 0.1) {
+        const avoidAngle = Math.atan2(
+          avoidY,
+          avoidX
+        );
+
+        difference = normalizeAngle(
+          avoidAngle - worm.angle
+        );
+      }
 
       worm.angle += Math.max(
         -0.045,
@@ -464,6 +632,32 @@ export default function WormsArenaPage() {
       );
     }
 
+    // WALL AVOIDANCE
+    const margin = 250;
+    let wallAngle: number | null = null;
+
+    if (worm.x < margin) wallAngle = 0;
+    else if (worm.x > WORLD_SIZE - margin) {
+      wallAngle = Math.PI;
+    }
+
+    if (worm.y < margin) wallAngle = Math.PI / 2;
+    else if (worm.y > WORLD_SIZE - margin) {
+      wallAngle = -Math.PI / 2;
+    }
+
+    if (wallAngle !== null) {
+      const difference = normalizeAngle(
+        wallAngle - worm.angle
+      );
+
+      worm.angle += Math.max(
+        -0.04,
+        Math.min(0.04, difference)
+      );
+    }
+
+    // MOVE
     worm.x += Math.cos(worm.angle) * worm.speed;
     worm.y += Math.sin(worm.angle) * worm.speed;
 
@@ -477,7 +671,10 @@ export default function WormsArenaPage() {
     }
   }
 
+  // ========================================
   // WALL COLLISION
+  // ========================================
+
   function checkWallCollision(worm: Worm) {
     return (
       worm.x < 20 ||
@@ -487,12 +684,20 @@ export default function WormsArenaPage() {
     );
   }
 
+  // ========================================
   // SELF COLLISION
+  // ========================================
+
   function checkSelfCollision(worm: Worm) {
     const head = worm.segments[0];
 
+    if (!head) return false;
+
     for (let i = 12; i < worm.segments.length; i++) {
-      if (distance(head, worm.segments[i]) < worm.radius * 1.2) {
+      if (
+        distance(head, worm.segments[i]) <
+        worm.radius * 1.2
+      ) {
         return true;
       }
     }
@@ -500,20 +705,31 @@ export default function WormsArenaPage() {
     return false;
   }
 
-  // BOT COLLISION
-  function checkBotCollision(
-    player: Worm,
-    bots: Worm[]
+  // ========================================
+  // WORM BODY COLLISION
+  // ========================================
+
+  function checkWormCollision(
+    worm: Worm,
+    opponents: Worm[]
   ) {
-    const head = player.segments[0];
+    const head = worm.segments[0];
 
-    for (const bot of bots) {
-      if (!bot.alive) continue;
+    if (!head) return false;
 
-      for (let i = 0; i < bot.segments.length; i += 2) {
+    for (const opponent of opponents) {
+      if (!opponent.alive || opponent.id === worm.id) {
+        continue;
+      }
+
+      for (
+        let i = 5;
+        i < opponent.segments.length;
+        i += 2
+      ) {
         if (
-          distance(head, bot.segments[i]) <
-          player.radius + bot.radius * 0.8
+          distance(head, opponent.segments[i]) <
+          worm.radius + opponent.radius * 0.8
         ) {
           return true;
         }
@@ -523,9 +739,13 @@ export default function WormsArenaPage() {
     return false;
   }
 
+  // ========================================
   // PART 3 CONTINUES BELOW
-
+  // =======================================
+  // ========================================
   // GAME ANIMATION ENGINE
+  // ========================================
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -560,10 +780,16 @@ export default function WormsArenaPage() {
       const player = game.player;
 
       if (gameStatus === "playing" && player.alive) {
+        // PLAYER MOVEMENT
         updatePlayer(player);
 
+        // AI MOVEMENT
+        const allWorms = [player, ...game.bots];
+
         game.bots.forEach((bot) => {
-          if (bot.alive) updateBot(bot, game.foods);
+          if (bot.alive) {
+            updateBot(bot, game.foods, allWorms);
+          }
         });
 
         // PLAYER EATS FOOD
@@ -582,7 +808,7 @@ export default function WormsArenaPage() {
           }
         }
 
-        // BOT EATS FOOD
+        // BOTS EAT FOOD
         for (const bot of game.bots) {
           if (!bot.alive) continue;
 
@@ -602,12 +828,14 @@ export default function WormsArenaPage() {
           }
         }
 
-        // REPLACE EATEN FOOD
+        // REFILL FOOD
         if (game.foods.length < FOOD_COUNT) {
-          game.foods.push(...createFood(FOOD_COUNT - game.foods.length));
+          game.foods.push(
+            ...createFood(FOOD_COUNT - game.foods.length)
+          );
         }
 
-        // BOOST COST
+        // BOOST FOOD DROP
         if (boostingRef.current && player.length > 22) {
           if (Math.random() < 0.12) {
             player.length -= 1;
@@ -622,11 +850,11 @@ export default function WormsArenaPage() {
           }
         }
 
-        // PLAYER COLLISIONS
+        // PLAYER COLLISION
         if (
           checkWallCollision(player) ||
           checkSelfCollision(player) ||
-          checkBotCollision(player, game.bots)
+          checkWormCollision(player, game.bots)
         ) {
           player.alive = false;
           boostingRef.current = false;
@@ -634,12 +862,32 @@ export default function WormsArenaPage() {
           setGameStatus("over");
         }
 
-        // BOT COLLISIONS
+        // BOT COLLISION
         for (const bot of game.bots) {
           if (!bot.alive) continue;
 
-          if (checkWallCollision(bot) || checkSelfCollision(bot)) {
+          const opponents = [
+            player,
+            ...game.bots.filter((other) => other.id !== bot.id),
+          ];
+
+          if (
+            checkWallCollision(bot) ||
+            checkSelfCollision(bot) ||
+            checkWormCollision(bot, opponents)
+          ) {
             bot.alive = false;
+
+            // ELIMINATED BOT DROPS FOOD
+            for (let i = 0; i < 8; i++) {
+              game.foods.push({
+                x: bot.x + random(-35, 35),
+                y: bot.y + random(-35, 35),
+                radius: random(6, 10),
+                color: bot.color,
+                value: 1,
+              });
+            }
           }
         }
 
@@ -650,59 +898,30 @@ export default function WormsArenaPage() {
         // HUD UPDATE
         if (time - lastHudUpdate > 120) {
           setScore(player.score);
+
           setPlayersAlive(
             1 + game.bots.filter((bot) => bot.alive).length
           );
+
           lastHudUpdate = time;
         }
       }
 
-      // DRAW ARENA
+      // DRAW BACKGROUND
       drawArena(ctx, width, height, game.camera);
 
       // DRAW FOOD
       game.foods.forEach((food) => {
-        const screenX = food.x - game.camera.x + width / 2;
-        const screenY = food.y - game.camera.y + height / 2;
-
-        if (
-          screenX > -20 &&
-          screenX < width + 20 &&
-          screenY > -20 &&
-          screenY < height + 20
-        ) {
-          drawFood(
-            ctx,
-            food,
-            {
-              x: game.camera.x - width / 2,
-              y: game.camera.y - height / 2,
-            }
-          );
-        }
+        drawFood(ctx, food, game.camera, width, height);
       });
 
       // DRAW BOTS
       game.bots.forEach((bot) => {
-        drawWorm(
-          ctx,
-          bot,
-          {
-            x: game.camera.x - width / 2,
-            y: game.camera.y - height / 2,
-          }
-        );
+        drawWorm(ctx, bot, game.camera, width, height);
       });
 
       // DRAW PLAYER
-      drawWorm(
-        ctx,
-        player,
-        {
-          x: game.camera.x - width / 2,
-          y: game.camera.y - height / 2,
-        }
-      );
+      drawWorm(ctx, player, game.camera, width, height);
 
       animationRef.current = requestAnimationFrame(loop);
     };
@@ -718,8 +937,13 @@ export default function WormsArenaPage() {
     };
   }, [gameStatus]);
 
+  // ========================================
+  // GAME USER INTERFACE
+  // ========================================
+
   return (
     <main className="worms-game">
+
       <canvas
         ref={canvasRef}
         className="worms-canvas"
@@ -729,12 +953,14 @@ export default function WormsArenaPage() {
 
       {/* TOP HUD */}
       <div className="worms-hud">
+
         <div className="worms-hud-left">
           <div className="worms-brand">♛ THRONES</div>
           <div className="worms-subtitle">WORMS ARENA</div>
         </div>
 
         <div className="worms-hud-stats">
+
           <div className="worms-stat">
             <span>SCORE</span>
             <strong>{score}</strong>
@@ -749,15 +975,8 @@ export default function WormsArenaPage() {
             <span>ALIVE</span>
             <strong>{playersAlive}</strong>
           </div>
-        </div>
 
-        <button
-          className="worms-sound-btn"
-          onClick={() => setSoundEnabled(!soundEnabled)}
-          aria-label="Toggle sound"
-        >
-          {soundEnabled ? "🔊" : "🔇"}
-        </button>
+        </div>
       </div>
 
       {/* EXIT BUTTON */}
@@ -773,7 +992,9 @@ export default function WormsArenaPage() {
       {/* START SCREEN */}
       {gameStatus === "ready" && (
         <div className="worms-overlay">
+
           <div className="worms-start-card">
+
             <div className="worms-logo">♛</div>
 
             <h1>WORMS ARENA</h1>
@@ -783,6 +1004,7 @@ export default function WormsArenaPage() {
             </p>
 
             <div className="worms-start-info">
+
               <div>
                 <strong>10</strong>
                 <span>AI RIVALS</span>
@@ -797,28 +1019,31 @@ export default function WormsArenaPage() {
                 <strong>1</strong>
                 <span>ARENA</span>
               </div>
+
             </div>
 
             <button
               className="worms-play-btn"
               onClick={startGame}
             >
-              PLAY NOW
-              <span>➜</span>
+              PLAY NOW <span>➜</span>
             </button>
 
             <p className="worms-instruction">
               Move your finger to control your worm.
               Hold BOOST to move faster.
             </p>
+
           </div>
         </div>
       )}
 
-      {/* GAME OVER SCREEN */}
+      {/* GAME OVER */}
       {gameStatus === "over" && (
         <div className="worms-overlay">
+
           <div className="worms-start-card worms-over-card">
+
             <div className="worms-gameover-icon">☠</div>
 
             <h1>GAME OVER</h1>
@@ -840,8 +1065,7 @@ export default function WormsArenaPage() {
               className="worms-play-btn"
               onClick={restartGame}
             >
-              PLAY AGAIN
-              <span>➜</span>
+              PLAY AGAIN <span>➜</span>
             </button>
 
             <button
@@ -850,11 +1074,12 @@ export default function WormsArenaPage() {
             >
               BACK TO MENU
             </button>
+
           </div>
         </div>
       )}
 
-      {/* BOOST CONTROL */}
+      {/* BOOST BUTTON */}
       {gameStatus === "playing" && (
         <button
           className={`worms-boost-btn ${
@@ -873,12 +1098,13 @@ export default function WormsArenaPage() {
         </button>
       )}
 
-      {/* MOBILE CONTROL HINT */}
+      {/* CONTROL HINT */}
       {gameStatus === "playing" && (
         <div className="worms-control-hint">
           MOVE · EAT · GROW
         </div>
       )}
+
     </main>
   );
 }
