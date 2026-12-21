@@ -1,569 +1,425 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import BottomNavigation from "../../../components/BottomNavigation";
-import {
-  BOARD_SIZE,
-  DOWN,
-  LEFT,
-  RIGHT,
-  UP,
-  createGame,
-  enqueueDirection,
-  levelForScore,
-  speedForScore,
-  speedLabel,
-  stepGame,
-  type Direction,
-  type GameState,
-} from "./snake-engine";
 import "./snake.css";
 
-type GameStatus = "ready" | "playing" | "paused" | "over" | "won";
-type Sfx = "start" | "eat" | "over";
+type Point = {
+  x: number;
+  y: number;
+};
 
+type Direction = {
+  x: number;
+  y: number;
+};
+
+type GameStatus = "ready" | "playing" | "paused" | "over";
+
+const BOARD_SIZE = 21;
 const CELL_SIZE = 20;
-const LOGICAL_SIZE = BOARD_SIZE * CELL_SIZE;
-const SWIPE_DISTANCE = 18; // px a finger must travel before it counts as a turn
 
-const BEST_KEY = "thrones_snake_best";
-const SOUND_KEY = "thrones_snake_sound";
+const INITIAL_SNAKE: Point[] = [
+  { x: 10, y: 10 },
+  { x: 9, y: 10 },
+  { x: 8, y: 10 },
+];
 
-const KEY_TO_DIRECTION: Record<string, Direction> = {
-  arrowup: UP,
-  w: UP,
-  arrowdown: DOWN,
-  s: DOWN,
-  arrowleft: LEFT,
-  a: LEFT,
-  arrowright: RIGHT,
-  d: RIGHT,
+const INITIAL_DIRECTION: Direction = {
+  x: 1,
+  y: 0,
 };
 
-// Shown on the first screen. The engine never mutates state, so sharing it is safe.
-const PREVIEW_GAME: GameState = createGame(() => 0.75);
+function createFood(snake: Point[]): Point {
+  let food: Point;
 
-const SR_ONLY: React.CSSProperties = {
-  position: "absolute",
-  width: 1,
-  height: 1,
-  overflow: "hidden",
-  clip: "rect(0 0 0 0)",
-  whiteSpace: "nowrap",
-};
-
-/* ------------------------------------------------------------------ */
-/* Small helpers                                                       */
-/* ------------------------------------------------------------------ */
-
-// localStorage can throw (private mode, blocked storage), so never call it bare.
-function readStorage(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeStorage(key: string, value: string) {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    /* ignore: the game still works without saving */
-  }
-}
-
-type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
-
-/** Short synthesized sounds, no audio files. Created on first use (needs a user gesture). */
-function useSound(enabled: boolean) {
-  const audioRef = useRef<AudioContext | null>(null);
-  const enabledRef = useRef(enabled);
-
-  useEffect(() => {
-    enabledRef.current = enabled;
-  }, [enabled]);
-
-  useEffect(() => {
-    return () => {
-      void audioRef.current?.close();
-      audioRef.current = null;
+  do {
+    food = {
+      x: Math.floor(Math.random() * BOARD_SIZE),
+      y: Math.floor(Math.random() * BOARD_SIZE),
     };
-  }, []);
+  } while (
+    snake.some(
+      (part) => part.x === food.x && part.y === food.y
+    )
+  );
 
-  return useCallback((kind: Sfx) => {
-    if (!enabledRef.current) return;
-
-    try {
-      const Ctor =
-        window.AudioContext || (window as WebkitWindow).webkitAudioContext;
-      if (!Ctor) return;
-
-      const audio = audioRef.current ?? (audioRef.current = new Ctor());
-      if (audio.state === "suspended") void audio.resume();
-
-      const now = audio.currentTime;
-      const osc = audio.createOscillator();
-      const gain = audio.createGain();
-
-      const tones: Record<Sfx, [type: OscillatorType, from: number, to: number, length: number, volume: number]> = {
-        start: ["triangle", 440, 660, 0.14, 0.07],
-        eat: ["triangle", 620, 920, 0.09, 0.08],
-        over: ["sawtooth", 320, 90, 0.45, 0.07],
-      };
-      const [type, from, to, length, volume] = tones[kind];
-
-      osc.type = type;
-      osc.frequency.setValueAtTime(from, now);
-      osc.frequency.exponentialRampToValueAtTime(to, now + length);
-      gain.gain.setValueAtTime(volume, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
-
-      osc.connect(gain);
-      gain.connect(audio.destination);
-      osc.start(now);
-      osc.stop(now + length + 0.02);
-    } catch {
-      /* audio is optional */
-    }
-  }, []);
+  return food;
 }
-
-/** Rounded rectangle path that also works on browsers without ctx.roundRect. */
-function roundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  ctx.beginPath();
-
-  if (typeof ctx.roundRect === "function") {
-    ctx.roundRect(x, y, w, h, r);
-    return;
-  }
-
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-/** Board colors. They come from the CSS variables in snake.css, so the canvas always matches the page. */
-type Theme = {
-  board: string;
-  tile: string;
-  food: string;
-  head: string;
-  body: string;
-  glow: string;
-};
-
-const DEFAULT_THEME: Theme = {
-  board: "#09090d",
-  tile: "rgba(212,175,55,0.045)",
-  food: "#ff5c7a",
-  head: "#63e6be",
-  body: "#36bfa0",
-  glow: "#63e6be",
-};
-
-function readTheme(element: HTMLElement): Theme {
-  const css = window.getComputedStyle(element);
-  const get = (name: string, fallback: string) =>
-    css.getPropertyValue(name).trim() || fallback;
-
-  return {
-    board: get("--snake-board", DEFAULT_THEME.board),
-    tile: get("--snake-tile", DEFAULT_THEME.tile),
-    food: get("--snake-food", DEFAULT_THEME.food),
-    head: get("--snake-head", DEFAULT_THEME.head),
-    body: get("--snake-body", DEFAULT_THEME.body),
-    glow: get("--snake-glow", DEFAULT_THEME.glow),
-  };
-}
-
-function drawBoard(
-  ctx: CanvasRenderingContext2D,
-  game: GameState,
-  time: number,
-  theme: Theme
-) {
-  const size = game.size * CELL_SIZE;
-
-  // Board with a very light checker pattern.
-  ctx.fillStyle = theme.board;
-  ctx.fillRect(0, 0, size, size);
-
-  ctx.fillStyle = theme.tile;
-  for (let y = 0; y < game.size; y++) {
-    for (let x = 0; x < game.size; x++) {
-      if ((x + y) % 2 === 0) {
-        ctx.fillRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
-      }
-    }
-  }
-
-  // Food: gently pulsing glow.
-  if (game.food) {
-    const pulse = 1 + Math.sin(time / 220) * 0.12;
-
-    ctx.save();
-    ctx.fillStyle = theme.food;
-    ctx.shadowColor = theme.food;
-    ctx.shadowBlur = 14;
-    ctx.beginPath();
-    ctx.arc(
-      game.food.x * CELL_SIZE + CELL_SIZE / 2,
-      game.food.y * CELL_SIZE + CELL_SIZE / 2,
-      6.5 * pulse,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Snake: the body fades slightly towards the tail.
-  const padding = 2;
-  const last = Math.max(1, game.snake.length - 1);
-
-  for (let i = game.snake.length - 1; i >= 0; i--) {
-    const part = game.snake[i];
-    const fade = 1 - (i / last) * 0.45;
-
-    ctx.save();
-    ctx.globalAlpha = fade;
-    ctx.fillStyle = i === 0 ? theme.head : theme.body;
-    ctx.shadowColor = theme.glow;
-    ctx.shadowBlur = i === 0 ? 12 : 3;
-
-    roundedRect(
-      ctx,
-      part.x * CELL_SIZE + padding,
-      part.y * CELL_SIZE + padding,
-      CELL_SIZE - padding * 2,
-      CELL_SIZE - padding * 2,
-      i === 0 ? 6 : 5
-    );
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Eyes look in the direction of travel.
-  const head = game.snake[0];
-  const cx = head.x * CELL_SIZE + CELL_SIZE / 2;
-  const cy = head.y * CELL_SIZE + CELL_SIZE / 2;
-  const { x: fx, y: fy } = game.direction;
-
-  ctx.fillStyle = theme.board;
-  for (const side of [-1, 1]) {
-    ctx.beginPath();
-    ctx.arc(cx + fx * 3 + -fy * 3.6 * side, cy + fy * 3 + fx * 3.6 * side, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* Page                                                                */
-/* ------------------------------------------------------------------ */
 
 export default function SnakeArenaPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
-  const themeRef = useRef<Theme>(DEFAULT_THEME);
 
-  // The game state lives in a ref: it changes many times a second and React
-  // does not need to re-render for each step. Only score and status are React state.
-  const gameRef = useRef<GameState>(PREVIEW_GAME);
+  const gameRef = useRef({
+    snake: INITIAL_SNAKE,
+    food: createFood(INITIAL_SNAKE),
+    direction: INITIAL_DIRECTION,
+    nextDirection: INITIAL_DIRECTION,
+  });
+
   const statusRef = useRef<GameStatus>("ready");
-  const bestRef = useRef(0);
-  const touchOrigin = useRef<{ x: number; y: number } | null>(null);
-  const levelTimer = useRef<number | undefined>(undefined);
 
-  const [status, setStatus] = useState<GameStatus>("ready");
-  const [score, setScore] = useState(0);
-  const [bestScore, setBestScore] = useState(0);
-  const [isNewBest, setIsNewBest] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [levelUp, setLevelUp] = useState<number | null>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
-  const playSound = useSound(soundEnabled);
+  const [snake, setSnake] = useState<Point[]>(INITIAL_SNAKE);
 
-  const level = levelForScore(score);
-  const stepMs = speedForScore(score);
-
-  const changeStatus = useCallback((next: GameStatus) => {
-    statusRef.current = next;
-    setStatus(next);
-  }, []);
-
-  /* ---------- Saved settings ---------- */
-
-  useEffect(() => {
-    const best = Number(readStorage(BEST_KEY));
-    if (Number.isFinite(best) && best > 0) {
-      bestRef.current = best;
-      setBestScore(best);
-    }
-
-    if (readStorage(SOUND_KEY) === "off") setSoundEnabled(false);
-
-    return () => window.clearTimeout(levelTimer.current);
-  }, []);
-
-  const toggleSound = () => {
-    const next = !soundEnabled;
-    setSoundEnabled(next);
-    writeStorage(SOUND_KEY, next ? "on" : "off");
-  };
-
-  /* ---------- Drawing ---------- */
-
-  const paint = useCallback((time: number = performance.now()) => {
-    const ctx = ctxRef.current;
-    if (ctx) drawBoard(ctx, gameRef.current, time, themeRef.current);
-  }, []);
-
-  // Sharp canvas on high density screens.
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ratio = Math.min(window.devicePixelRatio || 1, 3);
-    canvas.width = Math.round(LOGICAL_SIZE * ratio);
-    canvas.height = Math.round(LOGICAL_SIZE * ratio);
-
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctxRef.current = ctx;
-    themeRef.current = readTheme(canvas);
-    paint();
-  }, [paint]);
-
-  // Repaint whenever the status changes while the loop is not running.
-  useEffect(() => {
-    if (status !== "playing") paint();
-  }, [status, paint]);
-
-  /* ---------- Game flow ---------- */
-
-  const finishGame = useCallback(
-    (result: "over" | "won", finalScore: number) => {
-      changeStatus(result);
-      playSound("over");
-
-      if (finalScore > bestRef.current) {
-        bestRef.current = finalScore;
-        setBestScore(finalScore);
-        setIsNewBest(true);
-        writeStorage(BEST_KEY, String(finalScore));
-      }
-    },
-    [changeStatus, playSound]
+  const [food, setFood] = useState<Point>(
+    gameRef.current.food
   );
 
-  const startGame = useCallback(() => {
-    gameRef.current = createGame();
-    setScore(0);
-    setIsNewBest(false);
-    setLevelUp(null);
-    changeStatus("playing");
-    playSound("start");
-  }, [changeStatus, playSound]);
+  const [score, setScore] = useState(0);
 
-  const pauseGame = useCallback(() => {
-    if (statusRef.current === "playing") changeStatus("paused");
-  }, [changeStatus]);
+  const [bestScore, setBestScore] = useState(0);
 
-  const resumeGame = useCallback(() => {
-    if (statusRef.current === "paused") changeStatus("playing");
-  }, [changeStatus]);
+  const [status, setStatus] = useState<GameStatus>("ready");
 
-  const togglePause = () => {
-    if (statusRef.current === "playing") pauseGame();
-    else resumeGame();
-  };
+  const [soundEnabled, setSoundEnabled] = useState(true);
 
-  const steer = useCallback((direction: Direction) => {
-    if (statusRef.current !== "playing") return;
-    gameRef.current = enqueueDirection(gameRef.current, direction);
+  const speed = Math.max(
+    65,
+    150 - Math.floor(score / 50) * 10
+  );
+
+  const changeStatus = useCallback((newStatus: GameStatus) => {
+    statusRef.current = newStatus;
+    setStatus(newStatus);
   }, []);
 
-  // Game loop: fixed time step, so the speed does not depend on the screen refresh rate.
+  // BEST SCORE
+
+  useEffect(() => {
+    const saved = localStorage.getItem("thrones_snake_best");
+
+    if (saved) {
+      setBestScore(Number(saved));
+    }
+  }, []);
+
+  // SAVE BEST SCORE
+
+  useEffect(() => {
+    if (score > bestScore) {
+      setBestScore(score);
+
+      localStorage.setItem(
+        "thrones_snake_best",
+        String(score)
+      );
+    }
+  }, [score, bestScore]);
+
+  // DRAW GAME BOARD
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx) return;
+
+    const width = BOARD_SIZE * CELL_SIZE;
+
+    ctx.clearRect(0, 0, width, width);
+
+    // Background
+
+    ctx.fillStyle = "#0B1020";
+
+    ctx.fillRect(0, 0, width, width);
+
+    // Grid
+
+    ctx.strokeStyle = "rgba(139,124,255,0.08)";
+    ctx.lineWidth = 1;
+
+    for (let i = 0; i <= BOARD_SIZE; i++) {
+      ctx.beginPath();
+
+      ctx.moveTo(i * CELL_SIZE, 0);
+
+      ctx.lineTo(i * CELL_SIZE, width);
+
+      ctx.stroke();
+
+      ctx.beginPath();
+
+      ctx.moveTo(0, i * CELL_SIZE);
+
+      ctx.lineTo(width, i * CELL_SIZE);
+
+      ctx.stroke();
+    }
+
+    // Food
+
+    ctx.fillStyle = "#FF647C";
+
+    ctx.shadowColor = "#FF647C";
+    ctx.shadowBlur = 12;
+
+    ctx.beginPath();
+
+    ctx.arc(
+      food.x * CELL_SIZE + CELL_SIZE / 2,
+      food.y * CELL_SIZE + CELL_SIZE / 2,
+      7,
+      0,
+      Math.PI * 2
+    );
+
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+
+    // Snake
+
+    snake.forEach((part, index) => {
+      const padding = 2;
+
+      ctx.fillStyle =
+        index === 0 ? "#63E6BE" : "#36BFA0";
+
+      ctx.shadowColor = "#63E6BE";
+      ctx.shadowBlur = index === 0 ? 10 : 3;
+
+      ctx.beginPath();
+
+      ctx.roundRect(
+        part.x * CELL_SIZE + padding,
+        part.y * CELL_SIZE + padding,
+        CELL_SIZE - padding * 2,
+        CELL_SIZE - padding * 2,
+        5
+      );
+
+      ctx.fill();
+    });
+
+    ctx.shadowBlur = 0;
+  }, [snake, food]);
+
+  // GAME LOOP
+
   useEffect(() => {
     if (status !== "playing") return;
 
-    let frame = 0;
-    let previous = performance.now();
-    let pending = 0;
+    const timer = window.setInterval(() => {
+      const game = gameRef.current;
 
-    const tick = (now: number) => {
-      // Clamp so a long freeze does not make the snake race ahead.
-      pending += Math.min(now - previous, 250);
-      previous = now;
+      game.direction = game.nextDirection;
 
-      let game = gameRef.current;
+      const head = game.snake[0];
 
-      while (pending >= speedForScore(game.score)) {
-        pending -= speedForScore(game.score);
+      const newHead = {
+        x: head.x + game.direction.x,
+        y: head.y + game.direction.y,
+      };
 
-        const before = game.score;
-        const result = stepGame(game);
-        game = result.state;
-        gameRef.current = game;
+      // WALL COLLISION
 
-        if (result.event === "ate" || result.event === "won") {
-          setScore(game.score);
-          playSound("eat");
-
-          const reached = levelForScore(game.score);
-          if (reached > levelForScore(before)) {
-            setLevelUp(reached);
-            window.clearTimeout(levelTimer.current);
-            levelTimer.current = window.setTimeout(() => setLevelUp(null), 1400);
-          }
-        }
-
-        if (result.event === "died" || result.event === "won") {
-          paint(now);
-          finishGame(result.event === "won" ? "won" : "over", game.score);
-          return; // loop ends: no new frame is requested
-        }
+      if (
+        newHead.x < 0 ||
+        newHead.x >= BOARD_SIZE ||
+        newHead.y < 0 ||
+        newHead.y >= BOARD_SIZE
+      ) {
+        changeStatus("over");
+        return;
       }
 
-      paint(now);
-      frame = window.requestAnimationFrame(tick);
-    };
+      const eating =
+        newHead.x === game.food.x &&
+        newHead.y === game.food.y;
 
-    frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
-  }, [status, paint, playSound, finishGame]);
+      const body = eating
+        ? game.snake
+        : game.snake.slice(0, -1);
 
-  // Pause automatically when the player leaves the tab or window.
+      // SELF COLLISION
+
+      if (
+        body.some(
+          (part) =>
+            part.x === newHead.x &&
+            part.y === newHead.y
+        )
+      ) {
+        changeStatus("over");
+        return;
+      }
+
+      const newSnake = [newHead, ...game.snake];
+
+      if (!eating) {
+        newSnake.pop();
+      } else {
+        const newScore = score + 10;
+
+        setScore(newScore);
+
+        game.food = createFood(newSnake);
+
+        setFood(game.food);
+      }
+
+      game.snake = newSnake;
+
+      setSnake([...newSnake]);
+
+    }, speed);
+
+    return () => window.clearInterval(timer);
+
+  }, [status, speed, score, changeStatus]);
+
+  // CHANGE DIRECTION
+
+  const move = useCallback((direction: Direction) => {
+    const current = gameRef.current.direction;
+
+    // Prevent reverse direction
+
+    if (
+      direction.x === -current.x &&
+      direction.y === -current.y
+    ) {
+      return;
+    }
+
+    gameRef.current.nextDirection = direction;
+
+  }, []);
+
+  // KEYBOARD CONTROLS
+
   useEffect(() => {
-    const onHidden = () => {
-      if (document.hidden) pauseGame();
+    const handleKey = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+
+      const keys = [
+        "arrowup",
+        "arrowdown",
+        "arrowleft",
+        "arrowright",
+        " ",
+      ];
+
+      if (keys.includes(key)) {
+        event.preventDefault();
+      }
+
+      if (key === "arrowup" || key === "w") {
+        move({ x: 0, y: -1 });
+      }
+
+      if (key === "arrowdown" || key === "s") {
+        move({ x: 0, y: 1 });
+      }
+
+      if (key === "arrowleft" || key === "a") {
+        move({ x: -1, y: 0 });
+      }
+
+      if (key === "arrowright" || key === "d") {
+        move({ x: 1, y: 0 });
+      }
+
+      if (key === " " || key === "escape") {
+        if (statusRef.current === "playing") {
+          changeStatus("paused");
+        } else if (
+          statusRef.current === "paused"
+        ) {
+          changeStatus("playing");
+        } else if (
+          statusRef.current === "ready"
+        ) {
+          startGame();
+        }
+      }
     };
 
-    document.addEventListener("visibilitychange", onHidden);
-    window.addEventListener("blur", pauseGame);
+    window.addEventListener("keydown", handleKey);
 
     return () => {
-      document.removeEventListener("visibilitychange", onHidden);
-      window.removeEventListener("blur", pauseGame);
-    };
-  }, [pauseGame]);
-
-  /* ---------- Keyboard ---------- */
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-
-      const key = event.key.toLowerCase();
-      const direction = KEY_TO_DIRECTION[key];
-
-      if (direction) {
-        event.preventDefault();
-        steer(direction);
-        return;
-      }
-
-      // Space and Enter on a focused button belong to that button.
-      const onButton =
-        event.target instanceof HTMLElement && event.target.closest("button");
-      if (onButton && (key === " " || key === "enter")) return;
-
-      const current = statusRef.current;
-
-      if (key === " " || key === "p" || key === "escape") {
-        event.preventDefault();
-
-        if (current === "playing") pauseGame();
-        else if (current === "paused") resumeGame();
-        else if (key === " ") startGame(); // ready, over or won
-        return;
-      }
-
-      if (key === "enter" && current !== "playing" && current !== "paused") {
-        event.preventDefault();
-        startGame();
-        return;
-      }
-
-      // R restarts from the pause or end screen, never in the middle of a run.
-      if (key === "r" && current !== "ready" && current !== "playing") {
-        event.preventDefault();
-        startGame();
-      }
+      window.removeEventListener("keydown", handleKey);
     };
 
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [steer, pauseGame, resumeGame, startGame]);
+  }, [move, changeStatus]);
 
-  /* ---------- Touch swipe ---------- */
+  // START GAME
 
-  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+  const startGame = () => {
+    const newSnake = [...INITIAL_SNAKE];
+
+    const newFood = createFood(newSnake);
+
+    gameRef.current = {
+      snake: newSnake,
+      food: newFood,
+      direction: INITIAL_DIRECTION,
+      nextDirection: INITIAL_DIRECTION,
+    };
+
+    setSnake(newSnake);
+
+    setFood(newFood);
+
+    setScore(0);
+
+    changeStatus("playing");
+  };
+
+  // PAUSE / RESUME
+
+  const togglePause = () => {
+    if (status === "playing") {
+      changeStatus("paused");
+    } else if (status === "paused") {
+      changeStatus("playing");
+    }
+  };
+
+  // TOUCH SWIPE
+
+  const handleTouchStart = (
+    event: React.TouchEvent<HTMLDivElement>
+  ) => {
     const touch = event.touches[0];
-    touchOrigin.current = { x: touch.clientX, y: touch.clientY };
+
+    touchStart.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+    };
   };
 
-  // Turn as soon as the finger has moved far enough, then measure the next swipe from there.
-  const handleTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
-    const origin = touchOrigin.current;
-    if (!origin) return;
+  const handleTouchEnd = (
+    event: React.TouchEvent<HTMLDivElement>
+  ) => {
+    if (!touchStart.current) return;
 
-    const touch = event.touches[0];
-    const dx = touch.clientX - origin.x;
-    const dy = touch.clientY - origin.y;
+    const touch = event.changedTouches[0];
 
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_DISTANCE) return;
+    const dx = touch.clientX - touchStart.current.x;
 
-    steer(
-      Math.abs(dx) > Math.abs(dy)
-        ? dx > 0 ? RIGHT : LEFT
-        : dy > 0 ? DOWN : UP
-    );
+    const dy = touch.clientY - touchStart.current.y;
 
-    touchOrigin.current = { x: touch.clientX, y: touch.clientY };
+    if (Math.abs(dx) > Math.abs(dy)) {
+      move({
+        x: dx > 0 ? 1 : -1,
+        y: 0,
+      });
+    } else {
+      move({
+        x: 0,
+        y: dy > 0 ? 1 : -1,
+      });
+    }
+
+    touchStart.current = null;
   };
-
-  const handleTouchEnd = () => {
-    touchOrigin.current = null;
-  };
-
-  /* ---------- Render ---------- */
-
-  const statusMessage =
-    status === "playing"
-      ? ""
-      : status === "paused"
-        ? "Game paused"
-        : status === "over"
-          ? `Game over. Score ${score}.`
-          : status === "won"
-            ? `You filled the arena. Score ${score}.`
-            : "Ready to play";
-
-  const dpad = (direction: Direction, label: string, symbol: string) => (
-    <button
-      type="button"
-      onPointerDown={() => steer(direction)}
-      onClick={() => steer(direction)}
-      aria-label={label}
-    >
-      {symbol}
-    </button>
-  );
 
   return (
     <main className="snake-page">
@@ -572,9 +428,9 @@ export default function SnakeArenaPage() {
 
       <header className="snake-header">
 
-        <Link href="/gaming" className="snake-back">
+        <a href="/gaming" className="snake-back">
           ← Gaming Arena
-        </Link>
+        </a>
 
         <div className="snake-brand">
           <span>THRONES</span>
@@ -608,12 +464,9 @@ export default function SnakeArenaPage() {
 
           <div className="snake-level">
             <span>LEVEL</span>
-            <strong>{level}</strong>
-            {levelUp !== null && (
-              <em className="snake-levelup" role="status">
-                LEVEL UP
-              </em>
-            )}
+            <strong>
+              {Math.floor(score / 50) + 1}
+            </strong>
           </div>
 
         </div>
@@ -624,7 +477,7 @@ export default function SnakeArenaPage() {
 
           <div className="snake-stat-card">
             <span>YOUR SCORE</span>
-            <strong aria-live="off">{score}</strong>
+            <strong>{score}</strong>
           </div>
 
           <div className="snake-stat-card">
@@ -634,7 +487,9 @@ export default function SnakeArenaPage() {
 
           <div className="snake-stat-card">
             <span>GAME SPEED</span>
-            <strong>{speedLabel(stepMs)}</strong>
+            <strong>
+              {speed <= 80 ? "FAST" : speed <= 120 ? "MEDIUM" : "NORMAL"}
+            </strong>
           </div>
 
         </div>
@@ -649,46 +504,29 @@ export default function SnakeArenaPage() {
               <i /> ARENA BOARD
             </span>
 
-            <div className="snake-board-actions">
-
-              <button
-                type="button"
-                className="snake-pause-btn snake-sound-btn"
-                onClick={toggleSound}
-                aria-pressed={soundEnabled}
-                aria-label={soundEnabled ? "Turn sound off" : "Turn sound on"}
-              >
-                {soundEnabled ? "🔊" : "🔇"}
-              </button>
-
-              <button
-                type="button"
-                className="snake-pause-btn"
-                onClick={togglePause}
-                disabled={status !== "playing" && status !== "paused"}
-              >
-                {status === "paused" ? "▶ Resume" : "Ⅱ Pause"}
-              </button>
-
-            </div>
+            <button
+              className="snake-pause-btn"
+              onClick={togglePause}
+              disabled={
+                status === "ready" || status === "over"
+              }
+            >
+              {status === "paused" ? "▶ Resume" : "Ⅱ Pause"}
+            </button>
 
           </div>
 
           <div
             className="snake-canvas-wrapper"
             onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
-            onTouchCancel={handleTouchEnd}
           >
 
             <canvas
               ref={canvasRef}
-              width={LOGICAL_SIZE}
-              height={LOGICAL_SIZE}
+              width={BOARD_SIZE * CELL_SIZE}
+              height={BOARD_SIZE * CELL_SIZE}
               className="snake-canvas"
-              role="img"
-              aria-label={`Snake game board. Score ${score}.`}
             />
 
             {status !== "playing" && (
@@ -705,7 +543,7 @@ export default function SnakeArenaPage() {
                       Enter the arena and beat your record.
                     </p>
 
-                    <button type="button" onClick={startGame}>
+                    <button onClick={startGame}>
                       START GAME
                     </button>
                   </>
@@ -717,21 +555,17 @@ export default function SnakeArenaPage() {
 
                     <p>Take a breath. Continue when ready.</p>
 
-                    <button type="button" onClick={resumeGame}>
+                    <button onClick={togglePause}>
                       RESUME GAME
                     </button>
                   </>
                 )}
 
-                {(status === "over" || status=== "won") && (
+                {status === "over" && (
                   <>
                     <div className="snake-overlay-icon">🏆</div>
 
-                    <h2>{status === "won" ? "Perfect Game!" : "Game Over!"}</h2>
-
-                    {isNewBest && (
-                      <span className="snake-newbest">NEW BEST SCORE</span>
-                    )}
+                    <h2>Game Over!</h2>
 
                     <p>
                       Your Score: <strong>{score}</strong>
@@ -741,7 +575,7 @@ export default function SnakeArenaPage() {
                       Best Score: <strong>{bestScore}</strong>
                     </p>
 
-                    <button type="button" onClick={startGame}>
+                    <button onClick={startGame}>
                       PLAY AGAIN
                     </button>
                   </>
@@ -753,14 +587,10 @@ export default function SnakeArenaPage() {
 
           </div>
 
-          <p style={SR_ONLY} role="status" aria-live="assertive">
-            {statusMessage}
-          </p>
-
           <div className="snake-board-footer">
             <span>● SNAKE</span>
             <span>● FOOD</span>
-            <span>GRID {BOARD_SIZE} × {BOARD_SIZE}</span>
+            <span>GRID 21 × 21</span>
           </div>
 
         </div>
@@ -773,18 +603,39 @@ export default function SnakeArenaPage() {
 
           <div className="snake-dpad">
 
-            {dpad(UP, "Move Up", "↑")}
+            <button
+              onClick={() => move({ x: 0, y: -1 })}
+              aria-label="Move Up"
+            >
+              ↑
+            </button>
 
             <div className="snake-middle-controls">
-              {dpad(LEFT, "Move Left", "←")}
-              {dpad(RIGHT, "Move Right", "→")}
+
+              <button
+                onClick={() => move({ x: -1, y: 0 })}
+                aria-label="Move Left"
+              >
+                ←
+              </button>
+
+              <button
+                onClick={() => move({ x: 1, y: 0 })}
+                aria-label="Move Right"
+              >
+                →
+              </button>
+
             </div>
 
-            {dpad(DOWN, "Move Down", "↓")}
+            <button
+              onClick={() => move({ x: 0, y: 1 })}
+              aria-label="Move Down"
+            >
+              ↓
+            </button>
 
           </div>
-
-          <p className="snake-hint">Or swipe anywhere on the board.</p>
 
         </div>
 
@@ -805,25 +656,25 @@ export default function SnakeArenaPage() {
             <div>
               <span>02</span>
               <strong>Avoid Walls</strong>
-              <p>Don&apos;t hit the arena boundaries.</p>
+              <p>Don't hit the arena boundaries.</p>
             </div>
 
             <div>
               <span>03</span>
               <strong>Avoid Yourself</strong>
-              <p>Don&apos;t let the snake hit its body.</p>
+              <p>Don't let the snake hit its body.</p>
             </div>
 
             <div>
               <span>04</span>
               <strong>Beat Your Record</strong>
-              <p>Earn 10 points for every food. Speed rises every level.</p>
+              <p>Earn 10 points for every food.</p>
             </div>
 
           </div>
 
           <p className="snake-keyboard-info">
-            Keyboard: Arrow Keys / WASD · Space or P: Pause / Resume · R: Restart
+            Keyboard: Arrow Keys / WASD · Space: Pause / Resume
           </p>
 
         </div>
