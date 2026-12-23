@@ -663,8 +663,7 @@ export default function WormsArenaPage() {
 
         applySkin(game, selectedSkin);
 
-        game.settings.sound = soundEnabled;
-
+        
         if (botsEnabled === false) {
   game.bots = [];
   game.worms = [game.player];
