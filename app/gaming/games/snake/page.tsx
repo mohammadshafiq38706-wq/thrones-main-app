@@ -666,8 +666,9 @@ export default function WormsArenaPage() {
         game.settings.sound = soundEnabled;
 
         if (botsEnabled === false) {
-          game.bots = [];
-        }
+  game.bots = [];
+  game.worms = [game.player];
+}
 
         game.running = true;
 
