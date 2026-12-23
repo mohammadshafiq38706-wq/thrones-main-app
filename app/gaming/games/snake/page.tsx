@@ -1461,11 +1461,13 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
   // JOYSTICK CONTROL
   // ===================================================
 
+  const game = gameRef.current;
+if (!game) return;
   const handleJoystickMove = useCallback((
     event: ReactPointerEvent<HTMLDivElement>
   ) => {
 
-    const powers = game.activePowers || [];
+    
 
 setActivePowers({
   speed: powers.includes("speed") ? 1 : 0,
