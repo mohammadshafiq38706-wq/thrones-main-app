@@ -3,8 +3,7 @@
 // =====================================================
 // THRONES WORMS ARENA
 // COMPLETE GAME INTERFACE
-// CORRECTED VERSION
-// PART 1 OF 3
+// MIDNIGHT ROYAL EDITION
 // =====================================================
 
 import {
@@ -58,8 +57,10 @@ type SkinOption = {
 };
 
 // =====================================================
-// SKIN OPTIONS
+// CONSTANTS
 // =====================================================
+
+const HIGH_SCORE_KEY = "thrones_worms_high_score";
 
 const SKINS: SkinOption[] = [
   {
@@ -104,6 +105,7 @@ const SKINS: SkinOption[] = [
 // =====================================================
 
 export default function WormsArenaPage() {
+
   // ===================================================
   // REFERENCES
   // ===================================================
@@ -124,6 +126,9 @@ export default function WormsArenaPage() {
     useRef<WormSoundManager | null>(null);
 
   const lastFrameRef =
+    useRef<number>(0);
+
+  const lastUIUpdateRef =
     useRef<number>(0);
 
   const joystickRef = useRef({
@@ -176,18 +181,39 @@ export default function WormsArenaPage() {
     });
 
   // ===================================================
-  // SKIN HELPER
+  // LOAD HIGH SCORE
+  // ===================================================
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(
+        HIGH_SCORE_KEY
+      );
+
+      if (saved) {
+        setHighScore(
+          Math.max(0, Number(saved) || 0)
+        );
+      }
+    } catch {
+      // Local storage unavailable.
+    }
+  }, []);
+
+  // ===================================================
+  // APPLY SKIN
   // ===================================================
 
   const applySkin = useCallback(
     (game: GameState, skinId: string) => {
+
       const skin =
         SKINS.find(item => item.id === skinId) ||
         SKINS[0];
 
       game.player.color = skin.color;
-      game.player.secondaryColor =
-        skin.secondaryColor;
+      game.player.eyeColor = skin.secondaryColor;
+      game.player.trailColor = skin.trailColor;
     },
     []
   );
@@ -197,6 +223,7 @@ export default function WormsArenaPage() {
   // ===================================================
 
   const resizeCanvas = useCallback(() => {
+
     const canvas = canvasRef.current;
 
     if (!canvas) return;
@@ -227,6 +254,7 @@ export default function WormsArenaPage() {
       0,
       0
     );
+
   }, []);
 
   // ===================================================
@@ -235,11 +263,13 @@ export default function WormsArenaPage() {
 
   const enterFullscreen = useCallback(
     async () => {
+
       const element = containerRef.current;
 
       if (!element) return;
 
       try {
+
         if (!document.fullscreenElement) {
           await element.requestFullscreen();
         }
@@ -258,19 +288,21 @@ export default function WormsArenaPage() {
           try {
             await orientation.lock("landscape");
           } catch {
-            // Orientation lock is not supported
-            // on every browser/device.
+            // Device may not support orientation lock.
           }
         }
 
         setIsFullscreen(
           Boolean(document.fullscreenElement)
         );
+
       } catch (error) {
+
         console.warn(
           "Fullscreen unavailable:",
           error
         );
+
       }
     },
     []
@@ -282,7 +314,9 @@ export default function WormsArenaPage() {
 
   const exitFullscreen = useCallback(
     async () => {
+
       try {
+
         if (document.fullscreenElement) {
           await document.exitFullscreen();
         }
@@ -300,11 +334,14 @@ export default function WormsArenaPage() {
         }
 
         setIsFullscreen(false);
+
       } catch (error) {
+
         console.warn(
           "Exit fullscreen unavailable:",
           error
         );
+
       }
     },
     []
@@ -315,17 +352,21 @@ export default function WormsArenaPage() {
   // ===================================================
 
   useEffect(() => {
+
     const sound = new WormSoundManager();
 
-    sound.enabled = soundEnabled;
+    sound.setEnabled(soundEnabled);
 
     soundRef.current = sound;
 
     return () => {
-      sound.dispose();
+
+      sound.destroy();
 
       soundRef.current = null;
+
     };
+
   }, []);
 
   // ===================================================
@@ -333,21 +374,25 @@ export default function WormsArenaPage() {
   // ===================================================
 
   useEffect(() => {
-    if (soundRef.current) {
-      soundRef.current.enabled = soundEnabled;
-    }
+
+    soundRef.current?.setEnabled(
+      soundEnabled
+    );
+
   }, [soundEnabled]);
 
   // ===================================================
-  // WINDOW AND FULLSCREEN EVENTS
+  // WINDOW EVENTS
   // ===================================================
 
   useEffect(() => {
+
     const handleResize = () => {
       resizeCanvas();
     };
 
     const handleFullscreenChange = () => {
+
       setIsFullscreen(
         Boolean(document.fullscreenElement)
       );
@@ -368,6 +413,7 @@ export default function WormsArenaPage() {
     resizeCanvas();
 
     return () => {
+
       window.removeEventListener(
         "resize",
         handleResize
@@ -377,8 +423,46 @@ export default function WormsArenaPage() {
         "fullscreenchange",
         handleFullscreenChange
       );
+
     };
+
   }, [resizeCanvas]);
+
+  // ===================================================
+  // RESET GAME UI
+  // ===================================================
+
+  const resetGameUI = useCallback(() => {
+
+    setScore(0);
+
+    setElapsed(0);
+
+    setLeaderboard([]);
+
+    setActivePowers({
+      speed: 0,
+      shield: false,
+      magnet: 0,
+      double: 0,
+    });
+
+    setJoystickPosition({
+      x: 0,
+      y: 0,
+    });
+
+    joystickRef.current = {
+      active: false,
+      x: 0,
+      y: 0,
+      pointerId: -1,
+    };
+
+    lastFrameRef.current = 0;
+    lastUIUpdateRef.current = 0;
+
+  }, []);
 
   // ===================================================
   // START GAME
@@ -386,6 +470,7 @@ export default function WormsArenaPage() {
 
   const startGame = useCallback(
     async () => {
+
       const game = createGame("classic");
 
       applySkin(game, selectedSkin);
@@ -398,40 +483,28 @@ export default function WormsArenaPage() {
 
       gameRef.current = game;
 
-      setScore(0);
-      setElapsed(0);
-      setLeaderboard([]);
-
-      setActivePowers({
-        speed: 0,
-        shield: false,
-        magnet: 0,
-        double: 0,
-      });
-
-      lastFrameRef.current = 0;
+      resetGameUI();
 
       setStatus("playing");
 
       await enterFullscreen();
+
     },
     [
       applySkin,
       selectedSkin,
       soundEnabled,
+      resetGameUI,
       enterFullscreen,
     ]
   );
-
-  // ===================================================
-  // END OF PART 1
-  // ===================================================
 
   // ===================================================
   // GAME LOOP
   // ===================================================
 
   useEffect(() => {
+
     if (status !== "playing") return;
 
     const canvas = canvasRef.current;
@@ -446,6 +519,7 @@ export default function WormsArenaPage() {
     let active = true;
 
     const gameLoop = (timestamp: number) => {
+
       if (!active) return;
 
       const currentGame = gameRef.current;
@@ -453,6 +527,7 @@ export default function WormsArenaPage() {
       if (!currentGame) return;
 
       if (!currentGame.running) {
+
         if (currentGame.gameOver) {
           setStatus("gameover");
         }
@@ -471,56 +546,80 @@ export default function WormsArenaPage() {
 
       lastFrameRef.current = timestamp;
 
-      // Update game.
+      // UPDATE GAME
+
       updateGame(
         currentGame,
         delta,
         soundRef.current || undefined
       );
 
-      // Render game.
-      const width = window.innerWidth;
-      const height = window.innerHeight;
+      // RENDER GAME
 
       renderGame(
         ctx,
         currentGame,
-        width,
-        height,
+        window.innerWidth,
+        window.innerHeight,
         timestamp
       );
 
-      // Update score.
-      const currentScore = Math.floor(
-        currentGame.player.score
-      );
+      // UPDATE UI ONLY EVERY 100 MS
 
-      setScore(currentScore);
+      if (
+        timestamp - lastUIUpdateRef.current >= 100
+      ) {
 
-      setHighScore(previous =>
-        Math.max(previous, currentScore)
-      );
+        lastUIUpdateRef.current = timestamp;
 
-      // Update elapsed time.
-      setElapsed(
-        currentGame.elapsedTime
-      );
+        const currentScore = Math.floor(
+          currentGame.player.score
+        );
 
-      // Update leaderboard.
-      setLeaderboard(
-        getLocalLeaderboard(currentGame)
-      );
+        setScore(currentScore);
 
-      // Update active powers.
-      setActivePowers({
-        speed: currentGame.player.speedTime,
-        shield: currentGame.player.shield,
-        magnet: currentGame.player.magnetTime,
-        double: currentGame.player.doubleTime,
-      });
+        setHighScore(previous => {
 
-      // Game over.
+          const next = Math.max(
+            previous,
+            currentScore
+          );
+
+          if (next > previous) {
+            try {
+              localStorage.setItem(
+                HIGH_SCORE_KEY,
+                String(next)
+              );
+            } catch {
+              // Storage unavailable.
+            }
+          }
+
+          return next;
+        });
+
+        setElapsed(
+          currentGame.elapsed
+        );
+
+        setLeaderboard(
+          getLocalLeaderboard(currentGame)
+        );
+
+        setActivePowers({
+          speed: currentGame.player.speedTime,
+          shield: currentGame.player.shield,
+          magnet: currentGame.player.magnetTime,
+          double: currentGame.player.doubleTime,
+        });
+
+      }
+
+      // GAME OVER
+
       if (currentGame.gameOver) {
+
         setStatus("gameover");
 
         soundRef.current?.gameOver();
@@ -530,15 +629,18 @@ export default function WormsArenaPage() {
 
       animationRef.current =
         requestAnimationFrame(gameLoop);
+
     };
 
     animationRef.current =
       requestAnimationFrame(gameLoop);
 
     return () => {
+
       active = false;
 
       if (animationRef.current !== null) {
+
         cancelAnimationFrame(
           animationRef.current
         );
@@ -547,7 +649,9 @@ export default function WormsArenaPage() {
       }
 
       lastFrameRef.current = 0;
+
     };
+
   }, [status]);
 
   // ===================================================
@@ -555,6 +659,7 @@ export default function WormsArenaPage() {
   // ===================================================
 
   const handlePause = useCallback(() => {
+
     const game = gameRef.current;
 
     if (!game) return;
@@ -562,6 +667,7 @@ export default function WormsArenaPage() {
     pauseGame(game);
 
     setStatus("paused");
+
   }, []);
 
   // ===================================================
@@ -569,6 +675,7 @@ export default function WormsArenaPage() {
   // ===================================================
 
   const handleResume = useCallback(() => {
+
     const game = gameRef.current;
 
     if (!game) return;
@@ -578,6 +685,7 @@ export default function WormsArenaPage() {
     lastFrameRef.current = 0;
 
     setStatus("playing");
+
   }, []);
 
   // ===================================================
@@ -586,6 +694,7 @@ export default function WormsArenaPage() {
 
   const handleRestart = useCallback(
     async () => {
+
       const game = restartGame("classic");
 
       applySkin(game, selectedSkin);
@@ -598,38 +707,48 @@ export default function WormsArenaPage() {
 
       gameRef.current = game;
 
-      setScore(0);
-      setElapsed(0);
-      setLeaderboard([]);
-
-      setActivePowers({
-        speed: 0,
-        shield: false,
-        magnet: 0,
-        double: 0,
-      });
-
-      lastFrameRef.current = 0;
+      resetGameUI();
 
       setStatus("playing");
 
       if (!document.fullscreenElement) {
         await enterFullscreen();
       }
+
     },
     [
       applySkin,
       selectedSkin,
       soundEnabled,
+      resetGameUI,
       enterFullscreen,
     ]
   );
+
+  // ===================================================
+  // MAIN MENU
+  // ===================================================
+
+  const handleMainMenu = useCallback(async () => {
+
+    const game = gameRef.current;
+
+    if (game) {
+      pauseGame(game);
+    }
+
+    await exitFullscreen();
+
+    setStatus("menu");
+
+  }, [exitFullscreen]);
 
   // ===================================================
   // BOOST START
   // ===================================================
 
   const handleBoostStart = useCallback(() => {
+
     const game = gameRef.current;
 
     if (!game) return;
@@ -640,6 +759,7 @@ export default function WormsArenaPage() {
     );
 
     soundRef.current?.boost();
+
   }, []);
 
   // ===================================================
@@ -647,6 +767,7 @@ export default function WormsArenaPage() {
   // ===================================================
 
   const handleBoostEnd = useCallback(() => {
+
     const game = gameRef.current;
 
     if (!game) return;
@@ -655,37 +776,42 @@ export default function WormsArenaPage() {
       game.player,
       false
     );
+
   }, []);
 
   // ===================================================
-  // JOYSTICK POINTER DOWN
+  // JOYSTICK DOWN
   // ===================================================
 
   const handleJoystickDown = useCallback(
     (
       event: ReactPointerEvent<HTMLDivElement>
     ) => {
+
       event.preventDefault();
 
       joystickRef.current.active = true;
+
       joystickRef.current.pointerId =
         event.pointerId;
 
       event.currentTarget.setPointerCapture(
         event.pointerId
       );
+
     },
     []
   );
 
   // ===================================================
-  // JOYSTICK POINTER MOVE
+  // JOYSTICK MOVE
   // ===================================================
 
   const handleJoystickMove = useCallback(
     (
       event: ReactPointerEvent<HTMLDivElement>
     ) => {
+
       if (!joystickRef.current.active) return;
 
       if (
@@ -714,14 +840,20 @@ export default function WormsArenaPage() {
       const length = Math.hypot(x, y);
 
       if (length > maxDistance) {
+
         x = (x / length) * maxDistance;
+
         y = (y / length) * maxDistance;
+
       }
 
       joystickRef.current.x = x;
       joystickRef.current.y = y;
 
-      setJoystickPosition({ x, y });
+      setJoystickPosition({
+        x,
+        y,
+      });
 
       const game = gameRef.current;
 
@@ -729,23 +861,27 @@ export default function WormsArenaPage() {
 
       const head = game.player.segments[0];
 
+      if (!head) return;
+
       setPlayerDirection(
         game,
         head.x + x,
         head.y + y
       );
+
     },
     []
   );
 
   // ===================================================
-  // JOYSTICK POINTER UP
+  // JOYSTICK UP
   // ===================================================
 
   const handleJoystickUp = useCallback(
     (
       event: ReactPointerEvent<HTMLDivElement>
     ) => {
+
       if (
         joystickRef.current.pointerId !==
         event.pointerId
@@ -754,6 +890,7 @@ export default function WormsArenaPage() {
       }
 
       joystickRef.current.active = false;
+
       joystickRef.current.pointerId = -1;
 
       joystickRef.current.x = 0;
@@ -763,6 +900,7 @@ export default function WormsArenaPage() {
         x: 0,
         y: 0,
       });
+
     },
     []
   );
@@ -775,6 +913,7 @@ export default function WormsArenaPage() {
     (
       event: ReactPointerEvent<HTMLCanvasElement>
     ) => {
+
       if (status !== "playing") return;
 
       const game = gameRef.current;
@@ -797,27 +936,30 @@ export default function WormsArenaPage() {
         rect.width,
         rect.height
       );
+
     },
     [status]
   );
 
   // ===================================================
   // KEYBOARD CONTROLS
-  // =================================================
-    useEffect(() => {
-  if (status !== "playing") return;
+  // ===================================================
 
-  const handleKeyDown = (
-    event: KeyboardEvent
-  ) => {
-    const game = gameRef.current;
+  useEffect(() => {
 
-    if (!game) return;
+    if (status !== "playing") return;
 
-    const key = event.key.toLowerCase();
+    const handleKeyDown = (
+      event: KeyboardEvent
+    ) => {
 
-    if (
-      [
+      const game = gameRef.current;
+
+      if (!game) return;
+
+      const key = event.key.toLowerCase();
+
+      const controlKeys = [
         "arrowup",
         "arrowdown",
         "arrowleft",
@@ -827,483 +969,476 @@ export default function WormsArenaPage() {
         "a",
         "s",
         "d",
-      ].includes(key)
-    ) {
-      event.preventDefault();
-    }
+      ];
 
-    if (key === "escape") {
-      event.preventDefault();
-      handlePause();
-      return;
-    }
+      if (controlKeys.includes(key)) {
+        event.preventDefault();
+      }
 
-    const head = game.player.segments[0];
+      if (key === "escape") {
 
-    if (!head) return;
+        event.preventDefault();
 
-    switch (key) {
-      case "arrowup":
-      case "w":
-        setPlayerDirection(
-          game,
-          head.x,
-          head.y - 100
-        );
-        break;
+        handlePause();
 
-      case "arrowdown":
-      case "s":
-        setPlayerDirection(
-          game,
-          head.x,
-          head.y + 100
-        );
-        break;
+        return;
+      }
 
-      case "arrowleft":
-      case "a":
-        setPlayerDirection(
-          game,
-          head.x - 100,
-          head.y
-        );
-        break;
+      const head = game.player.segments[0];
 
-      case "arrowright":
-      case "d":
-        setPlayerDirection(
-          game,
-          head.x + 100,
-          head.y
-        );
-        break;
+      if (!head) return;
 
-      case " ":
-        handleBoostStart();
-        break;
-    }
-  };
+      switch (key) {
 
-  const handleKeyUp = (
-    event: KeyboardEvent
-  ) => {
-    if (event.key === " ") {
-      handleBoostEnd();
-    }
-  };
+        case "arrowup":
+        case "w":
 
-  window.addEventListener(
-    "keydown",
-    handleKeyDown
-  );
+          setPlayerDirection(
+            game,
+            head.x,
+            head.y - 100
+          );
 
-  window.addEventListener(
-    "keyup",
-    handleKeyUp
-  );
+          break;
 
-  return () => {
-    window.removeEventListener(
+        case "arrowdown":
+        case "s":
+
+          setPlayerDirection(
+            game,
+            head.x,
+            head.y + 100
+          );
+
+          break;
+
+        case "arrowleft":
+        case "a":
+
+          setPlayerDirection(
+            game,
+            head.x - 100,
+            head.y
+          );
+
+          break;
+
+        case "arrowright":
+        case "d":
+
+          setPlayerDirection(
+            game,
+            head.x + 100,
+            head.y
+          );
+
+          break;
+
+        case " ":
+
+          handleBoostStart();
+
+          break;
+
+      }
+
+    };
+
+    const handleKeyUp = (
+      event: KeyboardEvent
+    ) => {
+
+      if (event.key === " ") {
+        handleBoostEnd();
+      }
+
+    };
+
+    window.addEventListener(
       "keydown",
       handleKeyDown
     );
 
-    window.removeEventListener(
+    window.addEventListener(
       "keyup",
       handleKeyUp
     );
+
+    return () => {
+
+      window.removeEventListener(
+        "keydown",
+        handleKeyDown
+      );
+
+      window.removeEventListener(
+        "keyup",
+        handleKeyUp
+      );
+
+    };
+
+  }, [
+    status,
+    handlePause,
+    handleBoostStart,
+    handleBoostEnd,
+  ]);
+
+  // ===================================================
+  // CLEANUP BOOST
+  // ===================================================
+
+  useEffect(() => {
+
+    return () => {
+
+      const game = gameRef.current;
+if (game) {
+      setWormBoost(game.player, false);
+    }
   };
-}, [
-  status,
-  handlePause,
-  handleBoostStart,
-  handleBoostEnd,
-]);
-  
+}, []);
 
-  // ===================================================
-  // FORMAT TIME
-  // ===================================================
+// ===================================================
+// FORMAT TIME
+// ===================================================
 
-  const formatTime = (seconds: number) => {
-    const minutes = Math.floor(
-      seconds / 60
-    );
+const formatTime = (seconds: number) => {
+  const minutes = Math.floor(seconds / 60);
 
-    const remainingSeconds = Math.floor(
-      seconds % 60
-    );
+  const remainingSeconds = Math.floor(seconds % 60);
 
-    return `${String(minutes).padStart(2, "0")}:${String(
-      remainingSeconds
-    ).padStart(2, "0")}`;
-  };
+  return `${String(minutes).padStart(2, "0")}:${String(
+    remainingSeconds
+  ).padStart(2, "0")}`;
+};
+// ===================================================
+// MAIN RENDER
+// ===================================================
 
-  // ===================================================
-  // END OF PART 2
-  // ===================================================
+return (
+  <main
+    ref={containerRef}
+    className="worms-game-root"
+  >
 
-  // ===================================================
-  // MAIN RENDER
-  // ===================================================
+    {/* GAME CANVAS */}
 
-  return (
-    <main
-      ref={containerRef}
-      className="worms-game-root"
-    >
-      {/* GAME CANVAS */}
+    <canvas
+      ref={canvasRef}
+      className="worms-game-canvas"
+      onPointerDown={handleCanvasPointer}
+    />
 
-      <canvas
-        ref={canvasRef}
-        className="worms-game-canvas"
-        onPointerDown={handleCanvasPointer}
-      />
+    {/* MAIN MENU */}
 
-      {/* ============================================= */}
-      {/* MAIN MENU */}
-      {/* ============================================= */}
+    {status === "menu" && (
+      <div className="worms-overlay">
+        <div className="worms-menu-card">
 
-      {status === "menu" && (
-        <div className="worms-overlay">
-          <div className="worms-menu-card">
-
-            <div className="worms-brand">
-              <span>THRONES</span>
-              <small>WORMS ARENA</small>
-            </div>
-
-            <h1>Worms Arena</h1>
-
-            <p>
-              Eat • Grow • Boost • Survive
-            </p>
-
-            <div className="worms-menu-stats">
-              <div>
-                <strong>10</strong>
-                <span>AI WORMS</span>
-              </div>
-
-              <div>
-                <strong>650</strong>
-                <span>FOOD ITEMS</span>
-              </div>
-
-              <div>
-                <strong>{highScore}</strong>
-                <span>BEST SCORE</span>
-              </div>
-            </div>
-
-            {/* SKINS */}
-
-            <h3>Choose Your Worm</h3>
-
-            <div className="worms-skin-grid">
-              {SKINS.map(skin => (
-                <button
-                  key={skin.id}
-                  type="button"
-                  className={
-                    selectedSkin === skin.id
-                      ? "worms-skin active"
-                      : "worms-skin"
-                  }
-                  onClick={() =>
-                    setSelectedSkin(skin.id)
-                  }
-                  title={skin.name}
-                >
-                  <span
-                    className="worms-skin-dot"
-                    style={{
-                      background: skin.color,
-                    }}
-                  />
-
-                  <small>{skin.name}</small>
-                </button>
-              ))}
-            </div>
-
-            {/* SOUND */}
-
-            <button
-              type="button"
-              className="worms-secondary-button"
-              onClick={() =>
-                setSoundEnabled(value => !value)
-              }
-            >
-              {soundEnabled
-                ? "🔊 Sound ON"
-                : "🔇 Sound OFF"}
-            </button>
-
-            {/* START */}
-
-            <button
-              type="button"
-              className="worms-primary-button"
-              onClick={startGame}
-            >
-              PLAY NOW
-            </button>
-
-            <div className="worms-menu-note">
-              THRONES — Beyond Entertainment
-            </div>
-
-          </div>
-        </div>
-      )}
-
-      {/* ============================================= */}
-      {/* GAME HUD */}
-      {/* ============================================= */}
-
-      {status === "playing" && (
-        <>
-          <div className="worms-hud-top">
-
-            <div className="worms-hud-brand">
-              <strong>THRONES</strong>
-              <small>WORMS ARENA</small>
-            </div>
-
-            <div className="worms-hud-score">
-              <small>SCORE</small>
-              <strong>{score}</strong>
-            </div>
-
-            <div className="worms-hud-time">
-              <small>TIME</small>
-              <strong>{formatTime(elapsed)}</strong>
-            </div>
-
-            <button
-              type="button"
-              className="worms-pause-button"
-              onClick={handlePause}
-            >
-              ⏸
-            </button>
-
+          <div className="worms-brand">
+            <span>THRONES</span>
+            <small>WORMS ARENA</small>
           </div>
 
-          {/* ACTIVE POWERS */}
+          <h1>Worms Arena</h1>
 
-          <div className="worms-power-indicators">
+          <p>Eat • Grow • Boost • Survive</p>
 
-            {activePowers.speed > 0 && (
-              <span className="power-speed">
-                ⚡ SPEED{" "}
-                {activePowers.speed.toFixed(0)}s
-              </span>
-            )}
+          <div className="worms-menu-stats">
+            <div>
+              <strong>10</strong>
+              <span>AI WORMS</span>
+            </div>
 
-            {activePowers.shield && (
-              <span className="power-shield">
-                ◆ SHIELD
-              </span>
-            )}
+            <div>
+              <strong>650</strong>
+              <span>FOOD ITEMS</span>
+            </div>
 
-            {activePowers.magnet > 0 && (
-              <span className="power-magnet">
-                🧲 MAGNET{" "}
-                {activePowers.magnet.toFixed(0)}s
-              </span>
-            )}
-
-            {activePowers.double > 0 && (
-              <span className="power-double">
-                2X SCORE{" "}
-                {activePowers.double.toFixed(0)}s
-              </span>
-            )}
-
-          </div>
-
-          {/* LEADERBOARD */}
-
-          <div className="worms-live-leaderboard">
-            <strong>🏆 LEADERBOARD</strong>
-
-            {leaderboard.slice(0, 5).map(
-              (worm, index) => (
-                <div
-                  key={worm.id}
-                  className={
-                    worm.id === "player"
-                      ? "worms-rank player-rank"
-                      : "worms-rank"
-                  }
-                >
-                  <span>
-                    {index + 1}. {worm.name}
-                  </span>
-
-                  <strong>
-                    {Math.floor(worm.score)}
-                  </strong>
-                </div>
-              )
-            )}
-          </div>
-
-          {/* MOBILE JOYSTICK */}
-
-          <div
-            className="worms-joystick-zone"
-            onPointerDown={handleJoystickDown}
-            onPointerMove={handleJoystickMove}
-            onPointerUp={handleJoystickUp}
-            onPointerCancel={handleJoystickUp}
-          >
-            <div className="worms-joystick-base">
-              <div
-                className="worms-joystick-knob"
-                style={{
-                  transform: `translate(
-                    calc(-50% + ${joystickPosition.x}px),
-                    calc(-50% + ${joystickPosition.y}px)
-                  )`,
-                }}
-              />
+            <div>
+              <strong>{highScore}</strong>
+              <span>BEST SCORE</span>
             </div>
           </div>
 
-          {/* BOOST BUTTON */}
+          <h3>Choose Your Worm</h3>
+
+          <div className="worms-skin-grid">
+            {SKINS.map(skin => (
+              <button
+                key={skin.id}
+                type="button"
+                className={
+                  selectedSkin === skin.id
+                    ? "worms-skin active"
+                    : "worms-skin"
+                }
+                onClick={() => setSelectedSkin(skin.id)}
+                title={skin.name}
+              >
+                <span
+                  className="worms-skin-dot"
+                  style={{ background: skin.color }}
+                />
+                <small>{skin.name}</small>
+              </button>
+            ))}
+          </div>
 
           <button
             type="button"
-            className="worms-boost-button"
-            onPointerDown={event => {
-              event.preventDefault();
-              handleBoostStart();
-            }}
-            onPointerUp={handleBoostEnd}
-            onPointerLeave={handleBoostEnd}
-            onPointerCancel={handleBoostEnd}
+            className="worms-secondary-button"
+            onClick={() => setSoundEnabled(value => !value)}
           >
-            ⚡
-            <span>BOOST</span>
+            {soundEnabled ? "🔊 Sound ON" : "🔇 Sound OFF"}
           </button>
-        </>
-      )}
 
-      {/* ============================================= */}
-      {/* PAUSE SCREEN */}
-      {/* ============================================= */}
+          <button
+            type="button"
+            className="worms-primary-button"
+            onClick={startGame}
+          >
+            PLAY NOW
+          </button>
 
-      {status === "paused" && (
-        <div className="worms-overlay">
-          <div className="worms-menu-card">
+          <div className="worms-menu-note">
+            THRONES — Beyond Entertainment
+          </div>
 
-            <div className="worms-brand">
-              <span>THRONES</span>
-              <small>WORMS ARENA</small>
-            </div>
+        </div>
+      </div>
+    )}
 
-            <h1>Game Paused</h1>
+    {/* GAME HUD */}
 
-            <div className="worms-result-score">
-              {score}
-              <small>YOUR SCORE</small>
-            </div>
+    {status === "playing" && (
+      <>
+        <div className="worms-hud-top">
 
-            <button
-              type="button"
-              className="worms-primary-button"
-              onClick={handleResume}
+          <div className="worms-hud-brand">
+            <strong>THRONES</strong>
+            <small>WORMS ARENA</small>
+          </div>
+
+          <div className="worms-hud-score">
+            <small>SCORE</small>
+            <strong>{score}</strong>
+          </div>
+
+          <div className="worms-hud-time">
+            <small>TIME</small>
+            <strong>{formatTime(elapsed)}</strong>
+          </div>
+
+          <button
+            type="button"
+            className="worms-pause-button"
+            onClick={handlePause}
+            aria-label="Pause game"
+          >
+            ⏸
+          </button>
+
+        </div>
+
+        {/* ACTIVE POWERS */}
+
+        <div className="worms-power-indicators">
+
+          {activePowers.speed > 0 && (
+            <span className="power-speed">
+              ⚡ SPEED {activePowers.speed.toFixed(0)}s
+            </span>
+          )}
+
+          {activePowers.shield && (
+            <span className="power-shield">
+              ◆ SHIELD
+            </span>
+          )}
+
+          {activePowers.magnet > 0 && (
+            <span className="power-magnet">
+              🧲 MAGNET {activePowers.magnet.toFixed(0)}s
+            </span>
+          )}
+
+          {activePowers.double > 0 && (
+            <span className="power-double">
+              2X SCORE {activePowers.double.toFixed(0)}s
+            </span>
+          )}
+
+        </div>
+
+        {/* LOCAL LEADERBOARD */}
+
+        <div className="worms-live-leaderboard">
+          <strong>🏆 LEADERBOARD</strong>
+
+          {leaderboard.slice(0, 5).map((worm, index) => (
+            <div
+              key={worm.id}
+              className={
+                worm.id === "player"
+                  ? "worms-rank player-rank"
+                  : "worms-rank"
+              }
             >
-              RESUME GAME
-            </button>
+              <span>
+                {index + 1}. {worm.name}
+              </span>
 
-            <button
-              type="button"
-              className="worms-secondary-button"
-              onClick={handleRestart}
-            >
-              RESTART GAME
-            </button>
+              <strong>
+                {Math.floor(worm.score)}
+              </strong>
+            </div>
+          ))}
+        </div>
 
-            <button
-              type="button"
-              className="worms-secondary-button"
-              onClick={() => {
-                void exitFullscreen();
-                setStatus("menu");
+        {/* MOBILE JOYSTICK */}
+
+        <div
+          className="worms-joystick-zone"
+          onPointerDown={handleJoystickDown}
+          onPointerMove={handleJoystickMove}
+          onPointerUp={handleJoystickUp}
+          onPointerCancel={handleJoystickUp}
+        >
+          <div className="worms-joystick-base">
+            <div
+              className="worms-joystick-knob"
+              style={{
+                transform: `translate(
+                  calc(-50% + ${joystickPosition.x}px),
+                  calc(-50% + ${joystickPosition.y}px)
+                )`,
               }}
-            >
-              MAIN MENU
-            </button>
-
+            />
           </div>
         </div>
-      )}
 
-      {/* ============================================= */}
-      {/* GAME OVER SCREEN */}
-      {/* ============================================= */}
+        {/* BOOST BUTTON */}
 
-      {status === "gameover" && (
-        <div className="worms-overlay">
-          <div className="worms-menu-card">
+        <button
+          type="button"
+          className="worms-boost-button"
+          onPointerDown={event => {
+            event.preventDefault();
+            handleBoostStart();
+          }}
+          onPointerUp={handleBoostEnd}
+          onPointerLeave={handleBoostEnd}
+          onPointerCancel={handleBoostEnd}
+        >
+          ⚡
+          <span>BOOST</span>
+        </button>
+      </>
+    )}
 
-            <div className="worms-gameover-icon">
-              💀
-            </div>
+    {/* PAUSE SCREEN */}
 
-            <div className="worms-brand">
-              <span>THRONES</span>
-              <small>WORMS ARENA</small>
-            </div>
+    {status === "paused" && (
+      <div className="worms-overlay">
+        <div className="worms-menu-card">
 
-            <h1>GAME OVER</h1>
-
-            <div className="worms-result-score">
-              {score}
-              <small>YOUR SCORE</small>
-            </div>
-
-            <div className="worms-menu-stats">
-              <div>
-                <strong>{highScore}</strong>
-                <span>BEST SCORE</span>
-              </div>
-
-              <div>
-                <strong>{formatTime(elapsed)}</strong>
-                <span>SURVIVAL TIME</span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="worms-primary-button"
-              onClick={handleRestart}
-            >
-              PLAY AGAIN
-            </button>
-
-            <button
-              type="button"
-              className="worms-secondary-button"
-              onClick={() => {
-                void exitFullscreen();
-                setStatus("menu");
-              }}
-            >
-              MAIN MENU
-            </button>
-
+          <div className="worms-brand">
+            <span>THRONES</span>
+            <small>WORMS ARENA</small>
           </div>
-        </div>
-      )}
 
-    </main>
-  );
+          <h1>Game Paused</h1>
+
+          <div className="worms-result-score">
+            {score}
+            <small>YOUR SCORE</small>
+          </div>
+
+          <button
+            type="button"
+            className="worms-primary-button"
+            onClick={handleResume}
+          >
+            RESUME GAME
+          </button>
+
+          <button
+            type="button"
+            className="worms-secondary-button"
+            onClick={handleRestart}
+          >
+            RESTART GAME
+          </button>
+
+          <button
+            type="button"
+            className="worms-secondary-button"
+            onClick={handleMainMenu}
+          >
+            MAIN MENU
+          </button>
+
+        </div>
+      </div>
+    )}
+
+    {/* GAME OVER SCREEN */}
+
+    {status === "gameover" && (
+      <div className="worms-overlay">
+        <div className="worms-menu-card">
+
+          <div className="worms-gameover-icon">
+            💀
+          </div>
+
+          <div className="worms-brand">
+            <span>THRONES</span>
+            <small>WORMS ARENA</small>
+          </div>
+
+          <h1>GAME OVER</h1>
+
+          <div className="worms-result-score">
+            {score}
+            <small>YOUR SCORE</small>
+          </div>
+
+          <div className="worms-menu-stats">
+            <div>
+              <strong>{highScore}</strong>
+              <span>BEST SCORE</span>
+            </div>
+
+            <div>
+              <strong>{formatTime(elapsed)}</strong>
+              <span>SURVIVAL TIME</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="worms-primary-button"
+            onClick={handleRestart}
+          >
+            PLAY AGAIN
+          </button>
+
+          <button
+            type="button"
+            className="worms-secondary-button"
+            onClick={handleMainMenu}
+          >
+            MAIN MENU
+          </button>
+
+        </div>
+      </div>
+    )}
+
+  </main>
+);
 }
