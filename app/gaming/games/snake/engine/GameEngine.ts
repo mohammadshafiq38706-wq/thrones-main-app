@@ -1,145 +1,166 @@
 // ============================================
 // THRONES WORMS ARENA
-// GAME ENGINE
-// PART 1 / 3
+// ULTIMATE GAME ENGINE V3-V12
+// MIDNIGHT ROYAL EDITION
 // ============================================
 
-export type Vector = {
+export interface Vector {
   x: number;
   y: number;
-};
+}
 
-export type WormSegment = {
+export interface Segment {
   x: number;
   y: number;
   radius: number;
-};
+}
 
-export type Food = {
+export interface Food {
   id: string;
   x: number;
   y: number;
   radius: number;
   color: string;
-  value: number;
-};
+  points: number;
+  emoji: string;
+  type: string;
+}
 
-export type PowerUp = {
+export interface PowerUp {
   id: string;
   x: number;
   y: number;
   radius: number;
+  color: string;
   type: "speed" | "shield" | "magnet" | "double";
-  color: string;
-};
+}
 
-export type ArenaObstacle = {
+export interface Obstacle {
   x: number;
   y: number;
   width: number;
   height: number;
   color: string;
-};
+}
 
-export type Worm = {
-  id: string;
-  name: string;
-
-  segments: WormSegment[];
-
-  direction: Vector;
-  targetDirection: Vector;
-
-  speed: number;
-  baseSpeed: number;
-
-  score: number;
-  length: number;
-
-  color: string;
-  secondaryColor: string;
-
-  isBot: boolean;
-  alive: boolean;
-
-  boost: boolean;
-  shield: boolean;
-
-  magnetTime: number;
-  speedTime: number;
-  doubleTime: number;
-};
-
-export type Arena = {
-  id: string;
-  name: string;
+export interface Arena {
   width: number;
   height: number;
   background: string;
   gridColor: string;
-  obstacles: ArenaObstacle[];
-};
+  obstacles: Obstacle[];
+}
 
-export type GameSettings = {
+export interface Worm {
+  id: string;
+  name: string;
+  segments: Segment[];
+  direction: Vector;
+  targetDirection: Vector;
+  color: string;
+  eyeColor: string;
+  trailColor: string;
+  alive: boolean;
+  boost: boolean;
+  shield: boolean;
+  score: number;
+  speed: number;
+  speedTime: number;
+  magnetTime: number;
+  doubleTime: number;
+  level: number;
+  xp: number;
+  kills: number;
+}
+
+export interface GameSettings {
   sound: boolean;
-  vibration: boolean;
+  music: boolean;
+  effects: boolean;
   showNames: boolean;
-  difficulty: "easy" | "normal" | "hard";
-};
+  batterySaver: boolean;
+  joystickSide: "left" | "right";
+}
 
-export type GameState = {
+export interface GameState {
+  player: Worm;
+  bots: Worm[];
+  foods: Food[];
+  powerUps: PowerUp[];
+  arena: Arena;
+  camera: Vector;
+  score: number;
+  elapsed: number;
   running: boolean;
   paused: boolean;
   gameOver: boolean;
-
-  score: number;
-  elapsedTime: number;
-
-  player: Worm;
-  bots: Worm[];
-
-  foods: Food[];
-  powerUps: PowerUp[];
-
-  arena: Arena;
   settings: GameSettings;
+  highScore: number;
+  foodCollected: number;
+  lastFoodSpawn: number;
+  lastPowerSpawn: number;
+  particles: Particle[];
+}
 
-  camera: Vector;
-};
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  color: string;
+  radius: number;
+}
 
 // ============================================
 // CONSTANTS
 // ============================================
 
-const WORLD_SIZE = 5000;
+const ARENA_WIDTH = 5000;
+const ARENA_HEIGHT = 5000;
 
-const FOOD_COLORS = [
-  "#FF5252",
-  "#FF9800",
-  "#FFEB3B",
-  "#4CAF50",
-  "#00BCD4",
-  "#2196F3",
-  "#9C27B0",
-  "#FF4081",
+const MAX_FOOD = 180;
+const MAX_POWERUPS = 12;
+const MAX_PARTICLES = 180;
+
+const FOOD_TYPES = [
+  { emoji: "🍎", color: "#FF5252", points: 5 },
+  { emoji: "🍊", color: "#FF9800", points: 5 },
+  { emoji: "🍉", color: "#4CAF50", points: 8 },
+  { emoji: "🍇", color: "#9C27B0", points: 8 },
+  { emoji: "🍓", color: "#F44336", points: 6 },
+  { emoji: "🍍", color: "#FFC107", points: 10 },
+  { emoji: "🍔", color: "#D99A42", points: 15 },
+  { emoji: "🍕", color: "#FF7043", points: 15 },
+  { emoji: "🥪", color: "#C49A6C", points: 12 },
+  { emoji: "🍩", color: "#E879F9", points: 12 },
+  { emoji: "🍒", color: "#E91E63", points: 5 },
+  { emoji: "🥝", color: "#8BC34A", points: 7 },
+];
+
+const BOT_NAMES = [
+  "Royal King",
+  "Shadow",
+  "Thunder",
+  "Neon Rider",
+  "Dark Beast",
+  "Purple Star",
+  "Emerald",
+  "Night Hunter",
+  "Speed Master",
+  "Dragon",
 ];
 
 const WORM_COLORS = [
   "#8B7CFF",
   "#63E6BE",
-  "#FF6B6B",
-  "#FFD166",
-  "#4CC9F0",
-  "#F72585",
-  "#B8F35B",
+  "#FF7043",
+  "#29B6F6",
+  "#F06292",
+  "#FFD54F",
+  "#AB47BC",
+  "#26A69A",
 ];
-
-const POWER_COLORS = {
-  speed: "#FFD166",
-  shield: "#4CC9F0",
-  magnet: "#B388FF",
-  double: "#FF70A6",
-};
 
 // ============================================
 // HELPERS
@@ -148,82 +169,128 @@ const POWER_COLORS = {
 const random = (min: number, max: number) =>
   Math.random() * (max - min) + min;
 
-const randomItem = <T,>(items: T[]): T =>
-  items[Math.floor(Math.random() * items.length)];
+const randomInt = (min: number, max: number) =>
+  Math.floor(random(min, max + 1));
 
 const distance = (
   a: Vector,
   b: Vector
-): number => {
-  return Math.hypot(a.x - b.x, a.y - b.y);
-};
+) => Math.hypot(a.x - b.x, a.y - b.y);
 
-const normalize = (vector: Vector): Vector => {
-  const length = Math.hypot(vector.x, vector.y) || 1;
+const normalize = (v: Vector): Vector => {
+  const length = Math.hypot(v.x, v.y);
+
+  if (length < 0.0001) {
+    return { x: 1, y: 0 };
+  }
 
   return {
-    x: vector.x / length,
-    y: vector.y / length,
+    x: v.x / length,
+    y: v.y / length,
   };
 };
 
-const createId = () =>
-  Math.random().toString(36).slice(2, 11);
+const randomPosition = (arena: Arena): Vector => ({
+  x: random(100, arena.width - 100),
+  y: random(100, arena.height - 100),
+});
 
 // ============================================
-// ARENA SYSTEM
+// SOUND MANAGER
 // ============================================
 
-export const createArena = (
-  arenaId = "classic"
-): Arena => {
-  const arena: Arena = {
-    id: arenaId,
-    name: "Classic Arena",
-    width: WORLD_SIZE,
-    height: WORLD_SIZE,
-    background: "#090D18",
-    gridColor: "rgba(139,124,255,0.08)",
-    obstacles: [],
-  };
+export class WormSoundManager {
+  private context: AudioContext | null = null;
 
-  if (arenaId === "forest") {
-    arena.name = "Mystic Forest";
-    arena.background = "#0B1916";
-    arena.gridColor = "rgba(99,230,190,0.08)";
+  private enabled = true;
+
+  private getContext() {
+    if (typeof window === "undefined") return null;
+
+    if (!this.context) {
+      const AudioContextClass =
+        window.AudioContext ||
+        (window as any).webkitAudioContext;
+
+      if (!AudioContextClass) return null;
+
+      this.context = new AudioContextClass();
+    }
+
+    if (this.context.state === "suspended") {
+      void this.context.resume();
+    }
+
+    return this.context;
   }
 
-  if (arenaId === "neon") {
-    arena.name = "Neon Arena";
-    arena.background = "#100B20";
-    arena.gridColor = "rgba(183,136,255,0.12)";
+  setEnabled(value: boolean) {
+    this.enabled = value;
   }
 
-  if (arenaId === "desert") {
-    arena.name = "Desert Arena";
-    arena.background = "#21170F";
-    arena.gridColor = "rgba(255,209,102,0.08)";
+  private tone(
+    frequency: number,
+    duration = 0.1,
+    type: OscillatorType = "sine"
+  ) {
+    if (!this.enabled) return;
+
+    const ctx = this.getContext();
+
+    if (!ctx) return;
+
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.value = frequency;
+
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+
+    gain.gain.exponentialRampToValueAtTime(
+      0.001,
+      ctx.currentTime + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(ctx.destination);
+
+    oscillator.start();
+
+    oscillator.stop(ctx.currentTime + duration);
   }
 
-  if (arenaId === "obstacles") {
-    arena.name = "Obstacle Arena";
+  eat() {
+    this.tone(650, 0.08);
+  }
 
-    for (let i = 0; i < 18; i++) {
-      arena.obstacles.push({
-        x: random(300, WORLD_SIZE - 300),
-        y: random(300, WORLD_SIZE - 300),
-        width: random(80, 180),
-        height: random(80, 180),
-        color: "#29334B",
-      });
+  powerUp() {
+    this.tone(900, 0.15, "triangle");
+    setTimeout(() => this.tone(1200, 0.12), 100);
+  }
+
+  gameOver() {
+    this.tone(250, 0.3, "sawtooth");
+  }
+
+  boost() {
+    this.tone(420, 0.06);
+  }
+
+  start() {
+    this.tone(520, 0.12);
+  }
+
+  destroy() {
+    if (this.context) {
+      void this.context.close();
+      this.context = null;
     }
   }
-
-  return arena;
-};
+}
 
 // ============================================
-// WORM CREATION
+// CREATE WORM
 // ============================================
 
 const createWorm = (
@@ -231,294 +298,203 @@ const createWorm = (
   x: number,
   y: number,
   color: string,
-  isBot = false
+  isPlayer = false
 ): Worm => {
-  const segments: WormSegment[] = [];
+  const segments: Segment[] = [];
 
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 8; i++) {
     segments.push({
       x: x - i * 15,
       y,
-      radius: Math.max(9, 17 - i * 0.25),
+      radius: 13 - i * 0.15,
     });
   }
 
   return {
-    id: createId(),
-    name,
+    id: crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random()}`,
 
+    name,
     segments,
 
-    direction: {
-      x: 1,
-      y: 0,
-    },
-
-    targetDirection: {
-      x: 1,
-      y: 0,
-    },
-
-    speed: isBot ? 2.2 : 2.8,
-    baseSpeed: isBot ? 2.2 : 2.8,
-
-    score: 0,
-    length: segments.length,
+    direction: { x: 1, y: 0 },
+    targetDirection: { x: 1, y: 0 },
 
     color,
-    secondaryColor: "#FFFFFF",
+    eyeColor: "#FFFFFF",
+    trailColor: color,
 
-    isBot,
     alive: true,
-
     boost: false,
     shield: false,
 
-    magnetTime: 0,
+    score: 0,
+    speed: isPlayer ? 3.2 : 2.6,
+
     speedTime: 0,
+    magnetTime: 0,
     doubleTime: 0,
+
+    level: 1,
+    xp: 0,
+    kills: 0,
   };
 };
 
 // ============================================
-// FOOD CREATION
+// CREATE FOOD
 // ============================================
 
-const createFood = (
-  arena: Arena
-): Food => {
-  const value = Math.floor(random(1, 6));
+const createFood = (arena: Arena): Food => {
+  const position = randomPosition(arena);
+
+  const type =
+    FOOD_TYPES[randomInt(0, FOOD_TYPES.length - 1)];
 
   return {
-    id: createId(),
-
-    x: random(100, arena.width - 100),
-    y: random(100, arena.height - 100),
-
-    radius: random(5, 11),
-
-    color: randomItem(FOOD_COLORS),
-
-    value,
+    id: `${Date.now()}-${Math.random()}`,
+    x: position.x,
+    y: position.y,
+    radius: random(9, 14),
+    color: type.color,
+    points: type.points,
+    emoji: type.emoji,
+    type: type.emoji,
   };
 };
 
 // ============================================
-// POWER-UP CREATION
+// CREATE POWER-UP
 // ============================================
 
-const createPowerUp = (
-  arena: Arena
-): PowerUp => {
-  const type = randomItem([
+const createPowerUp = (arena: Arena): PowerUp => {
+  const position = randomPosition(arena);
+
+  const types: PowerUp["type"][] = [
     "speed",
     "shield",
     "magnet",
     "double",
-  ] as const);
+  ];
+
+  const type = types[randomInt(0, 3)];
+
+  const colors = {
+    speed: "#FFB84D",
+    shield: "#4CC9F0",
+    magnet: "#8B7CFF",
+    double: "#FF78BE",
+  };
 
   return {
-    id: createId(),
-
-    x: random(150, arena.width - 150),
-    y: random(150, arena.height - 150),
-
+    id: `${Date.now()}-${Math.random()}`,
+    x: position.x,
+    y: position.y,
     radius: 17,
-
+    color: colors[type],
     type,
-
-    color: POWER_COLORS[type],
   };
 };
 
 // ============================================
-// GAME CREATION
+// CREATE ARENA
+// ============================================
+
+const createArena = (): Arena => ({
+  width: ARENA_WIDTH,
+  height: ARENA_HEIGHT,
+
+  background: "#090D18",
+  gridColor: "rgba(139,124,255,0.12)",
+
+  obstacles: [],
+});
+
+// ============================================
+// CREATE GAME
 // ============================================
 
 export const createGame = (
   arenaId = "classic"
 ): GameState => {
-  const arena = createArena(arenaId);
+  const arena = createArena();
 
   const player = createWorm(
     "YOU",
-    WORLD_SIZE / 2,
-    WORLD_SIZE / 2,
-    "#8B7CFF"
+    ARENA_WIDTH / 2,
+    ARENA_HEIGHT / 2,
+    "#8B7CFF",
+    true
   );
 
   const bots: Worm[] = [];
 
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 10; i++) {
+    const position = randomPosition(arena);
+
     bots.push(
       createWorm(
-        `Worm ${i + 1}`,
-        random(300, WORLD_SIZE - 300),
-        random(300, WORLD_SIZE - 300),
-        randomItem(WORM_COLORS),
-        true
+        BOT_NAMES[i],
+        position.x,
+        position.y,
+        WORM_COLORS[i % WORM_COLORS.length]
       )
     );
   }
 
   const foods: Food[] = [];
 
-  for (let i = 0; i < 350; i++) {
+  for (let i = 0; i < MAX_FOOD; i++) {
     foods.push(createFood(arena));
   }
 
   const powerUps: PowerUp[] = [];
 
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 5; i++) {
     powerUps.push(createPowerUp(arena));
   }
 
   return {
-    running: false,
-    paused: false,
-    gameOver: false,
-
-    score: 0,
-    elapsedTime: 0,
-
     player,
     bots,
-
     foods,
     powerUps,
-
     arena,
-
-    settings: {
-      sound: true,
-      vibration: true,
-      showNames: true,
-      difficulty: "normal",
-    },
 
     camera: {
       x: player.segments[0].x,
       y: player.segments[0].y,
     },
+
+    score: 0,
+    elapsed: 0,
+
+    running: false,
+    paused: false,
+    gameOver: false,
+
+    settings: {
+      sound: true,
+      music: false,
+      effects: true,
+      showNames: true,
+      batterySaver: false,
+      joystickSide: "left",
+    },
+
+    highScore: 0,
+    foodCollected: 0,
+
+    lastFoodSpawn: 0,
+    lastPowerSpawn: 0,
+
+    particles: [],
   };
 };
 
 // ============================================
-// PART 1 END
-// PART 2 IS CONTINUED BELOW
-// ============================================
-
-// ============================================
-// THRONES WORMS ARENA
-// GAME ENGINE
-// PART 2 / 3
-// ============================================
-
-// ============================================
-// SOUND MANAGER
-// ============================================
-
-export class WormSoundManager {
-  enabled = true;
-  private audio: AudioContext | null = null;
-
-  private getAudio() {
-    if (typeof window === "undefined") return null;
-
-    try {
-      if (!this.audio) {
-        const AudioContextClass =
-          window.AudioContext ||
-          (window as any).webkitAudioContext;
-
-        if (!AudioContextClass) return null;
-
-        this.audio = new AudioContextClass();
-      }
-
-      if (this.audio.state === "suspended") {
-        void this.audio.resume();
-      }
-
-      return this.audio;
-    } catch {
-      return null;
-    }
-  }
-
-  private play(
-    frequency: number,
-    duration: number,
-    type: OscillatorType = "sine"
-  ) {
-    if (!this.enabled) return;
-
-    const audio = this.getAudio();
-    if (!audio) return;
-
-    try {
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-
-      oscillator.type = type;
-      oscillator.frequency.value = frequency;
-
-      gain.gain.setValueAtTime(0.08, audio.currentTime);
-      gain.gain.exponentialRampToValueAtTime(
-        0.001,
-        audio.currentTime + duration
-      );
-
-      oscillator.connect(gain);
-      gain.connect(audio.destination);
-
-      oscillator.start();
-      oscillator.stop(audio.currentTime + duration);
-    } catch {
-      // Audio unavailable
-    }
-  }
-
-  eat() {
-    this.play(620, 0.08, "sine");
-  }
-
-  boost() {
-    this.play(180, 0.12, "sawtooth");
-  }
-
-  powerUp() {
-    this.play(880, 0.2, "sine");
-  }
-
-  gameOver() {
-    this.play(120, 0.5, "triangle");
-  }
-
-  dispose() {
-    if (this.audio) {
-      void this.audio.close();
-      this.audio = null;
-    }
-  }
-}
-
-// ============================================
-// FOOD REWARD
-// ============================================
-
-const getFoodReward = (
-  food: Food,
-  worm: Worm
-) => {
-  const multiplier =
-    worm.doubleTime > 0 ? 2 : 1;
-
-  return food.value * multiplier;
-};
-
-// ============================================
-// WORM MOVEMENT
+// MOVEMENT
 // ============================================
 
 const updateWormMovement = (
@@ -532,31 +508,25 @@ const updateWormMovement = (
 
   const head = worm.segments[0];
 
-  const target = normalize(worm.targetDirection);
+  const desired = normalize(worm.targetDirection);
 
   const turnSpeed = Math.min(1, 0.12 * delta);
 
   worm.direction = normalize({
     x:
       worm.direction.x +
-      (target.x - worm.direction.x) * turnSpeed,
+      (desired.x - worm.direction.x) * turnSpeed,
 
     y:
       worm.direction.y +
-      (target.y - worm.direction.y) * turnSpeed,
+      (desired.y - worm.direction.y) * turnSpeed,
   });
 
-  let speed = worm.baseSpeed;
+  let speed = worm.speed;
 
-  if (worm.speedTime > 0) {
-    speed *= 1.5;
-  }
+  if (worm.speedTime > 0) speed *= 1.45;
 
-  if (worm.boost) {
-    speed *= 1.8;
-  }
-
-  worm.speed = speed;
+  if (worm.boost) speed *= 1.65;
 
   const movement = speed * delta;
 
@@ -566,39 +536,29 @@ const updateWormMovement = (
   };
 
   if (
-    newHead.x < 20 ||
-    newHead.y < 20 ||
-    newHead.x > arena.width - 20 ||
-    newHead.y > arena.height - 20
+    newHead.x < 15 ||
+    newHead.y < 15 ||
+    newHead.x > arena.width - 15 ||
+    newHead.y > arena.height - 15
   ) {
-    worm.alive = false;
-    return;
-  }
-
-  for (const obstacle of arena.obstacles) {
-    const inside =
-      newHead.x > obstacle.x &&
-      newHead.x < obstacle.x + obstacle.width &&
-      newHead.y > obstacle.y &&
-      newHead.y < obstacle.y + obstacle.height;
-
-    if (inside) {
-      if (worm.shield) {
-        worm.shield = false;
-      } else {
-        worm.alive = false;
-        return;
-      }
+    if (!worm.shield) {
+      worm.alive = false;
+      return;
     }
+
+    newHead.x = Math.max(20, Math.min(arena.width - 20, newHead.x));
+    newHead.y = Math.max(20, Math.min(arena.height - 20, newHead.y));
   }
 
-  const previousHead = {
-    x: head.x,
-    y: head.y,
-  };
+  worm.segments.unshift({
+    x: newHead.x,
+    y: newHead.y,
+    radius: 13,
+  });
 
-  head.x = newHead.x;
-  head.y = newHead.y;
+  while (worm.segments.length > 8 + worm.score / 10) {
+    worm.segments.pop();
+  }
 
   for (let i = 1; i < worm.segments.length; i++) {
     const segment = worm.segments[i];
@@ -616,8 +576,6 @@ const updateWormMovement = (
       segment.y += (dy / dist) * move;
     }
   }
-
-  void previousHead;
 };
 
 // ============================================
@@ -654,22 +612,16 @@ export const setTouchDirection = (
 ) => {
   if (game.gameOver || game.paused) return;
 
-  const centerX = canvasWidth / 2;
-  const centerY = canvasHeight / 2;
-
-  const dx = touchX - centerX;
-  const dy = touchY - centerY;
+  const dx = touchX - canvasWidth / 2;
+  const dy = touchY - canvasHeight / 2;
 
   if (Math.hypot(dx, dy) < 5) return;
 
-  game.player.targetDirection = normalize({
-    x: dx,
-    y: dy,
-  });
+  game.player.targetDirection = normalize({ x: dx, y: dy });
 };
 
 // ============================================
-// BOOST SYSTEM
+// BOOST
 // ============================================
 
 export const setWormBoost = (
@@ -691,9 +643,7 @@ const updateBot = (
   arena: Arena,
   delta: number
 ) => {
-  if (!bot.alive || bot.segments.length === 0) {
-    return;
-  }
+  if (!bot.alive || bot.segments.length === 0) return;
 
   const head = bot.segments[0];
 
@@ -717,14 +667,61 @@ const updateBot = (
       x: nearestFood.x - head.x,
       y: nearestFood.y - head.y,
     });
-  } else {
-    bot.targetDirection = normalize({
-      x: random(-1, 1),
-      y: random(-1, 1),
+  }
+
+  // Arena boundary avoidance
+
+  const margin = 250;
+
+  if (head.x < margin) {
+    bot.targetDirection.x += 1;
+  }
+
+  if (head.x > arena.width - margin) {
+    bot.targetDirection.x -= 1;
+  }
+
+  if (head.y < margin) {
+    bot.targetDirection.y += 1;
+  }
+
+  if (head.y > arena.height - margin) {
+    bot.targetDirection.y -= 1;
+  }
+
+  bot.targetDirection = normalize(bot.targetDirection);
+
+  updateWormMovement(bot, arena, delta);
+};
+
+// ============================================
+// PARTICLES
+// ============================================
+
+const addParticles = (
+  game: GameState,
+  x: number,
+  y: number,
+  color: string
+) => {
+  for (let i = 0; i < 7; i++) {
+    game.particles.push({
+      x,
+      y,
+      vx: random(-2, 2),
+      vy: random(-2, 2),
+      life: 30,
+      color,
+      radius: random(2, 5),
     });
   }
 
-  updateWormMovement(bot, arena, delta);
+  if (game.particles.length > MAX_PARTICLES) {
+    game.particles.splice(
+      0,
+      game.particles.length - MAX_PARTICLES
+    );
+  }
 };
 
 // ============================================
@@ -734,40 +731,34 @@ const updateBot = (
 const collectFood = (
   worm: Worm,
   foods: Food[],
+  game: GameState,
   sound?: WormSoundManager
 ) => {
-  if (!worm.alive || worm.segments.length === 0) {
-    return;
-  }
+  if (!worm.alive || !worm.segments.length) return;
 
   const head = worm.segments[0];
 
   for (let i = foods.length - 1; i >= 0; i--) {
     const food = foods[i];
 
-    const dist = Math.hypot(
-      head.x - food.x,
-      head.y - food.y
-    );
+    if (
+      Math.hypot(
+        head.x - food.x,
+        head.y - food.y
+      ) < 22 + food.radius
+    ) {
+      const multiplier = worm.doubleTime > 0 ? 2 : 1;
 
-    if (dist < 22 + food.radius) {
-      const reward = getFoodReward(food, worm);
+      worm.score += food.points * multiplier;
+      worm.xp += food.points;
 
-      worm.score += reward;
-      worm.length += reward;
-
-      const tail =
-        worm.segments[worm.segments.length - 1];
-
-      for (let j = 0; j < reward; j++) {
-        worm.segments.push({
-          x: tail.x,
-          y: tail.y,
-          radius: 15,
-        });
-      }
+      worm.level = 1 + Math.floor(worm.xp / 100);
 
       foods.splice(i, 1);
+
+      game.foodCollected++;
+
+      addParticles(game, food.x, food.y, food.color);
 
       sound?.eat();
     }
@@ -783,24 +774,22 @@ const collectPowerUps = (
   powerUps: PowerUp[],
   sound?: WormSoundManager
 ) => {
-  if (!worm.alive || worm.segments.length === 0) {
-    return;
-  }
+  if (!worm.alive || !worm.segments.length) return;
 
   const head = worm.segments[0];
 
   for (let i = powerUps.length - 1; i >= 0; i--) {
     const power = powerUps[i];
 
-    const dist = Math.hypot(
-      head.x - power.x,
-      head.y - power.y
-    );
-
-    if (dist < 25 + power.radius) {
+    if (
+      Math.hypot(
+        head.x - power.x,
+        head.y - power.y
+      ) < 25 + power.radius
+    ) {
       switch (power.type) {
         case "speed":
-          worm.speedTime = 600;
+          worm.speedTime = 10000;
           break;
 
         case "shield":
@@ -808,11 +797,11 @@ const collectPowerUps = (
           break;
 
         case "magnet":
-          worm.magnetTime = 600;
+          worm.magnetTime = 10000;
           break;
 
         case "double":
-          worm.doubleTime = 600;
+          worm.doubleTime = 10000;
           break;
       }
 
@@ -824,262 +813,201 @@ const collectPowerUps = (
 };
 
 // ============================================
-// TIMER UPDATES
+// TIMERS
 // ============================================
 
 const updateWormTimers = (
   worm: Worm,
-  delta: number
+  deltaMs: number
 ) => {
-  worm.speedTime = Math.max(
-    0,
-    worm.speedTime - delta
-  );
-
-  worm.magnetTime = Math.max(
-    0,
-    worm.magnetTime - delta
-  );
-
-  worm.doubleTime = Math.max(
-    0,
-    worm.doubleTime - delta
-  );
+  worm.speedTime = Math.max(0, worm.speedTime - deltaMs);
+  worm.magnetTime = Math.max(0, worm.magnetTime - deltaMs);
+  worm.doubleTime = Math.max(0, worm.doubleTime - deltaMs);
 };
 
 // ============================================
-// PAUSE / RESUME
+// COLLISION
 // ============================================
 
-export const pauseGame = (
-  game: GameState
-) => {
-  if (game.gameOver) return;
-
-  game.paused = true;
-  game.running = false;
-};
-
-export const resumeGame = (
-  game: GameState
-) => {
-  if (game.gameOver) return;
-
-  game.paused = false;
-  game.running = true;
-};
-
-// ============================================
-// PART 2 END
-// PART 3 IS CONTINUED BELOW
-// ============================================
-// ============================================
-// THRONES WORMS ARENA
-// GAME ENGINE
-// PART 3 / 3
-// ============================================
-
-// ============================================
-// WORM COLLISION
-// ============================================
-
-const checkWormCollision = (
+const checkCollisions = (
   worm: Worm,
-  opponents: Worm[]
+  others: Worm[],
+  game: GameState
 ) => {
-  if (!worm.alive || worm.segments.length === 0) {
-    return;
-  }
+  if (!worm.alive || worm.segments.length === 0) return;
 
   const head = worm.segments[0];
 
-  for (const opponent of opponents) {
-    if (
-      !opponent.alive ||
-      opponent.segments.length < 5
-    ) {
-      continue;
-    }
+  for (const other of others) {
+    if (!other.alive || other.id === worm.id) continue;
 
-    for (
-      let i = 3;
-      i < opponent.segments.length;
-      i++
-    ) {
-      const segment = opponent.segments[i];
+    for (let i = 3; i < other.segments.length; i++) {
+      const segment = other.segments[i];
 
-      const dist = Math.hypot(
-        head.x - segment.x,
-        head.y - segment.y
-      );
-
-      if (dist < 18) {
+      if (
+        Math.hypot(
+          head.x - segment.x,
+          head.y - segment.y
+        ) < 17
+      ) {
         if (worm.shield) {
           worm.shield = false;
-        } else {
-          worm.alive = false;
+          break;
         }
 
-        return;
+        worm.alive = false;
+
+        // Dead worm drops food
+
+        for (
+          let j = 0;
+          j < other.segments.length;
+          j += 3
+        ) {
+          const body = other.segments[j];
+
+          game.foods.push({
+            id: `${Date.now()}-${Math.random()}`,
+            x: body.x,
+            y: body.y,
+            radius: 12,
+            color: other.color,
+            points: 8,
+            emoji: "✨",
+            type: "bonus",
+          });
+        }
+
+        break;
       }
     }
   }
 };
 
 // ============================================
-// MAGNET POWER-UP
-// ============================================
-
-const applyMagnet = (
-  worm: Worm,
-  foods: Food[]
-) => {
-  if (
-    worm.magnetTime <= 0 ||
-    worm.segments.length === 0
-  ) {
-    return;
-  }
-
-  const head = worm.segments[0];
-
-  for (const food of foods) {
-    const dx = head.x - food.x;
-    const dy = head.y - food.y;
-
-    const dist = Math.hypot(dx, dy);
-
-    if (dist < 180 && dist > 1) {
-      food.x += (dx / dist) * 2;
-      food.y += (dy / dist) * 2;
-    }
-  }
-};
-
-// ============================================
-// GAME UPDATE
+// UPDATE GAME
 // ============================================
 
 export const updateGame = (
   game: GameState,
-  deltaFrames: number,
+  delta: number,
   sound?: WormSoundManager
 ) => {
   if (
-    !game.running ||
+    game.gameOver ||
     game.paused ||
-    game.gameOver
+    !game.running
   ) {
     return;
   }
 
-  const delta = Math.min(
-    Math.max(deltaFrames, 0),
-    3
+  // Accept milliseconds or frame-based delta.
+
+  const deltaMs = delta > 10 ? delta : delta * 16.67;
+
+  const frameDelta = Math.min(
+    2,
+    Math.max(0, deltaMs / 16.67)
   );
 
-  game.elapsedTime += delta / 60;
-
-  // PLAYER MOVEMENT
+  game.elapsed += deltaMs;
 
   updateWormMovement(
     game.player,
     game.arena,
-    delta
+    frameDelta
   );
-
-  // PLAYER TIMERS
-
-  updateWormTimers(game.player, delta);
-
-  // BOT MOVEMENT
 
   for (const bot of game.bots) {
     updateBot(
       bot,
       game.foods,
       game.arena,
-      delta
-    );
-
-    updateWormTimers(bot, delta);
-  }
-
-  // MAGNET
-
-  applyMagnet(
-    game.player,
-    game.foods
-  );
-
-  // FOOD COLLECTION
-
-  collectFood(
-    game.player,
-    game.foods,
-    sound
-  );
-
-  for (const bot of game.bots) {
-    collectFood(bot, game.foods);
-  }
-
-  // POWER-UP COLLECTION
-
-  collectPowerUps(
-    game.player,
-    game.powerUps,
-    sound
-  );
-
-  for (const bot of game.bots) {
-    collectPowerUps(bot, game.powerUps);
-  }
-
-  // COLLISION
-
-  checkWormCollision(
-    game.player,
-    game.bots
-  );
-
-  for (const bot of game.bots) {
-    checkWormCollision(
-      bot,
-      [game.player, ...game.bots.filter(
-        item => item.id !== bot.id
-      )]
+      frameDelta
     );
   }
 
-  // FOOD REFILL
+  const allWorms = [game.player, ...game.bots];
 
-  while (game.foods.length < 350) {
-    game.foods.push(
-      createFood(game.arena)
+  for (const worm of allWorms) {
+    collectFood(worm, game.foods, game, sound);
+
+    collectPowerUps(
+      worm,
+      game.powerUps,
+      sound
+    );
+
+    updateWormTimers(worm, deltaMs);
+
+    if (worm.magnetTime > 0) {
+      const head = worm.segments[0];
+
+      for (const food of game.foods) {
+        const dist = Math.hypot(
+          head.x - food.x,
+          head.y - food.y
+        );
+
+        if (dist < 180) {
+          food.x += (head.x - food.x) * 0.025;
+          food.y += (head.y - food.y) * 0.025;
+        }
+      }
+    }
+  }
+
+  // Collision detection
+
+  for (const worm of allWorms) {
+    checkCollisions(
+      worm,
+      allWorms,
+      game
     );
   }
 
-  // POWER-UP REFILL
+  // Food respawn
 
-  if (
-    game.powerUps.length < 12 &&
-    Math.random() < 0.01
-  ) {
-    game.powerUps.push(
-      createPowerUp(game.arena)
-    );
+  if (game.foods.length < MAX_FOOD) {
+    game.lastFoodSpawn += deltaMs;
+
+    if (game.lastFoodSpawn > 250) {
+      game.foods.push(createFood(game.arena));
+      game.lastFoodSpawn = 0;
+    }
   }
 
-  // PLAYER SCORE
+  // Power-up respawn
+
+  if (game.powerUps.length < MAX_POWERUPS) {
+    game.lastPowerSpawn += deltaMs;
+
+    if (game.lastPowerSpawn > 5000) {
+      game.powerUps.push(createPowerUp(game.arena));
+      game.lastPowerSpawn = 0;
+    }
+  }
+
+  // Particle updates
+
+  game.particles = game.particles.filter(particle => {
+    particle.x += particle.vx * frameDelta;
+    particle.y += particle.vy * frameDelta;
+    particle.life -= frameDelta;
+
+    return particle.life > 0;
+  });
+
+  // Score
 
   game.score = game.player.score;
 
-  // CAMERA FOLLOW
+  // Camera follow
 
-  if (game.player.segments.length > 0) {
-    const head = game.player.segments[0];
+  const head = game.player.segments[0];
 
+  if (head) {
     game.camera.x +=
       (head.x - game.camera.x) * 0.12;
 
@@ -1087,7 +1015,7 @@ export const updateGame = (
       (head.y - game.camera.y) * 0.12;
   }
 
-  // GAME OVER
+  // Game over
 
   if (!game.player.alive) {
     game.gameOver = true;
@@ -1108,7 +1036,7 @@ const drawFood = (
   ctx.save();
 
   ctx.shadowColor = food.color;
-  ctx.shadowBlur = 12;
+  ctx.shadowBlur = 15;
 
   const gradient = ctx.createRadialGradient(
     food.x - 3,
@@ -1120,28 +1048,32 @@ const drawFood = (
   );
 
   gradient.addColorStop(0, "#FFFFFF");
-  gradient.addColorStop(0.3, food.color);
+  gradient.addColorStop(0.35, food.color);
   gradient.addColorStop(1, "#263047");
 
   ctx.fillStyle = gradient;
 
   ctx.beginPath();
-
-  ctx.arc(
-    food.x,
-    food.y,
-    food.radius,
-    0,
-    Math.PI * 2
-  );
-
+  ctx.arc(food.x, food.y, food.radius, 0, Math.PI * 2);
   ctx.fill();
+
+  ctx.shadowBlur = 0;
+
+  ctx.font = `${food.radius * 1.8}px Arial`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  ctx.fillText(
+    food.emoji,
+    food.x,
+    food.y
+  );
 
   ctx.restore();
 };
 
 // ============================================
-// DRAW POWER-UPS
+// DRAW POWER-UP
 // ============================================
 
 const drawPowerUp = (
@@ -1156,21 +1088,8 @@ const drawPowerUp = (
   ctx.fillStyle = power.color;
 
   ctx.beginPath();
-
-  ctx.arc(
-    power.x,
-    power.y,
-    power.radius,
-    0,
-    Math.PI * 2
-  );
-
+  ctx.arc(power.x, power.y, power.radius, 0, Math.PI * 2);
   ctx.fill();
-
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "bold 16px Arial";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
 
   const symbols: Record<PowerUp["type"], string> = {
     speed: "⚡",
@@ -1178,6 +1097,11 @@ const drawPowerUp = (
     magnet: "◎",
     double: "2×",
   };
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "bold 16px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
 
   ctx.fillText(
     symbols[power.type],
@@ -1197,26 +1121,17 @@ const drawWorm = (
   worm: Worm,
   showName: boolean
 ) => {
-  if (!worm.alive || worm.segments.length === 0) {
-    return;
-  }
+  if (!worm.alive || !worm.segments.length) return;
 
   ctx.save();
 
-  // SHIELD EFFECT
+  const head = worm.segments[0];
+
+  // Shield
 
   if (worm.shield) {
-    const head = worm.segments[0];
-
     ctx.beginPath();
-
-    ctx.arc(
-      head.x,
-      head.y,
-      27,
-      0,
-      Math.PI * 2
-    );
+    ctx.arc(head.x, head.y, 27, 0, Math.PI * 2);
 
     ctx.strokeStyle = "#4CC9F0";
     ctx.lineWidth = 4;
@@ -1226,13 +1141,29 @@ const drawWorm = (
     ctx.stroke();
   }
 
-  // WORM BODY
+  // Trail
 
-  for (
-    let i = worm.segments.length - 1;
-    i >= 0;
-    i--
-  ) {
+  ctx.strokeStyle = worm.trailColor;
+  ctx.globalAlpha = 0.12;
+  ctx.lineWidth = 35;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+
+  worm.segments.forEach((segment, index) => {
+    if (index === 0) {
+      ctx.moveTo(segment.x, segment.y);
+    } else {
+      ctx.lineTo(segment.x, segment.y);
+    }
+  });
+
+  ctx.stroke();
+
+  ctx.globalAlpha = 1;
+
+  // Body
+
+  for (let i = worm.segments.length - 1; i >= 0; i--) {
     const segment = worm.segments[i];
 
     const radius =
@@ -1240,14 +1171,7 @@ const drawWorm = (
       (1 - (i / worm.segments.length) * 0.15);
 
     ctx.beginPath();
-
-    ctx.arc(
-      segment.x,
-      segment.y,
-      radius,
-      0,
-      Math.PI * 2
-    );
+    ctx.arc(segment.x, segment.y, radius, 0, Math.PI * 2);
 
     ctx.fillStyle = worm.color;
 
@@ -1256,7 +1180,7 @@ const drawWorm = (
 
     ctx.fill();
 
-    // BODY HIGHLIGHT
+    // Highlight
 
     ctx.beginPath();
 
@@ -1272,39 +1196,24 @@ const drawWorm = (
     ctx.fill();
   }
 
-  // HEAD EYES
-
-  const head = worm.segments[0];
+  // Eyes
 
   const angle = Math.atan2(
     worm.direction.y,
     worm.direction.x
   );
 
-  const eyeOffset = 8;
-
   for (const side of [-1, 1]) {
     const eyeX =
-      head.x +
-      Math.cos(angle + side * 0.55) *
-        eyeOffset;
+      head.x + Math.cos(angle + side * 0.55) * 8;
 
     const eyeY =
-      head.y +
-      Math.sin(angle + side * 0.55) *
-        eyeOffset;
+      head.y + Math.sin(angle + side * 0.55) * 8;
 
     ctx.beginPath();
+    ctx.arc(eyeX, eyeY, 5, 0, Math.PI * 2);
 
-    ctx.arc(
-      eyeX,
-      eyeY,
-      5,
-      0,
-      Math.PI * 2
-    );
-
-    ctx.fillStyle = "#FFFFFF";
+    ctx.fillStyle = worm.eyeColor;
     ctx.fill();
 
     ctx.beginPath();
@@ -1321,11 +1230,9 @@ const drawWorm = (
     ctx.fill();
   }
 
-  // PLAYER / BOT NAME
-
-  if (showName) {
+  // Name
+if (showName) {
     ctx.shadowBlur = 0;
-
     ctx.fillStyle = "#FFFFFF";
     ctx.font = "bold 12px Arial";
     ctx.textAlign = "center";
@@ -1357,36 +1264,24 @@ const drawArena = (
     arena.height
   );
 
-  // GRID
-
   ctx.strokeStyle = arena.gridColor;
   ctx.lineWidth = 1;
 
   const gridSize = 100;
 
-  for (
-    let x = 0;
-    x <= arena.width;
-    x += gridSize
-  ) {
+  for (let x = 0; x <= arena.width; x += gridSize) {
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x, arena.height);
     ctx.stroke();
   }
 
-  for (
-    let y = 0;
-    y <= arena.height;
-    y += gridSize
-  ) {
+  for (let y = 0; y <= arena.height; y += gridSize) {
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(arena.width, y);
     ctx.stroke();
   }
-
-  // ARENA BORDER
 
   ctx.strokeStyle = "#8B7CFF";
   ctx.lineWidth = 12;
@@ -1397,8 +1292,6 @@ const drawArena = (
     arena.width,
     arena.height
   );
-
-  // OBSTACLES
 
   for (const obstacle of arena.obstacles) {
     ctx.fillStyle = obstacle.color;
@@ -1424,7 +1317,6 @@ const drawArena = (
 // ============================================
 // RENDER GAME
 // ============================================
-
 export const renderGame = (
   ctx: CanvasRenderingContext2D,
   game: GameState,
@@ -1436,37 +1328,42 @@ export const renderGame = (
 
   ctx.save();
 
-  const cameraX =
-    game.camera.x - width / 2;
+  const cameraX = game.camera.x - width / 2;
+  const cameraY = game.camera.y - height / 2;
 
-  const cameraY =
-    game.camera.y - height / 2;
+  ctx.translate(-cameraX, -cameraY);
 
-  ctx.translate(
-    -cameraX,
-    -cameraY
-  );
-
-  // ARENA
-
-  drawArena(
-    ctx,
-    game.arena
-  );
-
-  // FOOD
+  drawArena(ctx, game.arena);
 
   for (const food of game.foods) {
     drawFood(ctx, food);
   }
 
-  // POWER-UPS
-
   for (const power of game.powerUps) {
     drawPowerUp(ctx, power);
   }
 
-  // BOTS
+  // Particles
+
+  for (const particle of game.particles) {
+    ctx.globalAlpha = Math.max(0, particle.life / 30);
+
+    ctx.fillStyle = particle.color;
+
+    ctx.beginPath();
+
+    ctx.arc(
+      particle.x,
+      particle.y,
+      particle.radius,
+      0,
+      Math.PI * 2
+    );
+
+    ctx.fill();
+  }
+
+  ctx.globalAlpha = 1;
 
   for (const bot of game.bots) {
     drawWorm(
@@ -1475,8 +1372,6 @@ export const renderGame = (
       game.settings.showNames
     );
   }
-
-  // PLAYER
 
   drawWorm(
     ctx,
@@ -1487,6 +1382,28 @@ export const renderGame = (
   ctx.restore();
 
   void time;
+};
+
+// ============================================
+// PAUSE / RESUME
+// ============================================
+
+export const pauseGame = (
+  game: GameState
+) => {
+  if (game.gameOver) return;
+
+  game.paused = true;
+  game.running = false;
+};
+
+export const resumeGame = (
+  game: GameState
+) => {
+  if (game.gameOver) return;
+
+  game.paused = false;
+  game.running = true;
 };
 
 // ============================================
@@ -1517,11 +1434,26 @@ export const getLocalLeaderboard = (
     ...game.bots,
   ]
     .filter(worm => worm.alive)
-    .sort(
-      (a, b) => b.score - a.score
-    );
+    .sort((a, b) => b.score - a.score);
+};
+
+//
+============================================
+// SKIN SUPPORT
+// ============================================
+
+export const applyWormSkin = (
+  worm: Worm,
+  color: string,
+  eyeColor = "#FFFFFF",
+  trailColor = color
+) => {
+  worm.color = color;
+  worm.eyeColor = eyeColor;
+  worm.trailColor = trailColor;
 };
 
 // ============================================
-// GAME ENGINE COMPLETE
+// ENGINE COMPLETE
 // ============================================
+
