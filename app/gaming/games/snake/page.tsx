@@ -521,7 +521,7 @@ export default function WormsArenaPage() {
 
     return () => {
 
-      sound.destroy();
+      sound.dispose();
 
       soundRef.current = null;
 
