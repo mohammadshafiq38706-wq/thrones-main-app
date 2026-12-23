@@ -2396,3 +2396,116 @@ export default function WormsArenaPage() {
 
   );
 }
+
+// ============================================
+// LIVE MULTIPLAYER SYNC
+// ============================================
+
+const [remotePlayers, setRemotePlayers] =
+  useState<any[]>([]);
+
+const lastPositionSentRef = useRef(0);
+
+const positionSyncRef = useRef<any>(null);
+
+const remotePlayersRef = useRef<any[]>([]);
+// ============================================
+// MULTIPLAYER LIVE POSITION SYNC
+// ============================================
+
+useEffect(() => {
+
+  if (!currentRoom || !user) return;
+
+  const roomId = currentRoom.id;
+
+  let active = true;
+
+  const loadRemotePlayers = async () => {
+
+    const { data, error } = await supabase
+      .from("worm_room_player_states")
+      .select("*")
+      .eq("room_id", roomId);
+
+    if (error) {
+      console.error("Player state load:", error);
+      return;
+    }
+
+    if (active) {
+      setRemotePlayers(data || []);
+      remotePlayersRef.current = data || [];
+    }
+
+  };
+
+  loadRemotePlayers();
+
+  const channel = supabase
+    .channel(`worm-live-${roomId}`)
+
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "worm_room_player_states",
+        filter: `room_id=eq.${roomId}`,
+      },
+      (payload) => {
+
+        if (!active) return;
+
+        setRemotePlayers((previous) => {
+
+          const incoming =
+            payload.new as any;
+
+          const deleted =
+            payload.old as any;
+
+          let updated = [...previous];
+
+          if (payload.eventType === "DELETE") {
+
+            updated = updated.filter(
+              (player) =>
+                player.user_id !== deleted.user_id
+            );
+
+          } else {
+
+            const index = updated.findIndex(
+              (player) =>
+                player.user_id === incoming.user_id
+            );
+
+            if (index >= 0) {
+              updated[index] = incoming;
+            } else {
+              updated.push(incoming);
+            }
+
+          }
+
+          remotePlayersRef.current = updated;
+
+          return updated;
+
+        });
+
+      }
+    )
+
+    .subscribe();
+
+  return () => {
+
+    active = false;
+
+    supabase.removeChannel(channel);
+
+  };
+
+}, [currentRoom, user]);
