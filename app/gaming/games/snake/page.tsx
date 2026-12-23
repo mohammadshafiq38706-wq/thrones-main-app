@@ -1460,21 +1460,27 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
   // ===================================================
   // JOYSTICK CONTROL
   // ===================================================
+// ===================================================
+// ACTIVE POWERS UPDATE
+// ===================================================
+
+const updateActivePowers = useCallback(() => {
 
   const game = gameRef.current;
-if (!game) return;
-  const handleJoystickMove = useCallback((
-    event: ReactPointerEvent<HTMLDivElement>
-  ) => {
 
-    
+  if (!game) return;
 
-setActivePowers({
-  speed: powers.includes("speed") ? 1 : 0,
-  shield: powers.includes("shield"),
-  magnet: powers.includes("magnet") ? 1 : 0,
-  double: powers.includes("double") ? 1 : 0,
-});
+  const powers: string[] = game.activePowers || [];
+
+  setActivePowers({
+    speed: powers.includes("speed") ? 1 : 0,
+    shield: powers.includes("shield"),
+    magnet: powers.includes("magnet") ? 1 : 0,
+    double: powers.includes("double") ? 1 : 0,
+  });
+
+}, []);
+  
 
     const rect =
       event.currentTarget.getBoundingClientRect();
