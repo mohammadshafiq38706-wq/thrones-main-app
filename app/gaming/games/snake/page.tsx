@@ -1330,7 +1330,7 @@ setActivePowers({
 
     resumeGame(game);
 
-    setStatus("running");
+    setStatus("playing");
 
     beginGameLoop();
 
