@@ -1,5 +1,11 @@
 "use client";
 
+// =====================================================
+// THRONES WORMS ARENA
+// MULTIPLAYER + SINGLE PLAYER
+// MIDNIGHT ROYAL EDITION
+// =====================================================
+
 import {
   useCallback,
   useEffect,
@@ -11,8 +17,8 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from "react";
 
-
 import { supabase } from "../../../lib/supabase";
+
 
 import {
   createGame,
@@ -25,10 +31,8 @@ import {
   resumeGame,
   restartGame,
   getLocalLeaderboard,
-  saveLocalLeaderboard,
-  applyWormSkin,
   WormSoundManager,
-} from "./engine/game-engine";
+ } from "./engine/game-engine";
 
 import type {
   GameState,
@@ -36,7 +40,6 @@ import type {
 } from "./engine/game-engine";
 
 import "./snake.css";
-
 
 // =====================================================
 // TYPES
@@ -49,106 +52,104 @@ type GameStatus =
   | "gameover";
 
 type GameMode =
-  | "classic"
-  | "survival"
+  | "single"
   | "multiplayer";
 
 type SkinOption = {
   id: string;
   name: string;
   color: string;
-  eyeColor: string;
+  secondaryColor: string;
   trailColor: string;
 };
 
 type Room = {
   id: string;
   room_code: string;
-  host_user_id?: string;
-  status?: string;
-  max_players?: number;
+  host_id: string;
+  game_mode: string;
+  status: "waiting" | "playing" | "completed" | "cancelled";
+  min_players: number;
+  max_players: number;
+  ai_bots_enabled: boolean;
+  created_at: string;
+  started_at: string | null;
 };
 
 type RoomPlayer = {
+  id: string;
   room_id: string;
   user_id: string;
-  status?: string;
-  is_ready?: boolean;
-  score?: number;
+  player_status:
+    | "joined"
+    | "ready"
+    | "playing"
+    | "finished"
+    | "left";
+  score: number;
+  player_rank: number | null;
+  joined_at: string;
 };
-
-type RemotePlayer = {
-  room_id: string;
-  user_id: string;
-  x: number;
-  y: number;
-  direction_x: number;
-  direction_y: number;
-  alive: boolean;
-  updated_at: string;
-};
-
 
 // =====================================================
 // CONSTANTS
 // =====================================================
 
 const HIGH_SCORE_KEY =
-  "thrones_snake_high_score";
+  "thrones_worms_high_score";
 
 const SKINS: SkinOption[] = [
   {
     id: "royal",
     name: "Royal Purple",
     color: "#8B7CFF",
-    eyeColor: "#FFFFFF",
-    trailColor: "#B6A9FF",
+    secondaryColor: "#C4B5FD",
+    trailColor: "#A78BFA",
   },
   {
     id: "emerald",
     name: "Emerald",
     color: "#63E6BE",
-    eyeColor: "#FFFFFF",
-    trailColor: "#A7F3D0",
+    secondaryColor: "#B7F7DF",
+    trailColor: "#34D399",
   },
   {
     id: "sunset",
     name: "Sunset",
-    color: "#FF8A65",
-    eyeColor: "#FFFFFF",
-    trailColor: "#FFC09F",
+    color: "#FF4D6D",
+    secondaryColor: "#FFB4C2",
+    trailColor: "#FB7185",
   },
   {
     id: "ocean",
     name: "Ocean Blue",
-    color: "#38BDF8",
-    eyeColor: "#FFFFFF",
-    trailColor: "#7DD3FC",
+    color: "#4CC9F0",
+    secondaryColor: "#BAE6FD",
+    trailColor: "#38BDF8",
   },
   {
     id: "gold",
-    name: "Royal Gold",
-    color: "#FACC15",
-    eyeColor: "#FFFFFF",
-    trailColor: "#FDE68A",
+    name: "Golden",
+    color: "#FFD166",
+    secondaryColor: "#FFF0B3",
+    trailColor: "#F59E0B",
   },
 ];
 
-
 // =====================================================
-// MAIN COMPONENT
+// COMPONENT
 // =====================================================
 
-export default function SnakeArenaPage() {
+export default function WormsArenaPage() {
 
   // ===================================================
-  // GAME REFS
+  // REFERENCES
   // ===================================================
 
   const canvasRef =
     useRef<HTMLCanvasElement | null>(null);
 
-  const gameContainerRef =
+  const containerRef =
     useRef<HTMLDivElement | null>(null);
 
   const gameRef =
@@ -157,42 +158,33 @@ export default function SnakeArenaPage() {
   const animationRef =
     useRef<number | null>(null);
 
-  const lastFrameRef =
-    useRef<number>(0);
-
-  const uiUpdateRef =
-    useRef<number>(0);
-
   const soundRef =
     useRef<WormSoundManager | null>(null);
 
-  const statusRef =
-    useRef<GameStatus>("menu");
-
-  const currentUserRef =
-    useRef<string | null>(null);
-
-  const roomChannelRef =
-    useRef<any>(null);
-
-  const roomTimeoutRef =
-    useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const positionSyncIntervalRef =
-    useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const lastPositionSentRef =
+  const lastFrameRef =
     useRef<number>(0);
 
-  const remotePlayersRef =
-    useRef<RemotePlayer[]>([]);
+  const lastUIUpdateRef =
+    useRef<number>(0);
 
-  const joystickRef =
-    useRef<HTMLDivElement | null>(null);
+  const roomChannelRef =
+    useRef<ReturnType<typeof supabase.channel> | null>(null);
+
+  const roomRefreshRef =
+    useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const joystickRef = useRef({
+    active: false,
+    x: 0,
+    y: 0,
+    pointerId: -1,
+  });
+
+  const currentUserIdRef =
+    useRef<string | null>(null);
 
   const startingRoomRef =
-    useRef<boolean>(false);
-
+    useRef(false);
 
   // ===================================================
   // GAME STATES
@@ -213,34 +205,38 @@ export default function SnakeArenaPage() {
   const [soundEnabled, setSoundEnabled] =
     useState(true);
 
-  const [fullscreen, setFullscreen] =
+  const [isFullscreen, setIsFullscreen] =
     useState(false);
 
   const [selectedSkin, setSelectedSkin] =
     useState("royal");
 
   const [leaderboard, setLeaderboard] =
-    useState<any[]>([]);
+    useState<Worm[]>([]);
 
   const [activePowers, setActivePowers] =
-    useState<string[]>([]);
-
-
-  // ===================================================
-  // JOYSTICK STATE
-  // ===================================================
-
-  const [joystick, setJoystick] =
     useState({
-      x: 50,
-      y: 50,
-      active: false,
+      speed: 0,
+      shield: false,
+      magnet: 0,
+      double: 0,
     });
 
+  const [joystickPosition, setJoystickPosition] =
+    useState({
+      x: 0,
+      y: 0,
+    });
 
   // ===================================================
   // MULTIPLAYER STATES
   // ===================================================
+
+  const [gameMode, setGameMode] =
+    useState<GameMode>("single");
+
+  const [currentUserId, setCurrentUserId] =
+    useState<string | null>(null);
 
   const [currentRoom, setCurrentRoom] =
     useState<Room | null>(null);
@@ -263,29 +259,31 @@ export default function SnakeArenaPage() {
   const [lobbyVisible, setLobbyVisible] =
     useState(false);
 
-  const [remotePlayers, setRemotePlayers] =
-    useState<RemotePlayer[]>([]);
-
-
   // ===================================================
-  // AUTHENTICATION
+  // LOAD CURRENT USER
   // ===================================================
 
   useEffect(() => {
 
-    let mounted = true;
+    let active = true;
 
     const loadUser = async () => {
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const { data, error } =
+        await supabase.auth.getUser();
 
-      if (!mounted) return;
+      if (!active) return;
 
-      currentUserRef.current =
-        user?.id ?? null;
+      if (error || !data.user) {
+        setCurrentUserId(null);
+        currentUserIdRef.current = null;
+        return;
+      }
 
+      setCurrentUserId(data.user.id);
+
+      currentUserIdRef.current =
+        data.user.id;
     };
 
     loadUser();
@@ -295,22 +293,23 @@ export default function SnakeArenaPage() {
     } = supabase.auth.onAuthStateChange(
       (_event, session) => {
 
-        currentUserRef.current =
-          session?.user?.id ?? null;
+        const id = session?.user?.id || null;
 
+        setCurrentUserId(id);
+
+        currentUserIdRef.current = id;
       }
     );
 
     return () => {
 
-      mounted = false;
+      active = false;
 
       subscription.unsubscribe();
 
     };
 
   }, []);
-
 
   // ===================================================
   // LOAD HIGH SCORE
@@ -324,143 +323,137 @@ export default function SnakeArenaPage() {
         localStorage.getItem(HIGH_SCORE_KEY);
 
       if (saved) {
-        setHighScore(Number(saved) || 0);
+
+        setHighScore(
+          Math.max(0, Number(saved) || 0)
+        );
+
       }
 
-    } catch (error) {
-
-      console.error(
-        "High score load error:",
-        error
-      );
-
+    } catch {
+      // Local storage unavailable.
     }
 
   }, []);
 
-
   // ===================================================
-  // KEEP STATUS REF UPDATED
-  // ===================================================
-
-  useEffect(() => {
-
-    statusRef.current = status;
-
-  }, [status]);
-
-
-  // ===================================================
-  // LOAD LOCAL LEADERBOARD
+  // APPLY SKIN
   // ===================================================
 
-  useEffect(() => {
+  const applySkin = useCallback(
+    (game: GameState, skinId: string) => {
 
-    try {
+      const skin =
+        SKINS.find(item => item.id === skinId) ||
+        SKINS[0];
 
-      setLeaderboard(
-        getLocalLeaderboard() || []
-      );
+      game.player.color = skin.color;
 
-    } catch (error) {
+      game.player.eyeColor =
+        skin.secondaryColor;
 
-      console.error(
-        "Leaderboard load error:",
-        error
-      );
-
-    }
-
-  }, []);
-  // =====================================================
-  // FORMAT GAME TIME
-  // =====================================================
-
-  const formatTime = useCallback((seconds: number) => {
-
-    const minutes = Math.floor(seconds / 60);
-
-    const remainingSeconds = seconds % 60;
-
-    return (
-      `${String(minutes).padStart(2, "0")}:` +
-      `${String(remainingSeconds).padStart(2, "0")}`
-    );
-
-  }, []);
-
-
-  // =====================================================
-  // ROOM MESSAGE
-  // =====================================================
-
-  const showRoomMessage = useCallback(
-    (message: string) => {
-
-      setRoomMessage(message);
-
-      if (roomTimeoutRef.current) {
-        clearTimeout(roomTimeoutRef.current);
-      }
-
-      roomTimeoutRef.current = setTimeout(() => {
-        setRoomMessage("");
-      }, 4000);
+      game.player.trailColor =
+        skin.trailColor;
 
     },
     []
   );
 
+  // ===================================================
+  // CANVAS RESIZE
+  // ===================================================
 
-  // =====================================================
-  // LOAD LEADERBOARD
-  // =====================================================
+  const resizeCanvas = useCallback(() => {
 
-  const loadLeaderboard = useCallback(() => {
+    const canvas = canvasRef.current;
 
-    try {
+    if (!canvas) return;
 
-      const data = getLocalLeaderboard() || [];
+    const dpr = Math.min(
+      window.devicePixelRatio || 1,
+      2
+    );
 
-      setLeaderboard(data);
+    const width = window.innerWidth;
 
-    } catch (error) {
+    const height = window.innerHeight;
 
-      console.error(
-        "Leaderboard refresh error:",
-        error
-      );
+    canvas.width =
+      Math.floor(width * dpr);
 
-    }
+    canvas.height =
+      Math.floor(height * dpr);
+
+    canvas.style.width =
+      `${width}px`;
+
+    canvas.style.height =
+      `${height}px`;
+
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx) return;
+
+    ctx.setTransform(
+      dpr,
+      0,
+      0,
+      dpr,
+      0,
+      0
+    );
 
   }, []);
 
+  // ===================================================
+  // FULLSCREEN
+  // ===================================================
 
-  // =====================================================
-  // LOAD ROOM PLAYERS
-  // =====================================================
+  const enterFullscreen = useCallback(
+    async () => {
 
-  const loadRoomPlayers = useCallback(
-    async (roomId: string) => {
+      const element = containerRef.current;
+
+      if (!element) return;
 
       try {
 
-        const { data, error } = await supabase
-          .from("worm_room_players")
-          .select("*")
-          .eq("room_id", roomId)
-          .neq("status", "left");
+        if (!document.fullscreenElement) {
 
-        if (error) throw error;
+          await element.requestFullscreen();
 
-        setRoomPlayers(
-          (data || []) as RoomPlayer[]
+        }
+
+        const orientation =
+          screen.orientation as unknown as {
+            lock?: (
+              value: string
+            ) => Promise<void>;
+          };
+
+        if (
+          orientation &&
+          typeof orientation.lock === "function"
+        ) {
+
+          try {
+
+            await orientation.lock("landscape");
+
+          } catch {
+            // Device may not support orientation lock.
+          }
+
+        }
+
+        setIsFullscreen(
+          Boolean(document.fullscreenElement)
         );
 
       } catch (error) {
 
-        console.error(
-          "Room players load error:",
+        console.warn(
+          "Fullscreen unavailable:",
           error
         );
 
@@ -470,58 +463,362 @@ export default function SnakeArenaPage() {
     []
   );
 
+  // ===================================================
+  // EXIT FULLSCREEN
+  // ===================================================
 
-  // =====================================================
-  // LOAD ROOM DETAILS
-  // =====================================================
+  const exitFullscreen = useCallback(
+    async () => {
+
+      try {
+
+        if (document.fullscreenElement) {
+
+          await document.exitFullscreen();
+
+        }
+
+        const orientation =
+          screen.orientation as unknown as {
+            unlock?: () => void;
+          };
+
+        if (
+          orientation &&
+          typeof orientation.unlock === "function"
+        ) {
+
+          orientation.unlock();
+
+        }
+
+        setIsFullscreen(false);
+
+      } catch (error) {
+
+        console.warn(
+          "Exit fullscreen unavailable:",
+          error
+        );
+
+      }
+
+    },
+    []
+  );
+
+  // ===================================================
+  // SOUND MANAGER
+  // ===================================================
+
+  useEffect(() => {
+
+    const sound = new WormSoundManager();
+
+    sound.setEnabled(soundEnabled);
+
+    soundRef.current = sound;
+
+    return () => {
+
+      sound.dispose();
+
+      soundRef.current = null;
+
+    };
+
+  }, []);
+
+  // ===================================================
+  // SOUND TOGGLE
+  // ===================================================
+
+  useEffect(() => {
+
+    soundRef.current?.setEnabled(
+      soundEnabled
+    );
+
+  }, [soundEnabled]);
+
+  // ===================================================
+  // WINDOW EVENTS
+  // ===================================================
+
+  useEffect(() => {
+
+    const handleResize = () => {
+      resizeCanvas();
+    };
+
+    const handleFullscreenChange = () => {
+
+      setIsFullscreen(
+        Boolean(document.fullscreenElement)
+      );
+
+      resizeCanvas();
+
+    };
+
+    window.addEventListener(
+      "resize",
+      handleResize
+    );
+
+    document.addEventListener(
+      "fullscreenchange",
+      handleFullscreenChange
+    );
+
+    resizeCanvas();
+
+    return () => {
+
+      window.removeEventListener(
+        "resize",
+        handleResize
+      );
+
+      document.removeEventListener(
+        "fullscreenchange",
+        handleFullscreenChange
+      );
+
+    };
+
+  }, [resizeCanvas]);
+
+  // ===================================================
+  // RESET GAME UI
+  // ===================================================
+
+  const resetGameUI = useCallback(() => {
+
+    setScore(0);
+
+    setElapsed(0);
+
+    setLeaderboard([]);
+
+    setActivePowers({
+      speed: 0,
+      shield: false,
+      magnet: 0,
+      double: 0,
+    });
+
+    setJoystickPosition({
+      x: 0,
+      y: 0,
+    });
+
+    joystickRef.current = {
+      active: false,
+      x: 0,
+      y: 0,
+      pointerId: -1,
+    };
+
+    lastFrameRef.current = 0;
+
+    lastUIUpdateRef.current = 0;
+
+  }, []);
+
+  // ===================================================
+  // START GAME
+  // ===================================================
+
+  const startGame = useCallback(
+    async (roomBotsEnabled?: boolean) => {
+
+      try {
+
+        let botsEnabled = roomBotsEnabled;
+
+        // For single-player, read the latest owner setting.
+        if (botsEnabled === undefined) {
+
+          const {
+            data: botSettings,
+            error: settingsError,
+          } = await supabase
+            .from("worm_game_settings")
+            .select("ai_bots_enabled")
+            .eq("setting_key", "snake_arena")
+            .single();
+
+          if (settingsError) {
+            throw new Error(
+              "Unable to load game settings."
+            );
+          }
+
+          botsEnabled =
+            botSettings.ai_bots_enabled;
+        }
+
+        const game = createGame("classic");
+
+        applySkin(game, selectedSkin);
+
+        
+        if (botsEnabled === false) {
+  game.bots = [];
+  game.worms = [game.player];
+}
+
+        
+
+        game.paused = false;
+
+        game.gameOver = false;
+
+        gameRef.current = game;
+
+        resetGameUI();
+
+        setStatus("playing");
+
+        await enterFullscreen();
+
+      } catch (error) {
+
+        console.error(
+          "Snake game start error:",
+          error
+        );
+
+        alert(
+          error instanceof Error
+            ? error.message
+            : "Unable to start game."
+        );
+
+      }
+
+    },
+    [
+      applySkin,
+      selectedSkin,
+      soundEnabled,
+      resetGameUI,
+      enterFullscreen,
+    ]
+  );
+
+  // ===================================================
+  // LOAD ROOM PLAYERS
+  // ===================================================
+
+  const loadRoomPlayers = useCallback(
+    async (roomId: string) => {
+
+      const { data, error } =
+        await supabase
+          .from("worm_room_players")
+          .select("*")
+          .eq("room_id", roomId)
+          .neq("player_status", "left")
+          .order("joined_at", {
+            ascending: true,
+          });
+
+      if (error) {
+
+        console.error(
+          "Room players error:",
+          error
+        );
+
+        return;
+      }
+
+      setRoomPlayers(
+        (data || []) as RoomPlayer[]
+      );
+
+    },
+    []
+  );
+
+  // ===================================================
+  // LOAD ROOM
+  // ===================================================
 
   const loadRoom = useCallback(
     async (roomId: string) => {
 
-      try {
-
-        const { data, error } = await supabase
+      const { data, error } =
+        await supabase
           .from("worm_rooms")
           .select("*")
           .eq("id", roomId)
           .single();
 
-        if (error) throw error;
-
-        setCurrentRoom(data as Room);
-
-        await loadRoomPlayers(roomId);
-
-      } catch (error) {
+      if (error || !data) {
 
         console.error(
           "Room load error:",
           error
         );
 
-        setRoomError(
-          error instanceof Error
-            ? error.message
-            : "Unable to load room."
+        return;
+      }
+
+      const room = data as Room;
+
+      setCurrentRoom(room);
+
+      await loadRoomPlayers(roomId);
+
+      if (
+        room.status === "playing" &&
+        !startingRoomRef.current
+      ) {
+
+        startingRoomRef.current = true;
+
+        setGameMode("multiplayer");
+
+        setLobbyVisible(false);
+
+        setRoomMessage(
+          "Multiplayer match started!"
+        );
+
+        await startGame(
+          room.ai_bots_enabled
+        );
+
+      }
+
+      if (
+        room.status === "cancelled" ||
+        room.status === "completed"
+      ) {
+
+        setRoomMessage(
+          "This room is no longer active."
         );
 
       }
 
     },
-    [loadRoomPlayers]
+    [loadRoomPlayers, startGame]
   );
 
-
-  // =====================================================
-  // SUBSCRIBE TO ROOM CHANGES
-  // =====================================================
+  // ===================================================
+  // REALTIME ROOM SUBSCRIPTION
+  // ===================================================
 
   const subscribeToRoom = useCallback(
     (roomId: string) => {
 
       if (roomChannelRef.current) {
 
-        void supabase.removeChannel(
+        supabase.removeChannel(
           roomChannelRef.current
         );
 
@@ -530,23 +827,7 @@ export default function SnakeArenaPage() {
       }
 
       const channel = supabase
-        .channel(`worm-room-${roomId}`)
-
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "worm_room_players",
-            filter: `room_id=eq.${roomId}`,
-          },
-          async () => {
-
-            await loadRoomPlayers(roomId);
-
-          }
-        )
-
+        .channel(`thrones-room-${roomId}`)
         .on(
           "postgres_changes",
           {
@@ -555,44 +836,56 @@ export default function SnakeArenaPage() {
             table: "worm_rooms",
             filter: `id=eq.${roomId}`,
           },
-          async () => {
+          () => {
 
-            await loadRoom(roomId);
+            if (roomRefreshRef.current) {
+              clearTimeout(roomRefreshRef.current);
+            }
+
+            roomRefreshRef.current =
+              setTimeout(() => {
+                loadRoom(roomId);
+              }, 150);
 
           }
         )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "worm_room_players",
+            filter: `room_id=eq.${roomId}`,
+          },
+          () => {
 
-        .subscribe((state) => {
+            if (roomRefreshRef.current) {
+              clearTimeout(roomRefreshRef.current);
+            }
 
-          if (state === "SUBSCRIBED") {
-
-            showRoomMessage(
-              "Connected to multiplayer room."
-            );
+            roomRefreshRef.current =
+              setTimeout(() => {
+                loadRoomPlayers(roomId);
+              }, 150);
 
           }
-
-        });
+        )
+        .subscribe();
 
       roomChannelRef.current = channel;
 
     },
-    [
-      loadRoom,
-      loadRoomPlayers,
-      showRoomMessage,
-    ]
+    [loadRoom, loadRoomPlayers]
   );
 
-
-  // =====================================================
+  // ===================================================
   // CREATE MULTIPLAYER ROOM
-  // =====================================================
+  // ===================================================
 
   const createMultiplayerRoom = useCallback(
     async () => {
 
-      if (!currentUserRef.current) {
+      if (!currentUserId) {
 
         setRoomError(
           "Please login before creating a room."
@@ -603,44 +896,46 @@ export default function SnakeArenaPage() {
       }
 
       setRoomLoading(true);
+
       setRoomError("");
+
+      setRoomMessage("");
 
       try {
 
-        const { data, error } = await supabase
-          .rpc("worm_create_room", {
-            p_game_mode: "classic",
-            p_min_players: 2,
-            p_max_players: 10,
-          });
+        const { data, error } =
+          await supabase.rpc(
+            "worm_create_room",
+            {
+              p_game_mode: "classic",
+              p_min_players: 2,
+              p_max_players: 10,
+            }
+          );
 
         if (error) throw error;
 
-        const result = Array.isArray(data)
-          ? data[0]
-          : data;
-
-        const roomId =
-          result?.room_id ||
-          result?.id;
-
-        if (!roomId) {
+        if (!data?.success || !data.room_id) {
 
           throw new Error(
-            "Room created but room ID was not returned."
+            "Room creation failed."
           );
 
         }
 
-        await loadRoom(roomId);
+        setGameMode("multiplayer");
 
-        subscribeToRoom(roomId);
+        setCurrentRoom(null);
 
         setLobbyVisible(true);
 
-        showRoomMessage(
-          `Room created successfully.`
+        setRoomMessage(
+          `Room created: ${data.room_code}`
         );
+
+        await loadRoom(data.room_id);
+
+        subscribeToRoom(data.room_id);
 
       } catch (error) {
 
@@ -663,21 +958,20 @@ export default function SnakeArenaPage() {
 
     },
     [
+      currentUserId,
       loadRoom,
       subscribeToRoom,
-      showRoomMessage,
     ]
   );
 
-
-  // =====================================================
+  // ===================================================
   // JOIN MULTIPLAYER ROOM
-  // =====================================================
+  // ===================================================
 
   const joinMultiplayerRoom = useCallback(
-    async (code?: string) => {
+    async () => {
 
-      if (!currentUserRef.current) {
+      if (!currentUserId) {
 
         setRoomError(
           "Please login before joining a room."
@@ -687,14 +981,13 @@ export default function SnakeArenaPage() {
 
       }
 
-      const roomCode = (
-        code ?? roomCodeInput
-      ).trim().toUpperCase();
+      const code =
+        roomCodeInput.trim().toUpperCase();
 
-      if (!roomCode) {
+      if (!/^[A-F0-9]{6}$/.test(code)) {
 
         setRoomError(
-          "Enter a valid room code."
+          "Enter a valid 6-character room code."
         );
 
         return;
@@ -702,44 +995,44 @@ export default function SnakeArenaPage() {
       }
 
       setRoomLoading(true);
+
       setRoomError("");
+
+      setRoomMessage("");
 
       try {
 
-        const { data, error } = await supabase
-          .rpc("worm_join_room", {
-            p_room_code: roomCode,
-          });
+        const { data, error } =
+          await supabase.rpc(
+            "worm_join_room",
+            {
+              p_room_code: code,
+            }
+          );
 
         if (error) throw error;
 
-        const result = Array.isArray(data)
-          ? data[0]
-          : data;
-
-        const roomId =
-          result?.room_id ||
-          result?.id;
-
-        if (!roomId) {
+        if (!data?.success || !data.room_id) {
 
           throw new Error(
-            "Joined room but room ID was not returned."
+            "Unable to join this room."
           );
 
         }
 
-        await loadRoom(roomId);
-
-        subscribeToRoom(roomId);
+        setGameMode("multiplayer");
 
         setLobbyVisible(true);
 
-        setRoomCodeInput("");
-
-        showRoomMessage(
-          "Successfully joined room."
+        setRoomMessage(
+          `Joined room ${data.room_code}`
         );
+
+        await loadRoom(data.room_id);
+
+        subscribeToRoom(data.room_id);
+
+        setRoomCodeInput("");
 
       } catch (error) {
 
@@ -762,48 +1055,39 @@ export default function SnakeArenaPage() {
 
     },
     [
+      currentUserId,
       roomCodeInput,
       loadRoom,
       subscribeToRoom,
-      showRoomMessage,
     ]
   );
 
-
-  // =====================================================
+  // ===================================================
   // PLAYER READY
-  // =====================================================
+  // ===================================================
 
-  const setPlayerReady = useCallback(
+  const handlePlayerReady = useCallback(
     async () => {
 
-      if (!currentRoom) {
-
-        setRoomError(
-          "Join a room first."
-        );
-
-        return;
-
-      }
+      if (!currentRoom) return;
 
       setRoomLoading(true);
+
       setRoomError("");
 
       try {
 
-        const { error } = await supabase
-          .rpc("worm_set_player_ready", {
-            p_room_id: currentRoom.id,
-          });
+        const { error } =
+          await supabase.rpc(
+            "worm_set_player_ready",
+            {
+                            p_room_id: currentRoom.id,
+            }
+          );
 
         if (error) throw error;
 
-        await loadRoomPlayers(currentRoom.id);
-
-        showRoomMessage(
-          "Your ready status has been updated."
-        );
+        await loadRoom(currentRoom.id);
 
       } catch (error) {
 
@@ -825,17 +1109,12 @@ export default function SnakeArenaPage() {
       }
 
     },
-    [
-      currentRoom,
-      loadRoomPlayers,
-      showRoomMessage,
-    ]
+    [currentRoom, loadRoom]
   );
 
-
-  // =====================================================
+  // ===================================================
   // LEAVE MULTIPLAYER ROOM
-  // =====================================================
+  // ===================================================
 
   const leaveMultiplayerRoom = useCallback(
     async () => {
@@ -846,10 +1125,13 @@ export default function SnakeArenaPage() {
 
       try {
 
-        const { error } = await supabase
-          .rpc("worm_leave_room", {
-            p_room_id: currentRoom.id,
-          });
+        const { error } =
+          await supabase.rpc(
+            "worm_leave_room",
+            {
+              p_room_id: currentRoom.id,
+            }
+          );
 
         if (error) throw error;
 
@@ -864,16 +1146,18 @@ export default function SnakeArenaPage() {
         }
 
         setCurrentRoom(null);
-        setRoomPlayers([]);
-        setRemotePlayers([]);
 
-        remotePlayersRef.current = [];
+        setRoomPlayers([]);
 
         setLobbyVisible(false);
 
-        showRoomMessage(
-          "You left the room."
+        setGameMode("single");
+
+        setRoomMessage(
+          "You left the multiplayer room."
         );
+
+        startingRoomRef.current = false;
 
       } catch (error) {
 
@@ -895,16 +1179,12 @@ export default function SnakeArenaPage() {
       }
 
     },
-    [
-      currentRoom,
-      showRoomMessage,
-    ]
+    [currentRoom]
   );
 
-
-  // =====================================================
-  // ROOM CLEANUP
-  // =====================================================
+  // ===================================================
+  // ROOM SUBSCRIPTION CLEANUP
+  // ===================================================
 
   useEffect(() => {
 
@@ -912,24 +1192,16 @@ export default function SnakeArenaPage() {
 
       if (roomChannelRef.current) {
 
-        void supabase.removeChannel(
+        supabase.removeChannel(
           roomChannelRef.current
         );
 
       }
 
-      if (roomTimeoutRef.current) {
+      if (roomRefreshRef.current) {
 
         clearTimeout(
-          roomTimeoutRef.current
-        );
-
-      }
-
-      if (positionSyncIntervalRef.current) {
-
-        clearInterval(
-          positionSyncIntervalRef.current
+          roomRefreshRef.current
         );
 
       }
@@ -937,487 +1209,98 @@ export default function SnakeArenaPage() {
     };
 
   }, []);
-  // =====================================================
-  // START GAME
-  // =====================================================
-
-  const startGame = useCallback(
-    async (mode: GameMode = "classic") => {
-
-      if (statusRef.current === "playing") {
-        return;
-      }
-
-      if (animationRef.current !== null) {
-
-        cancelAnimationFrame(
-          animationRef.current
-        );
-
-        animationRef.current = null;
-
-      }
-
-      setRoomError("");
-
-      try {
-
-        // -----------------------------------------------
-        // MOUNT GAME CANVAS BEFORE ACCESSING IT
-        // -----------------------------------------------
-
-        setStatus("playing");
-        statusRef.current = "playing";
-
-        await new Promise<void>((resolve) => {
-
-          requestAnimationFrame(() => {
-            resolve();
-          });
-
-        });
-
-        const canvas = canvasRef.current;
-
-        if (!canvas) {
-
-          throw new Error(
-            "Game canvas not found. Please try again."
-          );
-
-        }
-
-        const context = canvas.getContext("2d");
-
-        if (!context) {
-
-          throw new Error(
-            "Unable to initialize game canvas."
-          );
-
-        }
-
-
-        // -----------------------------------------------
-        // LOAD AI BOT SETTING
-        // -----------------------------------------------
-
-        let aiBotsEnabled = true;
-
-        try {
-
-          const { data, error } = await supabase
-            .from("worm_game_settings")
-            .select("ai_bots_enabled")
-            .eq("setting_key", "snake_arena")
-            .maybeSingle();
-
-          if (!error && data) {
-
-            aiBotsEnabled =
-              data.ai_bots_enabled !== false;
-
-          }
-
-        } catch (error) {
-
-          console.warn(
-            "AI settings unavailable. Using default bots.",
-            error
-          );
-
-        }
-
-
-        // -----------------------------------------------
-        // CREATE GAME
-        // -----------------------------------------------
-
-        const game = createGame(mode);
-
-        if (!aiBotsEnabled) {
-
-          game.bots = [];
-
-          game.worms = [
-            game.player,
-          ];
-
-        }
-
-        gameRef.current = game;
-
-
-        // -----------------------------------------------
-        // APPLY SELECTED SKIN
-        // -----------------------------------------------
-
-        const skin = SKINS.find(
-          (item) => item.id === selectedSkin
-        ) || SKINS[0];
-
-        applyWormSkin(
-          game.player,
-          {
-            color: skin.color,
-            eyeColor: skin.eyeColor,
-            trailColor: skin.trailColor,
-          }
-        );
-
-
-        // -----------------------------------------------
-        // INITIALIZE SOUND
-        // -----------------------------------------------
-
-        if (soundRef.current) {
-
-          soundRef.current.dispose();
-
-          soundRef.current = null;
-
-        }
-
-        soundRef.current =
-          new WormSoundManager();
-
-        soundRef.current.setEnabled(
-          soundEnabled
-        );
-
-
-        // -----------------------------------------------
-        // RESET GAME UI
-        // -----------------------------------------------
-
-        setScore(0);
-
-        setElapsed(0);
-
-        setActivePowers([]);
-
-        setRemotePlayers([]);
-
-        remotePlayersRef.current = [];
-
-        lastFrameRef.current = 0;
-
-        uiUpdateRef.current = 0;
-
-
-        // -----------------------------------------------
-        // INITIAL CANVAS SIZE
-        // -----------------------------------------------
-
-        const resizeCanvas = () => {
-
-          const activeCanvas = canvasRef.current;
-
-          const container =
-            gameContainerRef.current;
-
-          if (!activeCanvas || !container) {
-            return;
-          }
-
-          const rect =
-            container.getBoundingClientRect();
-
-          const dpr = Math.min(
-            window.devicePixelRatio || 1,
-            2
-          );
-
-          activeCanvas.width =
-            Math.max(1, Math.floor(rect.width * dpr));
-
-          activeCanvas.height =
-            Math.max(1, Math.floor(rect.height * dpr));
-
-          activeCanvas.style.width =
-            `${rect.width}px`;
-
-          activeCanvas.style.height =
-            `${rect.height}px`;
-
-          const activeContext =
-            activeCanvas.getContext("2d");
-
-          if (activeContext) {
-
-            activeContext.setTransform(
-              dpr,
-              0,
-              0,
-              dpr,
-              0,
-              0
-            );
-
-          }
-
-        };
-
-        resizeCanvas();
-
-
-        // -----------------------------------------------
-        // RESIZE OBSERVER
-        // -----------------------------------------------
-
-        const resizeObserver =
-          new ResizeObserver(() => {
-
-            resizeCanvas();
-
-          });
-
-        if (gameContainerRef.current) {
-
-          resizeObserver.observe(
-            gameContainerRef.current
-          );
-
-        }
-
-
-        // -----------------------------------------------
-        // MAIN GAME LOOP
-        // -----------------------------------------------
-
-        let running = true;
-
-        const gameLoop = (timestamp: number) => {
-
-          if (!running) return;
-
-          if (
-            statusRef.current !== "playing"
-          ) {
-
-            running = false;
-
-            return;
-
-          }
-
-          const activeGame = gameRef.current;
-
-          const activeCanvas = canvasRef.current;
-
-          if (!activeGame || !activeCanvas) {
-
-            running = false;
-
-            return;
-
-          }
-
-          const ctx =
-            activeCanvas.getContext("2d");
-
-          if (!ctx) {
-
-            running = false;
-
-            return;
-
-          }
-
-
-          // ---------------------------------------------
-          // UPDATE GAME WORLD
-          // ---------------------------------------------
-
-          updateGame(activeGame);
-
-
-          // ---------------------------------------------
-          // RENDER GAME WORLD
-          // ---------------------------------------------
-
-          renderGame(
-            ctx,
-            activeGame
-          );
-
-
-          // ---------------------------------------------
-          // RENDER MULTIPLAYER PLAYERS
-          // ---------------------------------------------
-
-          renderRemotePlayers(
-            ctx,
-            activeGame
-          );
-
-
-          // ---------------------------------------------
-          // UPDATE SCORE AND POWERS
-          // ---------------------------------------------
-
-          if (
-            timestamp - uiUpdateRef.current > 100
-          ) {
-
-            uiUpdateRef.current = timestamp;
-
-            setScore(
-              activeGame.score
-            );
-
-            setActivePowers(
-              [...activeGame.activePowers]
-            );
-
-          }
-
-
-          // ---------------------------------------------
-          // NEXT FRAME
-          // ---------------------------------------------
-
-          lastFrameRef.current = timestamp;
-
-          animationRef.current =
-            requestAnimationFrame(gameLoop);
-
-        };
-
-
-        animationRef.current =
-          requestAnimationFrame(gameLoop);
-
-
-        // -----------------------------------------------
-        // STORE RESIZE CLEANUP
-        // -----------------------------------------------
-
-        const cleanupResize = () => {
-
-          resizeObserver.disconnect();
-
-        };
-
-        // Store cleanup on the component's window event.
-        // The observer is also disconnected on unmount.
-
-        window.addEventListener(
-          "beforeunload",
-          cleanupResize,
-          { once: true }
-        );
-
-
-      } catch (error) {
-
-        console.error(
-          "Start game error:",
-          error
-        );
-
-        setStatus("menu");
-
-        statusRef.current = "menu";
-
-        if (animationRef.current !== null) {
-
-          cancelAnimationFrame(
-            animationRef.current
-          );
-
-          animationRef.current = null;
-
-        }
-
-        setRoomError(
-          error instanceof Error
-            ? error.message
-            : "Unable to start game."
-        );
-
-      }
-
-    },
-    [
-      selectedSkin,
-      soundEnabled,
-    ]
-  );
-
-
-  // =====================================================
-  // GAME TIMER
-  // =====================================================
-
-  useEffect(() => {
-
-    if (status !== "playing") {
-      return;
-    }
-
-    const timer = setInterval(() => {
-
-      setElapsed((previous) => previous + 1);
-
-    }, 1000);
-
-    return () => {
-
-      clearInterval(timer);
-
-    };
-
-  }, [status]);
-
-
-  // =====================================================
-  // HIGH SCORE TRACKING
-  // =====================================================
-
-  useEffect(() => {
-
-    if (score <= highScore) {
-      return;
-    }
-
-    setHighScore(score);
-
-    try {
-
-      localStorage.setItem(
-        HIGH_SCORE_KEY,
-        String(score)
-      );
-
-    } catch (error) {
-
-      console.error(
-        "High score save error:",
-        error
-      );
-
-    }
-
-  }, [score, highScore]);
-  // =====================================================
-  // PAUSE GAME
-  // =====================================================
-
-  const pauseCurrentGame = useCallback(() => {
+  // ===================================================
+  // GAME LOOP
+  // ===================================================
+
+  const gameLoop = useCallback(() => {
 
     const game = gameRef.current;
 
-    if (!game || statusRef.current !== "playing") {
-      return;
+    const canvas = canvasRef.current;
+
+    if (!game || !canvas) return;
+
+    if (game.gameOver || game.paused) return;
+
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx) return;
+
+    updateGame(game);
+
+    renderGame(ctx, game);
+
+    setScore(game.score);
+
+    setActivePowers(
+      game.activePowers || []
+    );
+
+    if (game.score > highScore) {
+
+      setHighScore(game.score);
+
+      localStorage.setItem(
+        HIGH_SCORE_KEY,
+        String(game.score)
+      );
+
     }
+
+    if (game.gameOver) {
+
+      setStatus("gameover");
+
+      setLeaderboard(
+        getLocalLeaderboard()
+      );
+
+      return;
+
+    }
+
+    animationRef.current =
+      requestAnimationFrame(gameLoop);
+
+  }, [highScore]);
+
+
+  // ===================================================
+  // START GAME LOOP
+  // ===================================================
+
+  const beginGameLoop = useCallback(() => {
+
+    if (animationRef.current) {
+
+      cancelAnimationFrame(
+        animationRef.current
+      );
+
+    }
+
+    animationRef.current =
+      requestAnimationFrame(gameLoop);
+
+  }, [gameLoop]);
+
+
+  // ===================================================
+  // PAUSE GAME
+  // ===================================================
+
+  const handlePause = useCallback(() => {
+
+    const game = gameRef.current;
+
+    if (!game || status !== "running") return;
 
     pauseGame(game);
 
     setStatus("paused");
-    statusRef.current = "paused";
 
-    if (animationRef.current !== null) {
+    if (animationRef.current) {
 
       cancelAnimationFrame(
         animationRef.current
@@ -1427,323 +1310,206 @@ export default function SnakeArenaPage() {
 
     }
 
-  }, []);
+  }, [status]);
 
 
-  // =====================================================
+  // ===================================================
   // RESUME GAME
-  // =====================================================
+  // ===================================================
 
-  const resumeCurrentGame = useCallback(() => {
+  const handleResume = useCallback(() => {
 
     const game = gameRef.current;
 
-    if (!game || statusRef.current !== "paused") {
-      return;
-    }
-
-    const canvas = canvasRef.current;
-
-    if (!canvas) return;
-
-    const ctx = canvas.getContext("2d");
-
-    if (!ctx) return;
+    if (!game || status !== "paused") return;
 
     resumeGame(game);
 
-    setStatus("playing");
-    statusRef.current = "playing";
+    setStatus("running");
 
-    let running = true;
+    beginGameLoop();
 
-    const gameLoop = (timestamp: number) => {
+  }, [status, beginGameLoop]);
 
-      if (!running) return;
 
-      if (statusRef.current !== "playing") {
+  // ===================================================
+  // RESTART GAME
+  // ===================================================
 
-        running = false;
+  const handleRestart = useCallback(async () => {
 
-        return;
+    if (animationRef.current) {
 
-      }
-
-      const activeGame = gameRef.current;
-
-      const activeCanvas = canvasRef.current;
-
-      if (!activeGame || !activeCanvas) {
-
-        running = false;
-
-        return;
-
-      }
-
-      const context =
-        activeCanvas.getContext("2d");
-
-      if (!context) {
-
-        running = false;
-
-        return;
-
-      }
-
-      updateGame(activeGame);
-
-      renderGame(
-        context,
-        activeGame
+      cancelAnimationFrame(
+        animationRef.current
       );
 
-      renderRemotePlayers(
-        context,
-        activeGame
-      );
-
-      if (
-        timestamp - uiUpdateRef.current > 100
-      ) {
-
-        uiUpdateRef.current = timestamp;
-
-        setScore(activeGame.score);
-
-        setActivePowers(
-          [...activeGame.activePowers]
-        );
-
-      }
-
-      animationRef.current =
-        requestAnimationFrame(gameLoop);
-
-    };
-
-    animationRef.current =
-      requestAnimationFrame(gameLoop);
-
-  }, []);
-
-
-  // =====================================================
-  // TOGGLE PAUSE
-  // =====================================================
-
-  const togglePause = useCallback(() => {
-
-    if (statusRef.current === "playing") {
-
-      pauseCurrentGame();
-
-      return;
+      animationRef.current = null;
 
     }
 
-    if (statusRef.current === "paused") {
+    if (boostIntervalRef.current) {
 
-      resumeCurrentGame();
+      clearInterval(
+        boostIntervalRef.current
+      );
+
+      boostIntervalRef.current = null;
 
     }
 
-  }, [
-    pauseCurrentGame,
-    resumeCurrentGame,
-  ]);
+    setActivePowers([]);
+
+    setScore(0);
+
+    setElapsed(0);
+
+    await startGame();
+
+    beginGameLoop();
+
+  }, [startGame, beginGameLoop]);
 
 
-  // =====================================================
-  // BOOST ON
-  // =====================================================
+  // ===================================================
+  // RETURN TO MENU
+  // ===================================================
 
-  const startBoost = useCallback(() => {
+  const handleMainMenu = useCallback(() => {
+
+    if (animationRef.current) {
+
+      cancelAnimationFrame(
+        animationRef.current
+      );
+
+      animationRef.current = null;
+
+    }
+
+    if (boostIntervalRef.current) {
+
+      clearInterval(
+        boostIntervalRef.current
+      );
+
+      boostIntervalRef.current = null;
+
+    }
+
+    gameRef.current = null;
+
+    setStatus("menu");
+
+    setScore(0);
+
+    setElapsed(0);
+
+    setActivePowers([]);
+
+    exitFullscreen();
+
+  }, [exitFullscreen]);
+
+
+  // ===================================================
+  // BOOST START
+  // ===================================================
+
+  const handleBoostStart = useCallback(() => {
 
     const game = gameRef.current;
 
-    if (
-      !game ||
-      statusRef.current !== "playing"
-    ) {
-      return;
-    }
+    if (!game || status !== "running") return;
 
-    setWormBoost(
-      game,
-      true
-    );
+    setWormBoost(game, true);
 
-    soundRef.current?.boost();
-
-  }, []);
+  }, [status]);
 
 
-  // =====================================================
-  // BOOST OFF
-  // =====================================================
+  // ===================================================
+  // BOOST END
+  // ===================================================
 
-  const stopBoost = useCallback(() => {
+  const handleBoostEnd = useCallback(() => {
 
     const game = gameRef.current;
 
     if (!game) return;
 
-    setWormBoost(
-      game,
-      false
-    );
+    setWormBoost(game, false);
 
   }, []);
 
 
-  // =====================================================
-  // JOYSTICK MOVEMENT
-  // =====================================================
+  // ===================================================
+  // JOYSTICK CONTROL
+  // ===================================================
 
-  const moveJoystick = useCallback(
-    (
-      clientX: number,
-      clientY: number
-    ) => {
+  const handleJoystickMove = useCallback((
+    event: ReactPointerEvent<HTMLDivElement>
+  ) => {
 
-      const game = gameRef.current;
+    if (status !== "running") return;
 
-      const joystickElement =
-        joystickRef.current;
+    const rect =
+      event.currentTarget.getBoundingClientRect();
 
-      if (
-        !game ||
-        !joystickElement ||
-        statusRef.current !== "playing"
-      ) {
-        return;
-      }
+    const centerX = rect.width / 2;
 
-      const rect =
-        joystickElement.getBoundingClientRect();
+    const centerY = rect.height / 2;
 
-      const centerX =
-        rect.left + rect.width / 2;
+    const x =
+      event.clientX - rect.left - centerX;
 
-      const centerY =
-        rect.top + rect.height / 2;
+    const y =
+      event.clientY - rect.top - centerY;
 
-      let dx = clientX - centerX;
+    const distance =
+      Math.sqrt(x * x + y * y);
 
-      let dy = clientY - centerY;
+    const maxDistance = 42;
 
-      const distance =
-        Math.sqrt(dx * dx + dy * dy);
+    const limitedDistance =
+      Math.min(distance, maxDistance);
 
-      const maxDistance =
-        rect.width * 0.35;
+    const angle = Math.atan2(y, x);
 
-      if (distance > maxDistance) {
+    const position = {
+      x: Math.cos(angle) * limitedDistance,
+      y: Math.sin(angle) * limitedDistance,
+    };
 
-        const scale =
-          maxDistance / distance;
+    setJoystickPosition(position);
 
-        dx *= scale;
+    const game = gameRef.current;
 
-        dy *= scale;
-
-      }
-
-      const angle =
-        Math.atan2(dy, dx);
-
-      const player = game.player;
-
-      const targetX =
-        player.x + Math.cos(angle) * 300;
-
-      const targetY =
-        player.y + Math.sin(angle) * 300;
+    if (game) {
 
       setTouchDirection(
         game,
-        targetX,
-        targetY
+        event.clientX,
+        event.clientY
       );
 
-      setJoystick({
-        x: 50 + (dx / maxDistance) * 35,
-        y: 50 + (dy / maxDistance) * 35,
-        active: true,
-      });
+    }
 
-    },
-    []
-  );
+  }, [status]);
 
 
-  // =====================================================
-  // JOYSTICK POINTER DOWN
-  // =====================================================
+  const handleJoystickEnd = useCallback(() => {
 
-  const handleJoystickPointerDown =
-    useCallback(
-      (event: ReactPointerEvent<HTMLDivElement>) => {
+    setJoystickPosition({
+      x: 0,
+      y: 0,
+    });
 
-        event.preventDefault();
-
-        event.currentTarget.setPointerCapture(
-          event.pointerId
-        );
-
-        moveJoystick(
-          event.clientX,
-          event.clientY
-        );
-
-      },
-      [moveJoystick]
-    );
+  }, []);
 
 
-  // =====================================================
-  // JOYSTICK POINTER MOVE
-  // =====================================================
-
-  const handleJoystickPointerMove =
-    useCallback(
-      (event: ReactPointerEvent<HTMLDivElement>) => {
-
-        if (!event.buttons) return;
-
-        event.preventDefault();
-
-        moveJoystick(
-          event.clientX,
-          event.clientY
-        );
-
-      },
-      [moveJoystick]
-    );
-
-
-  // =====================================================
-  // JOYSTICK POINTER UP
-  // =====================================================
-
-  const handleJoystickPointerUp =
-    useCallback(() => {
-
-      setJoystick({
-        x: 50,
-        y: 50,
-        active: false,
-      });
-
-    }, []);
-
-
-  // =====================================================
+  // ===================================================
   // KEYBOARD CONTROLS
-  // =====================================================
+  // ===================================================
 
   useEffect(() => {
 
@@ -1757,140 +1523,101 @@ export default function SnakeArenaPage() {
 
       const key = event.key.toLowerCase();
 
-      // Avoid controlling the game while typing.
-      const target = event.target as HTMLElement | null;
-
       if (
-        target?.tagName === "INPUT" ||
-        target?.tagName === "TEXTAREA" ||
-        target?.isContentEditable
-      ) {
-        return;
-      }
-
-      if (
-        key === "escape" &&
-        statusRef.current === "playing"
+        [
+          "arrowup",
+          "arrowdown",
+          "arrowleft",
+          "arrowright",
+          " ",
+        ].includes(key)
       ) {
 
         event.preventDefault();
 
-        pauseCurrentGame();
+      }
 
-        return;
+      if (
+        key === "arrowup" ||
+        key === "w"
+      ) {
+
+        setPlayerDirection(
+          game,
+          game.head.x,
+          game.head.y - 100
+        );
 
       }
 
       if (
-        key === " " &&
-        (
-          statusRef.current === "playing" ||
-          statusRef.current === "paused"
-        )
+        key === "arrowdown" ||
+        key === "s"
       ) {
 
-        event.preventDefault();
-
-        togglePause();
-
-        return;
-
-      }
-
-      if (statusRef.current !== "playing") {
-        return;
-      }
-
-      const player = game.player;
-
-      const distance = 300;
-
-      let targetX = player.x;
-
-      let targetY = player.y;
-
-      switch (key) {
-
-        case "arrowup":
-        case "w":
-
-          event.preventDefault();
-
-          targetY -= distance;
-
-          break;
-
-        case "arrowdown":
-        case "s":
-
-          event.preventDefault();
-
-          targetY += distance;
-
-          break;
-
-        case "arrowleft":
-        case "a":
-
-          event.preventDefault();
-
-          targetX -= distance;
-
-          break;
-
-        case "arrowright":
-        case "d":
-
-          event.preventDefault();
-
-          targetX += distance;
-
-          break;
-
-        case "shift":
-
-          startBoost();
-
-          return;
-
-        default:
-
-          return;
+        setPlayerDirection(
+          game,
+          game.head.x,
+          game.head.y + 100
+        );
 
       }
-
-      setPlayerDirection(
-        game,
-        targetX,
-        targetY
-      );
-
-    };
-
-
-    const handleKeyUp = (
-      event: KeyboardEvent
-    ) => {
 
       if (
-        event.key.toLowerCase() === "shift"
+        key === "arrowleft" ||
+        key === "a"
       ) {
 
-        stopBoost();
+        setPlayerDirection(
+          game,
+          game.head.x - 100,
+          game.head.y
+        );
+
+      }
+
+      if (
+        key === "arrowright" ||
+        key === "d"
+      ) {
+
+        setPlayerDirection(
+          game,
+          game.head.x + 100,
+          game.head.y
+        );
+
+      }
+
+      if (key === " ") {
+
+        if (status === "running") {
+
+          handlePause();
+
+        } else if (status === "paused") {
+
+          handleResume();
+
+        }
+
+      }
+
+      if (key === "escape") {
+
+        if (status === "running") {
+
+          handlePause();
+
+        }
 
       }
 
     };
-
 
     window.addEventListener(
       "keydown",
       handleKeyDown
-    );
-
-    window.addEventListener(
-      "keyup",
-      handleKeyUp
     );
 
     return () => {
@@ -1900,1130 +1627,224 @@ export default function SnakeArenaPage() {
         handleKeyDown
       );
 
-      window.removeEventListener(
-        "keyup",
-        handleKeyUp
-      );
-
     };
 
   }, [
-    pauseCurrentGame,
-    togglePause,
-    startBoost,
-    stopBoost,
+    status,
+    handlePause,
+    handleResume,
   ]);
 
 
-  // =====================================================
-  // SOUND TOGGLE
-  // =====================================================
-
-  const toggleSound = useCallback(() => {
-
-    setSoundEnabled((previous) => {
-
-      const next = !previous;
-
-      soundRef.current?.setEnabled(next);
-
-      return next;
-
-    });
-
-  }, []);
-
-
-  // =====================================================
-  // FULLSCREEN
-  // =====================================================
-
-  const toggleFullscreen = useCallback(
-    async () => {
-
-      const container =
-        gameContainerRef.current;
-
-      if (!container) return;
-
-      try {
-
-        if (!document.fullscreenElement) {
-
-          await container.requestFullscreen();
-
-          setFullscreen(true);
-
-          try {
-
-            const orientation =
-              screen.orientation as ScreenOrientation & {
-                lock?: (
-                  orientation: string
-                ) => Promise<void>;
-              };
-
-            await orientation.lock?.("landscape");
-
-          } catch {
-            // Orientation locking is not supported
-            // on every browser or device.
-          }
-
-        } else {
-
-          await document.exitFullscreen();
-
-          setFullscreen(false);
-
-          try {
-
-            screen.orientation.unlock();
-
-          } catch {
-            // Ignore unsupported orientation unlock.
-          }
-
-        }
-
-      } catch (error) {
-
-        console.error(
-          "Fullscreen error:",
-          error
-        );
-
-      }
-
-    },
-    []
-  );
-
-
-  // =====================================================
-  // TRACK FULLSCREEN CHANGES
-  // =====================================================
+  // ===================================================
+  // GAME TIMER
+  // ===================================================
 
   useEffect(() => {
 
-    const handleFullscreenChange = () => {
+    if (status !== "running") return;
 
-      setFullscreen(
-        Boolean(document.fullscreenElement)
-      );
+    const timer = setInterval(() => {
 
-    };
+      setElapsed((previous) => previous + 1);
 
-    document.addEventListener(
-      "fullscreenchange",
-      handleFullscreenChange
-    );
+    }, 1000);
 
-    return () => {
+    return () => clearInterval(timer);
 
-      document.removeEventListener(
-        "fullscreenchange",
-        handleFullscreenChange
-      );
+  }, [status]);
 
-    };
 
-  }, []);
-  // =====================================================
-  // APPLY SELECTED WORM SKIN
-  // =====================================================
-
-  const applySelectedSkin = useCallback(() => {
-
-    const game = gameRef.current;
-
-    if (!game) return;
-
-    const skin =
-      SKINS.find(
-        (item) => item.id === selectedSkin
-      ) || SKINS[0];
-
-    applyWormSkin(
-      game.player,
-      {
-        color: skin.color,
-        eyeColor: skin.eyeColor,
-        trailColor: skin.trailColor,
-      }
-    );
-
-  }, [selectedSkin]);
-
-
-  // =====================================================
-  // SELECT WORM SKIN
-  // =====================================================
-
-  const selectWormSkin = useCallback(
-    (skinId: string) => {
-
-      const skin = SKINS.find(
-        (item) => item.id === skinId
-      );
-
-      if (!skin) return;
-
-      setSelectedSkin(skinId);
-
-      const game = gameRef.current;
-
-      if (game) {
-
-        applyWormSkin(
-          game.player,
-          {
-            color: skin.color,
-            eyeColor: skin.eyeColor,
-            trailColor: skin.trailColor,
-          }
-        );
-
-      }
-
-    },
-    []
-  );
-
-
-  // =====================================================
-  // FINISH GAME
-  // =====================================================
-
-  const finishGame = useCallback(() => {
-
-    const game = gameRef.current;
-
-    if (!game) return;
-
-    if (
-      statusRef.current === "gameover"
-    ) {
-      return;
-    }
-
-    if (!game.gameOver) return;
-
-    // Stop animation.
-    if (animationRef.current !== null) {
-
-      cancelAnimationFrame(
-        animationRef.current
-      );
-
-      animationRef.current = null;
-
-    }
-
-    // Stop boost.
-    setWormBoost(
-      game,
-      false
-    );
-
-    // Play game-over sound.
-    soundRef.current?.gameOver();
-
-    // Save local leaderboard.
-    try {
-
-      saveLocalLeaderboard(
-        game.score
-      );
-
-    } catch (error) {
-
-      console.error(
-        "Leaderboard save error:",
-        error
-      );
-
-    }
-
-    // Update score.
-    setScore(game.score);
-
-    // Update high score.
-    setHighScore((previous) => {
-
-      const next = Math.max(
-        previous,
-        game.score
-      );
-
-      try {
-
-        localStorage.setItem(
-          HIGH_SCORE_KEY,
-          String(next)
-        );
-
-      } catch (error) {
-
-        console.error(
-          "High score save error:",
-          error
-        );
-
-      }
-
-      return next;
-
-    });
-
-    // Update status.
-    setStatus("gameover");
-
-    statusRef.current = "gameover";
-
-    // Refresh leaderboard.
-    loadLeaderboard();
-
-  }, [loadLeaderboard]);
-
-
-  // =====================================================
-  // WATCH GAME OVER
-  // =====================================================
-
-  useEffect(() => {
-
-    const checker = setInterval(() => {
-
-      const game = gameRef.current;
-
-      if (
-        game &&
-        game.gameOver &&
-        statusRef.current === "playing"
-      ) {
-
-        finishGame();
-
-      }
-
-    }, 100);
-
-    return () => {
-
-      clearInterval(checker);
-
-    };
-
-  }, [finishGame]);
-
-
-  // =====================================================
-  // RESTART GAME
-  // =====================================================
-
-  const handleRestartGame = useCallback(() => {
-
-    const game = gameRef.current;
-
-    if (!game) return;
-
-    const canvas = canvasRef.current;
-
-    if (!canvas) {
-
-      setRoomError(
-        "Game canvas not found."
-      );
-
-      return;
-
-    }
-
-    const ctx = canvas.getContext("2d");
-
-    if (!ctx) return;
-
-
-    // Stop previous animation.
-    if (animationRef.current !== null) {
-
-      cancelAnimationFrame(
-        animationRef.current
-      );
-
-      animationRef.current = null;
-
-    }
-
-
-    // Restart existing engine state.
-    restartGame(game);
-
-
-    // Reapply selected skin.
-    const skin =
-      SKINS.find(
-        (item) => item.id === selectedSkin
-      ) || SKINS[0];
-
-    applyWormSkin(
-      game.player,
-      {
-        color: skin.color,
-        eyeColor: skin.eyeColor,
-        trailColor: skin.trailColor,
-      }
-    );
-
-
-    // Reset UI.
-    setScore(0);
-
-    setElapsed(0);
-
-    setActivePowers([]);
-
-    setRemotePlayers([]);
-
-    remotePlayersRef.current = [];
-
-    setStatus("playing");
-
-    statusRef.current = "playing";
-
-
-    // Restart sound.
-    soundRef.current?.setEnabled(
-      soundEnabled
-    );
-
-
-    // Start animation again.
-    const gameLoop = (timestamp: number) => {
-
-      if (
-        statusRef.current !== "playing"
-      ) {
-        return;
-      }
-
-      const activeGame = gameRef.current;
-
-      const activeCanvas = canvasRef.current;
-
-      if (!activeGame || !activeCanvas) {
-        return;
-      }
-
-      const context =
-        activeCanvas.getContext("2d");
-
-      if (!context) return;
-
-      updateGame(activeGame);
-
-      renderGame(
-        context,
-        activeGame
-      );
-
-      renderRemotePlayers(
-        context,
-        activeGame
-      );
-
-      if (
-        timestamp - uiUpdateRef.current > 100
-      ) {
-
-        uiUpdateRef.current = timestamp;
-
-        setScore(activeGame.score);
-
-        setActivePowers(
-          [...activeGame.activePowers]
-        );
-
-      }
-
-      animationRef.current =
-        requestAnimationFrame(gameLoop);
-
-    };
-
-    animationRef.current =
-      requestAnimationFrame(gameLoop);
-
-  }, [
-    selectedSkin,
-    soundEnabled,
-  ]);
-
-
-  // =====================================================
-  // RETURN TO MAIN MENU
-  // =====================================================
-
-  const returnToGameMenu = useCallback(() => {
-
-    if (animationRef.current !== null) {
-
-      cancelAnimationFrame(
-        animationRef.current
-      );
-
-      animationRef.current = null;
-
-    }
-
-    const game = gameRef.current;
-
-    if (game) {
-
-      setWormBoost(
-        game,
-        false
-      );
-
-    }
-
-    setStatus("menu");
-
-    statusRef.current = "menu";
-
-    setScore(0);
-
-    setElapsed(0);
-
-    setActivePowers([]);
-
-    setJoystick({
-      x: 50,
-      y: 50,
-      active: false,
-    });
-
-  }, []);
-
-
-  // =====================================================
-  // REFRESH LEADERBOARD
-  // =====================================================
-
-  const refreshLeaderboard = useCallback(() => {
-
-    loadLeaderboard();
-
-  }, [loadLeaderboard]);
-
-
-  // =====================================================
-  // SOUND MANAGER CLEANUP
-  // =====================================================
+  // ===================================================
+  // GAME CLEANUP
+  // ===================================================
 
   useEffect(() => {
 
     return () => {
 
-      if (soundRef.current) {
-
-        soundRef.current.dispose();
-
-        soundRef.current = null;
-
-      }
-
-      if (animationRef.current !== null) {
+      if (animationRef.current) {
 
         cancelAnimationFrame(
           animationRef.current
         );
 
-        animationRef.current = null;
+      }
+
+      if (boostIntervalRef.current) {
+
+        clearInterval(
+          boostIntervalRef.current
+        );
 
       }
 
     };
 
   }, []);
-  // =====================================================
-  // PUBLISH MY PLAYER POSITION
-  // =====================================================
 
-  const publishMyPosition = useCallback(
-    async (roomId: string) => {
 
-      const game = gameRef.current;
+  // ===================================================
+  // TIME FORMAT
+  // ===================================================
 
-      const userId = currentUserRef.current;
+  const formatTime = (seconds: number) => {
 
-      if (
-        !game ||
-        !userId ||
-        !game.player
-      ) {
-        return;
-      }
+    const minutes = Math.floor(seconds / 60);
 
-      const now = Date.now();
+    const remainingSeconds = seconds % 60;
 
-      // Prevent excessive database writes.
-      if (
-        now - lastPositionSentRef.current < 250
-      ) {
-        return;
-      }
+    return (
+      `${String(minutes).padStart(2, "0")}:` +
+      `${String(remainingSeconds).padStart(2, "0")}`
+    );
 
-      lastPositionSentRef.current = now;
-
-      const player = game.player;
-
-      const payload = {
-        x: player.x,
-        y: player.y,
-
-        direction_x: Math.cos(player.angle),
-        direction_y: Math.sin(player.angle),
-
-        alive: player.alive,
-
-        updated_at: new Date().toISOString(),
-      };
-
-      try {
-
-        // Check whether this player already has
-        // a position record in this room.
-
-        const { data: existing, error: selectError } =
-          await supabase
-            .from("worm_room_player_states")
-            .select("user_id")
-            .eq("room_id", roomId)
-            .eq("user_id", userId)
-            .maybeSingle();
-
-        if (selectError) {
-          throw selectError;
-        }
-
-        if (existing) {
-
-          // Update existing position.
-
-          const { error } = await supabase
-            .from("worm_room_player_states")
-            .update(payload)
-            .eq("room_id", roomId)
-            .eq("user_id", userId);
-
-          if (error) throw error;
-
-        } else {
-
-          // Insert first position record.
-
-          const { error } = await supabase
-            .from("worm_room_player_states")
-            .insert({
-              room_id: roomId,
-              user_id: userId,
-              ...payload,
-            });
-
-          if (error) throw error;
-
-        }
-
-      } catch (error) {
-
-        console.error(
-          "Publish player position error:",
-          error
-        );
-
-      }
-
-    },
-    []
-  );
-
-
-  // =====================================================
-  // FETCH REMOTE PLAYERS
-  // =====================================================
-
-  const fetchRemotePlayers = useCallback(
-    async (roomId: string) => {
-
-      const userId = currentUserRef.current;
-
-      if (!userId) return;
-
-      try {
-
-        const { data, error } = await supabase
-          .from("worm_room_player_states")
-          .select(
-            "room_id,user_id,x,y,direction_x,direction_y,alive,updated_at"
-          )
-          .eq("room_id", roomId)
-          .eq("alive", true)
-          .neq("user_id", userId);
-
-        if (error) throw error;
-
-        const players =
-          (data || []) as RemotePlayer[];
-
-        remotePlayersRef.current = players;
-
-        setRemotePlayers(players);
-
-      } catch (error) {
-
-        console.error(
-          "Fetch remote players error:",
-          error
-        );
-
-      }
-
-    },
-    []
-  );
-
-
-  // =====================================================
-  // RENDER REMOTE PLAYERS
-  // =====================================================
-
-  const renderRemotePlayers = useCallback(
-    (
-      ctx: CanvasRenderingContext2D,
-      game: GameState
-    ) => {
-
-      const players =
-        remotePlayersRef.current;
-
-      if (!players.length) return;
-
-      const canvas = ctx.canvas;
-
-      const width = game.width || canvas.clientWidth;
-
-      const height = game.height || canvas.clientHeight;
-
-      // Convert world coordinates into screen coordinates.
-      // cameraX and cameraY represent the current camera position.
-
-      const cameraX = game.cameraX || 0;
-
-      const cameraY = game.cameraY || 0;
-
-      ctx.save();
-
-      players.forEach((remote) => {
-
-        if (!remote.alive) return;
-
-        const screenX =
-          remote.x - cameraX + width / 2;
-
-        const screenY =
-          remote.y - cameraY + height / 2;
-
-        // Skip players outside the visible canvas.
-
-        if (
-          screenX < -100 ||
-          screenX > width + 100 ||
-          screenY < -100 ||
-          screenY > height + 100
-        ) {
-          return;
-        }
-
-        const angle = Math.atan2(
-          remote.direction_y,
-          remote.direction_x
-        );
-
-        const radius = 10;
-
-        // Worm body.
-
-        ctx.fillStyle = "#8B7CFF";
-
-        ctx.beginPath();
-
-        ctx.arc(
-          screenX,
-          screenY,
-          radius,
-          0,
-          Math.PI * 2
-        );
-
-        ctx.fill();
-
-
-        // Worm outline.
-
-        ctx.strokeStyle = "#D6D0FF";
-
-        ctx.lineWidth = 2;
-
-        ctx.stroke();
-
-
-        // Eyes.
-
-        const eyeDistance = 5;
-
-        const eyeOffsetX =
-          Math.cos(angle + Math.PI / 2) * 4;
-
-        const eyeOffsetY =
-          Math.sin(angle + Math.PI / 2) * 4;
-
-        const frontX =
-          screenX + Math.cos(angle) * eyeDistance;
-
-        const frontY =
-          screenY + Math.sin(angle) * eyeDistance;
-
-        ctx.fillStyle = "#FFFFFF";
-
-        ctx.beginPath();
-
-        ctx.arc(
-          frontX + eyeOffsetX,
-          frontY + eyeOffsetY,
-          2,
-          0,
-          Math.PI * 2
-        );
-
-        ctx.arc(
-          frontX - eyeOffsetX,
-          frontY - eyeOffsetY,
-          2,
-          0,
-          Math.PI * 2
-        );
-
-        ctx.fill();
-
-
-        // Player name.
-
-        ctx.font = "bold 11px Arial";
-
-        ctx.textAlign = "center";
-
-        ctx.textBaseline = "bottom";
-
-        ctx.fillStyle = "#FFFFFF";
-
-        ctx.shadowColor = "#090D18";
-
-        ctx.shadowBlur = 5;
-
-        ctx.fillText(
-          `PLAYER ${remote.user_id.slice(0, 5)}`,
-          screenX,
-          screenY - 16
-        );
-
-        ctx.shadowBlur = 0;
-
-      });
-
-      ctx.restore();
-
-    },
-    []
-  );
-
-
-  // =====================================================
-  // MULTIPLAYER POSITION SYNC
-  // =====================================================
-
-  useEffect(() => {
-
-    if (!currentRoom) {
-
-      if (positionSyncIntervalRef.current) {
-
-        clearInterval(
-          positionSyncIntervalRef.current
-        );
-
-        positionSyncIntervalRef.current = null;
-
-      }
-
-      remotePlayersRef.current = [];
-
-      setRemotePlayers([]);
-
-      return;
-
-    }
-
-    const roomId = currentRoom.id;
-
-    lastPositionSentRef.current = 0;
-
-    const syncPlayers = async () => {
-
-      if (
-        statusRef.current === "playing"
-      ) {
-
-        await publishMyPosition(roomId);
-
-      }
-
-      await fetchRemotePlayers(roomId);
-
-    };
-
-    void syncPlayers();
-
-    positionSyncIntervalRef.current =
-      setInterval(() => {
-
-        void syncPlayers();
-
-      }, 300);
-
-    return () => {
-
-      if (positionSyncIntervalRef.current) {
-
-        clearInterval(
-          positionSyncIntervalRef.current
-        );
-
-        positionSyncIntervalRef.current = null;
-
-      }
-
-    };
-
-  }, [
-    currentRoom,
-    status,
-    publishMyPosition,
-    fetchRemotePlayers,
-  ]);
-
-
-  // =====================================================
-  // CLEAR REMOTE PLAYERS
-  // =====================================================
-
-  const clearRemotePlayers = useCallback(() => {
-
-    remotePlayersRef.current = [];
-
-    setRemotePlayers([]);
-
-  }, []);
-  // =====================================================
-  // FINAL USER INTERFACE
-  // =====================================================
+  };
+  // ===================================================
+  // PART 3: MAIN UI
+  // ===================================================
 
   return (
 
-    <main
-      ref={gameContainerRef}
-      className="snake-arena"
-    >
+    <main className="min-h-screen bg-[#090D18] text-[#F4F7FF]">
 
-      {/* ============================================= */}
-      {/* HEADER */}
-      {/* ============================================= */}
+      {/* =========================================
+          TOP HEADER
+      ========================================= */}
 
-      <header className="snake-header">
+      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-white/10 bg-[#090D18]/95 px-4 py-3 backdrop-blur-xl">
 
-        <div className="snake-brand">
+        <button
+          onClick={handleMainMenu}
+          className="text-xl font-black tracking-wider text-[#63E6BE]"
+        >
+          THRONES
+        </button>
 
-          <div className="snake-brand-icon">
-            🐍
-          </div>
-
-          <div>
-            <h1>THRONES</h1>
-            <span>SNAKE ARENA</span>
-          </div>
-
+        <div className="text-xs font-bold tracking-widest text-[#98A5BC]">
+          SNAKE ARENA
         </div>
 
-        <div className="snake-header-actions">
-
-          <button
-            type="button"
-            className="snake-icon-button"
-            onClick={toggleSound}
-            aria-label="Toggle sound"
-          >
-            {soundEnabled ? "🔊" : "🔇"}
-          </button>
-
-          <button
-            type="button"
-            className="snake-icon-button"
-            onClick={toggleFullscreen}
-            aria-label="Toggle fullscreen"
-          >
-            ⛶
-          </button>
-
-        </div>
+        <button
+          onClick={() => setSoundEnabled(!soundEnabled)}
+          className="rounded-xl border border-white/10 bg-white/5 px-3 py-2"
+        >
+          {soundEnabled ? "🔊" : "🔇"}
+        </button>
 
       </header>
 
 
-      {/* ============================================= */}
-      {/* NOTIFICATIONS */}
-      {/* ============================================= */}
-
-      {roomMessage && (
-
-        <div className="snake-message">
-          {roomMessage}
-        </div>
-
-      )}
+      {/* =========================================
+          ERROR AND MESSAGE
+      ========================================= */}
 
       {roomError && (
 
-        <div className="snake-error">
+        <div className="mx-4 mt-4 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
 
-          <span>{roomError}</span>
+          {roomError}
 
           <button
-            type="button"
             onClick={() => setRoomError("")}
+            className="float-right"
           >
-            ×
+            ✕
           </button>
 
         </div>
 
       )}
 
+      {roomMessage && (
 
-      {/* ============================================= */}
-      {/* MAIN MENU */}
-      {/* ============================================= */}
+        <div className="mx-4 mt-4 rounded-xl border border-[#63E6BE]/20 bg-[#63E6BE]/10 p-3 text-sm text-[#63E6BE]">
+
+          {roomMessage}
+
+        </div>
+
+      )}
+
+
+      {/* =========================================
+          GAME MENU
+      ========================================= */}
 
       {status === "menu" && (
 
-        <section className="snake-menu">
+        <section className="mx-auto max-w-3xl space-y-6 px-4 py-8">
 
-          <div className="snake-menu-hero">
+          <div className="rounded-3xl border border-[#8B7CFF]/30 bg-gradient-to-br from-[#151F31] to-[#090D18] p-7 text-center shadow-2xl">
 
-            <span className="snake-eyebrow">
-              THRONES GAMING ARENA
-            </span>
+            <div className="mb-3 text-6xl">
+              🐍
+            </div>
 
-            <h2>
-              SNAKE <span>ARENA</span>
-            </h2>
+            <h1 className="text-4xl font-black tracking-wider">
+              SNAKE
+              <span className="text-[#63E6BE]"> ARENA</span>
+            </h1>
 
-            <p>
-              Eat. Grow. Survive. Become the champion.
+            <p className="mt-3 text-sm text-[#98A5BC]">
+              Play. Survive. Grow. Become the Champion.
             </p>
 
-          </div>
+            <div className="mt-6 grid grid-cols-2 gap-3">
 
+              <div className="rounded-2xl bg-black/30 p-4">
+                <p className="text-xs text-[#98A5BC]">
+                  HIGH SCORE
+                </p>
 
-          {/* HIGH SCORE */}
+                <p className="mt-2 text-2xl font-black text-[#63E6BE]">
+                  {highScore}
+                </p>
+              </div>
 
-          <div className="snake-stat-card">
+              <div className="rounded-2xl bg-black/30 p-4">
+                <p className="text-xs text-[#98A5BC]">
+                  BEST TIME
+                </p>
 
-            <span>YOUR BEST SCORE</span>
+                <p className="mt-2 text-2xl font-black text-[#8B7CFF]">
+                  🏆
+                </p>
+              </div>
 
-            <strong>
-              {highScore.toLocaleString()}
-            </strong>
-
-          </div>
-
-
-          {/* GAME MODES */}
-
-          <div className="snake-menu-actions">
-
-            <button
-              type="button"
-              className="snake-primary-button"
-              onClick={() => startGame("classic")}
-            >
-              PLAY CLASSIC
-            </button>
-
-            <button
-              type="button"
-              className="snake-secondary-button"
-              onClick={() => startGame("survival")}
-            >
-              SURVIVAL MODE
-            </button>
-
-            <button
-              type="button"
-              className="snake-secondary-button"
-              onClick={() => setLobbyVisible((previous) => !previous)}
-            >
-              {lobbyVisible
-                ? "CLOSE MULTIPLAYER"
-                : "MULTIPLAYER LOBBY"}
-            </button>
+            </div>
 
           </div>
 
 
-          {/* ========================================= */}
           {/* SKIN SELECTION */}
-          {/* ========================================= */}
 
-          <div className="snake-section">
+          <div className="rounded-2xl border border-white/10 bg-[#151F31] p-5">
 
-            <h3>CHOOSE YOUR WORM</h3>
+            <h2 className="mb-4 text-lg font-bold">
+              🎨 Choose Your Snake
+            </h2>
 
-            <div className="snake-skins">
+            <div className="flex flex-wrap gap-3">
 
-              {SKINS.map((skin) => (
+              {[
+                "emerald",
+                "purple",
+                "blue",
+                "gold",
+                "red",
+              ].map((skin) => (
 
                 <button
-                  type="button"
-                  key={skin.id}
-                  className={
-                    selectedSkin === skin.id
-                      ? "snake-skin active"
-                      : "snake-skin"
-                  }
-                  onClick={() => selectWormSkin(skin.id)}
+                  key={skin}
+                  onClick={() => setSelectedSkin(skin)}
+                  className={`rounded-xl border px-4 py-3 text-sm font-bold capitalize ${
+                    selectedSkin === skin
+                      ? "border-[#63E6BE] bg-[#63E6BE]/20 text-[#63E6BE]"
+                      : "border-white/10 bg-black/20"
+                  }`}
                 >
-
-                  <span
-                    className="snake-skin-preview"
-                    style={{
-                      backgroundColor: skin.color,
-                      boxShadow: `0 0 18px ${skin.trailColor}`,
-                    }}
-                  />
-
-                  <span>{skin.name}</span>
-
+                  {skin}
                 </button>
 
               ))}
@@ -3033,59 +1854,96 @@ export default function SnakeArenaPage() {
           </div>
 
 
-          {/* ========================================= */}
+          {/* SINGLE PLAYER */}
+
+          <button
+            onClick={async () => {
+
+              setGameMode("single");
+
+              setLobbyVisible(false);
+
+              await startGame();
+
+              beginGameLoop();
+
+            }}
+            className="w-full rounded-2xl bg-[#63E6BE] p-5 text-lg font-black text-[#090D18] shadow-lg"
+          >
+            ▶ PLAY NOW
+          </button>
+
+
+          {/* MULTIPLAYER */}
+
+          <div className="rounded-2xl border border-[#8B7CFF]/30 bg-[#151F31] p-5">
+
+            <h2 className="text-xl font-black">
+              🌐 MULTIPLAYER ARENA
+            </h2>
+
+            <p className="mt-2 text-sm text-[#98A5BC]">
+              Create a room or join your friend's room.
+            </p>
+
+            <button
+              onClick={() => {
+
+                setGameMode("multiplayer");
+
+                setLobbyVisible(true);
+
+                setRoomError("");
+
+              }}
+              className="mt-5 w-full rounded-xl bg-[#8B7CFF] p-4 font-black text-white"
+            >
+              ENTER MULTIPLAYER LOBBY
+            </button>
+
+          </div>
+
+
           {/* LOCAL LEADERBOARD */}
-          {/* ========================================= */}
 
-          <div className="snake-section">
+          <div className="rounded-2xl border border-white/10 bg-[#151F31] p-5">
 
-            <div className="snake-section-heading">
+            <h2 className="mb-4 text-lg font-bold">
+              🏆 LOCAL LEADERBOARD
+            </h2>
 
-              <h3>LOCAL LEADERBOARD</h3>
+            {leaderboard.length === 0 ? (
 
-              <button
-                type="button"
-                onClick={refreshLeaderboard}
-              >
-                REFRESH
-              </button>
+              <p className="text-sm text-[#98A5BC]">
+                No scores yet. Play your first game!
+              </p>
 
-            </div>
+            ) : (
 
-            <div className="snake-leaderboard">
+              leaderboard.map((item: any, index: number) => (
 
-              {leaderboard.length === 0 && (
+                <div
+                  key={index}
+                  className="flex items-center justify-between border-b border-white/5 py-3"
+                >
 
-                <p className="snake-empty">
-                  No scores yet. Start playing!
-                </p>
+                  <span>
+                    #{index + 1}
+                  </span>
 
-              )}
+                  <span>
+                    {item.name || "Player"}
+                  </span>
 
-              {leaderboard
-                .slice(0, 10)
-                .map((entry: any, index: number) => (
+                  <span className="font-bold text-[#63E6BE]">
+                    {item.score}
+                  </span>
 
-                  <div
-                    className="snake-leaderboard-row"
-                    key={`${index}-${entry.score}`}
-                  >
+                </div>
 
-                    <span>#{index + 1}</span>
+              ))
 
-                    <strong>
-                      {entry.name || "PLAYER"}
-                    </strong>
-
-                    <b>
-                      {Number(entry.score || 0).toLocaleString()}
-                    </b>
-
-                  </div>
-
-                ))}
-
-            </div>
+            )}
 
           </div>
 
@@ -3094,63 +1952,83 @@ export default function SnakeArenaPage() {
       )}
 
 
-      {/* ============================================= */}
-      {/* MULTIPLAYER LOBBY */}
-      {/* ============================================= */}
+      {/* =========================================
+          MULTIPLAYER LOBBY
+      ========================================= */}
 
-      {status === "menu" && lobbyVisible && (
+      {lobbyVisible && (
 
-        <section className="snake-lobby">
+        <section className="mx-auto max-w-2xl space-y-5 px-4 py-8">
 
-          <div className="snake-section-heading">
+          <div className="rounded-3xl border border-[#8B7CFF]/30 bg-[#151F31] p-6">
 
-            <h2>MULTIPLAYER LOBBY</h2>
+            <h1 className="text-2xl font-black">
+              🌐 MULTIPLAYER LOBBY
+            </h1>
 
-            <button
-              type="button"
-              onClick={() => setLobbyVisible(false)}
-            >
-              CLOSE
-            </button>
-
-          </div>
+            <p className="mt-2 text-sm text-[#98A5BC]">
+              Play with other THRONES players.
+            </p>
 
 
-          {!currentRoom ? (
+            {!currentRoom && (
 
-            <>
-
-              <button
-                type="button"
-                className="snake-primary-button"
-                disabled={roomLoading}
-                onClick={createMultiplayerRoom}
-              >
-                {roomLoading
-                  ? "CREATING..."
-                  : "CREATE ROOM"}
-              </button>
-
-
-              <div className="snake-join-room">
-
-                <input
-                  type="text"
-                  value={roomCodeInput}
-                  onChange={(event) =>
-                    setRoomCodeInput(
-                      event.target.value.toUpperCase()
-                    )
-                  }
-                  placeholder="ENTER ROOM CODE"
-                  maxLength={20}
-                />
+              <div className="mt-6 space-y-4">
 
                 <button
-                  type="button"
-                  className="snake-secondary-button"
                   disabled={roomLoading}
-                  onClick={() => joinMultiplayerRoom()}
+                  onClick={createMultiplayerRoom}
+                  className="w-full rounded-xl bg-[#63E6BE] p-4 font-black text-[#090D18] disabled:opacity-50"
+                >
+                  {roomLoading
+                    ? "CREATING ROOM..."
+                    : "＋ CREATE NEW ROOM"}
+                </button>
+
+
+                <div className="text-center text-xs text-[#98A5BC]">
+                  OR JOIN WITH ROOM CODE
+                </div>
+
+
+                <input
+                  id="worm-room-code"
+                  type="text"
+                  maxLength={6}
+                  placeholder="ENTER 6-DIGIT CODE"
+                  className="w-full rounded-xl border border-white/10 bg-black/30 p-4 text-center text-xl font-black uppercase tracking-[0.4em] outline-none focus:border-[#63E6BE]"
+                  onChange={(event) => {
+                    event.currentTarget.value =
+                      event.currentTarget.value
+                        .toUpperCase()
+                        .replace(/[^A-F0-9]/g, "");
+                  }}
+                />
+
+
+                <button
+                  disabled={roomLoading}
+                  onClick={() => {
+
+                    const input =
+                      document.getElementById(
+                        "worm-room-code"
+                      ) as HTMLInputElement | null;
+
+                    if (!input?.value) {
+
+                      setRoomError(
+                        "Please enter a room code."
+                      );
+
+                      return;
+
+                    }
+
+                    joinMultiplayerRoom(input.value);
+
+                  }}
+                  className="w-full rounded-xl bg-[#8B7CFF] p-4 font-black text-white disabled:opacity-50"
                 >
                   {roomLoading
                     ? "JOINING..."
@@ -3159,173 +2037,240 @@ export default function SnakeArenaPage() {
 
               </div>
 
-            </>
-
-          ) : (
-
-            <>
-
-              <div className="snake-room-info">
-
-                <span>ROOM CODE</span>
-
-                <strong>
-                  {currentRoom.room_code || currentRoom.id}
-                </strong>
-
-              </div>
+            )}
 
 
-              <div className="snake-room-players">
+            {currentRoom && (
 
-                <h3>
-                  PLAYERS ({roomPlayers.length})
-                </h3>
+              <div className="mt-6 space-y-5">
 
-                {roomPlayers.map((player) => (
+                <div className="rounded-2xl border border-[#63E6BE]/30 bg-black/30 p-5 text-center">
+
+                  <p className="text-xs text-[#98A5BC]">
+                    YOUR ROOM CODE
+                  </p>
+
+                  <p className="mt-3 text-4xl font-black tracking-[0.3em] text-[#63E6BE]">
+                    {currentRoom.room_code}
+                  </p>
+
+                  <p className="mt-3 text-xs text-[#98A5BC]">
+                    Share this code with your friends.
+                  </p>
+
+                </div>
+
+
+                <div className="flex items-center justify-between">
+
+                  <h2 className="font-bold">
+                    Players
+                  </h2>
+
+                  <span className="text-sm text-[#63E6BE]">
+                    {roomPlayers.length} / {currentRoom.max_players}
+                  </span>
+
+                </div>
+
+
+                {roomPlayers.map((player: any, index: number) => (
 
                   <div
-                    key={player.user_id}
-                    className="snake-room-player"
+                    key={player.id || index}
+                    className="flex items-center justify-between rounded-xl bg-black/30 p-4"
                   >
 
-                    <span>
-                      PLAYER {player.user_id.slice(0, 6)}
+                    <span className="text-sm">
+                      Player {index + 1}
                     </span>
 
-                    <b>
-                      {player.is_ready
-                        ? "READY"
-                        : player.status || "WAITING"}
-                    </b>
+                    <span className="text-xs font-bold text-[#63E6BE]">
+                      {player.player_status?.toUpperCase()}
+                    </span>
 
                   </div>
 
                 ))}
 
-              </div>
+
+                <div className="rounded-xl bg-black/20 p-4 text-sm text-[#98A5BC]">
+
+                  Room Status:
+
+                  <span className="ml-2 font-bold text-[#63E6BE]">
+                    {currentRoom.status.toUpperCase()}
+                  </span>
+
+                </div>
 
 
-              <div className="snake-lobby-actions">
+                {currentRoom.status === "waiting" && (
+
+                  <button
+                    disabled={roomLoading}
+                    onClick={handlePlayerReady}
+                    className="w-full rounded-xl bg-[#63E6BE] p-4 font-black text-[#090D18] disabled:opacity-50"
+                  >
+                    {roomLoading
+                      ? "PLEASE WAIT..."
+                      : "✓ I'M READY"}
+                  </button>
+
+                )}
+
+
+                {currentRoom.status === "playing" && (
+
+                  <div className="rounded-xl border border-[#63E6BE]/30 bg-[#63E6BE]/10 p-4 text-center font-bold text-[#63E6BE]">
+                    MATCH STARTED
+                  </div>
+
+                )}
+
 
                 <button
-                  type="button"
-                  className="snake-primary-button"
-                  disabled={roomLoading}
-                  onClick={setPlayerReady}
-                >
-                  {roomLoading
-                    ? "PLEASE WAIT..."
-                    : "READY"}
-                </button>
-
-                <button
-                  type="button"
-                  className="snake-secondary-button"
                   disabled={roomLoading}
                   onClick={leaveMultiplayerRoom}
+                  className="w-full rounded-xl border border-red-500/30 bg-red-500/10 p-4 font-bold text-red-300"
                 >
                   LEAVE ROOM
                 </button>
 
               </div>
 
-            </>
+            )}
 
-          )}
+          </div>
+
+
+          <button
+            onClick={() => {
+
+              setLobbyVisible(false);
+
+              setGameMode("single");
+
+            }}
+            className="w-full rounded-xl border border-white/10 p-4 font-bold"
+          >
+            ← BACK TO GAME MENU
+          </button>
 
         </section>
 
       )}
 
 
-      {/* ============================================= */}
-      {/* GAME SCREEN */}
-      {/* ============================================= */}
+      {/* =========================================
+          GAME SCREEN
+      ========================================= */}
 
-      {status !== "menu" && (
+      {(status === "running" ||
+        status === "paused" ||
+        status === "gameover") && (
 
-        <section className="snake-game-screen">
+        <section className="mx-auto max-w-5xl px-3 py-5">
 
           {/* GAME HUD */}
 
-          <div className="snake-game-hud">
+          <div className="mb-4 grid grid-cols-3 gap-2">
 
-            <div className="snake-hud-item">
+            <div className="rounded-xl bg-[#151F31] p-3 text-center">
 
-              <span>SCORE</span>
+              <p className="text-xs text-[#98A5BC]">
+                SCORE
+              </p>
 
-              <strong>
-                {score.toLocaleString()}
-              </strong>
-
-            </div>
-
-            <div className="snake-hud-item">
-
-              <span>BEST</span>
-
-              <strong>
-                {highScore.toLocaleString()}
-              </strong>
+              <p className="text-xl font-black text-[#63E6BE]">
+                {score}
+              </p>
 
             </div>
 
-            <div className="snake-hud-item">
 
-              <span>TIME</span>
+            <div className="rounded-xl bg-[#151F31] p-3 text-center">
 
-              <strong>
+              <p className="text-xs text-[#98A5BC]">
+                BEST
+              </p>
+
+              <p className="text-xl font-black text-[#8B7CFF]">
+                {highScore}
+              </p>
+
+            </div>
+
+
+            <div className="rounded-xl bg-[#151F31] p-3 text-center">
+
+              <p className="text-xs text-[#98A5BC]">
+                TIME
+              </p>
+
+              <p className="text-xl font-black">
                 {formatTime(elapsed)}
-              </strong>
+              </p>
 
             </div>
-
-            <button
-              type="button"
-              className="snake-pause-button"
-              onClick={togglePause}
-            >
-              {status === "paused"
-                ? "▶ RESUME"
-                : "Ⅱ PAUSE"}
-            </button>
 
           </div>
 
 
           {/* CANVAS */}
 
-          <div className="snake-canvas-wrapper">
+          <div
+            ref={containerRef}
+            className="relative overflow-hidden rounded-2xl border border-[#63E6BE]/30 bg-black shadow-2xl"
+          >
 
             <canvas
               ref={canvasRef}
-              className="snake-canvas"
+              className="block h-auto w-full touch-none"
             />
 
 
-            {/* PAUSE OVERLAY */}
+            {/* PAUSE BUTTON */}
+
+            {status === "running" && (
+
+              <button
+                onClick={handlePause}
+                className="absolute right-3 top-3 rounded-xl bg-black/60 px-4 py-2 font-bold text-white backdrop-blur"
+              >
+                Ⅱ
+              </button>
+
+            )}
+
+
+            {/* PAUSED OVERLAY */}
 
             {status === "paused" && (
 
-              <div className="snake-overlay">
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#090D18]/90 p-5 text-center backdrop-blur">
 
-                <h2>GAME PAUSED</h2>
-
-                <p>Take a break, champion.</p>
+                <h2 className="text-4xl font-black text-[#63E6BE]">
+                  PAUSED
+                </h2>
 
                 <button
-                  type="button"
-                  className="snake-primary-button"
-                  onClick={resumeCurrentGame}
+                  onClick={handleResume}
+                  className="mt-6 w-full max-w-xs rounded-xl bg-[#63E6BE] p-4 font-black text-[#090D18]"
                 >
-                  RESUME GAME
+                  ▶ RESUME
                 </button>
 
                 <button
-                  type="button"
-                  className="snake-secondary-button"
-                  onClick={returnToGameMenu}
+                  onClick={handleRestart}
+                  className="mt-3 w-full max-w-xs rounded-xl bg-[#8B7CFF] p-4 font-bold text-white"
+                >
+                  ↻ RESTART
+                </button>
+
+                <button
+                  onClick={handleMainMenu}
+                  className="mt-3 w-full max-w-xs rounded-xl border border-white/20 p-4 font-bold"
                 >
                   MAIN MENU
                 </button>
@@ -3339,46 +2284,34 @@ export default function SnakeArenaPage() {
 
             {status === "gameover" && (
 
-              <div className="snake-overlay">
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#090D18]/95 p-5 text-center backdrop-blur">
 
-                <span className="snake-eyebrow">
-                  THRONES SNAKE ARENA
-                </span>
-
-                <h2>GAME OVER</h2>
-
-                <div className="snake-final-score">
-
-                  <span>YOUR SCORE</span>
-
-                  <strong>
-                    {score.toLocaleString()}
-                  </strong>
-
+                <div className="text-5xl">
+                  🏆
                 </div>
 
-                <div className="snake-final-score">
+                <h2 className="mt-3 text-4xl font-black text-[#63E6BE]">
+                  GAME OVER
+                </h2>
 
-                  <span>BEST SCORE</span>
+                <p className="mt-4 text-sm text-[#98A5BC]">
+                  YOUR SCORE
+                </p>
 
-                  <strong>
-                    {highScore.toLocaleString()}
-                  </strong>
-
-                </div>
+                <p className="text-5xl font-black">
+                  {score}
+                </p>
 
                 <button
-                  type="button"
-                  className="snake-primary-button"
-                  onClick={handleRestartGame}
+                  onClick={handleRestart}
+                  className="mt-6 w-full max-w-xs rounded-xl bg-[#63E6BE] p-4 font-black text-[#090D18]"
                 >
-                  PLAY AGAIN
+                  ↻ PLAY AGAIN
                 </button>
 
                 <button
-                  type="button"
-                  className="snake-secondary-button"
-                  onClick={returnToGameMenu}
+                  onClick={handleMainMenu}
+                  className="mt-3 w-full max-w-xs rounded-xl border border-white/20 p-4 font-bold"
                 >
                   MAIN MENU
                 </button>
@@ -3390,58 +2323,32 @@ export default function SnakeArenaPage() {
           </div>
 
 
-          {/* ACTIVE POWERS */}
-
-          {activePowers.length > 0 && (
-
-            <div className="snake-active-powers">
-
-              <span>ACTIVE POWERS</span>
-
-              {activePowers.map((power, index) => (
-
-                <span
-                  key={`${power}-${index}`}
-                  className="snake-power-badge"
-                >
-                  {power}
-                </span>
-
-              ))}
-
-            </div>
-
-          )}
-
-
-          {/* ========================================= */}
           {/* MOBILE CONTROLS */}
-          {/* ========================================= */}
 
-          {status === "playing" && (
+          {status === "running" && (
 
-            <div className="snake-mobile-controls">
+            <div className="mt-6 flex items-center justify-between gap-5">
 
               {/* JOYSTICK */}
 
               <div
-                ref={joystickRef}
-                className="snake-joystick"
+                onPointerDown={(event) => {
+                  event.currentTarget.setPointerCapture(
+                    event.pointerId
+                  );
 
-                onPointerDown={handleJoystickPointerDown}
-
-                onPointerMove={handleJoystickPointerMove}
-
-                onPointerUp={handleJoystickPointerUp}
-
-                onPointerCancel={handleJoystickPointerUp}
+                  handleJoystickMove(event);
+                }}
+                onPointerMove={handleJoystickMove}
+                onPointerUp={handleJoystickEnd}
+                onPointerCancel={handleJoystickEnd}
+                className="relative h-32 w-32 shrink-0 touch-none rounded-full border-2 border-[#8B7CFF]/50 bg-[#151F31]"
               >
 
                 <div
-                  className="snake-joystick-knob"
+                  className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full bg-[#8B7CFF] shadow-lg"
                   style={{
-                    left: `${joystick.x}%`,
-                    top: `${joystick.y}%`,
+                    transform: `translate(calc(-50% + ${joystickPosition.x}px), calc(-50% + ${joystickPosition.y}px))`,
                   }}
                 />
 
@@ -3451,19 +2358,14 @@ export default function SnakeArenaPage() {
               {/* BOOST */}
 
               <button
-                type="button"
-                className="snake-boost-button"
-
                 onPointerDown={(event) => {
                   event.preventDefault();
-                  startBoost();
+                  handleBoostStart();
                 }}
-
-                onPointerUp={stopBoost}
-
-                onPointerLeave={stopBoost}
-
-                onPointerCancel={stopBoost}
+                onPointerUp={handleBoostEnd}
+                onPointerLeave={handleBoostEnd}
+                onPointerCancel={handleBoostEnd}
+                className="h-24 w-24 touch-none rounded-full border-4 border-[#63E6BE]/50 bg-[#63E6BE] text-lg font-black text-[#090D18] shadow-xl"
               >
                 BOOST
               </button>
@@ -3477,19 +2379,17 @@ export default function SnakeArenaPage() {
       )}
 
 
-      {/* ============================================= */}
-      {/* FOOTER */}
-      {/* ============================================= */}
+      {/* =========================================
+          FOOTER
+      ========================================= */}
 
-      <footer className="snake-footer">
+      <footer className="px-4 py-8 text-center text-xs text-[#98A5BC]">
 
-        <span>
-          THRONES — CREATE YOUR WORLD
-        </span>
+        THRONES — BEYOND ENTERTAINMENT
 
-        <span>
-          SNAKE ARENA
-        </span>
+        <p className="mt-2">
+          CREATE YOUR WORLD
+        </p>
 
       </footer>
 
@@ -3497,3 +2397,116 @@ export default function SnakeArenaPage() {
 
   );
 }
+
+// ============================================
+// LIVE MULTIPLAYER SYNC
+// ============================================
+
+const [remotePlayers, setRemotePlayers] =
+  useState<any[]>([]);
+
+const lastPositionSentRef = useRef(0);
+
+const positionSyncRef = useRef<any>(null);
+
+const remotePlayersRef = useRef<any[]>([]);
+// ============================================
+// MULTIPLAYER LIVE POSITION SYNC
+// ============================================
+
+useEffect(() => {
+
+  if (!currentRoom || !user) return;
+
+  const roomId = currentRoom.id;
+
+  let active = true;
+
+  const loadRemotePlayers = async () => {
+
+    const { data, error } = await supabase
+      .from("worm_room_player_states")
+      .select("*")
+      .eq("room_id", roomId);
+
+    if (error) {
+      console.error("Player state load:", error);
+      return;
+    }
+
+    if (active) {
+      setRemotePlayers(data || []);
+      remotePlayersRef.current = data || [];
+    }
+
+  };
+
+  loadRemotePlayers();
+
+  const channel = supabase
+    .channel(`worm-live-${roomId}`)
+
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "worm_room_player_states",
+        filter: `room_id=eq.${roomId}`,
+      },
+      (payload) => {
+
+        if (!active) return;
+
+        setRemotePlayers((previous) => {
+
+          const incoming =
+            payload.new as any;
+
+          const deleted =
+            payload.old as any;
+
+          let updated = [...previous];
+
+          if (payload.eventType === "DELETE") {
+
+            updated = updated.filter(
+              (player) =>
+                player.user_id !== deleted.user_id
+            );
+
+          } else {
+
+            const index = updated.findIndex(
+              (player) =>
+              player.user_id === incoming.user_id
+            );
+
+            if (index >= 0) {
+              updated[index] = incoming;
+            } else {
+              updated.push(incoming);
+            }
+
+          }
+
+          remotePlayersRef.current = updated;
+
+          return updated;
+
+        });
+
+      }
+    )
+
+    .subscribe();
+
+  return () => {
+
+    active = false;
+
+    supabase.removeChannel(channel);
+
+  };
+
+}, [currentRoom, user]);
