@@ -1415,7 +1415,12 @@ setActivePowers({
 
     setElapsed(0);
 
-    setActivePowers([]);
+    setActivePowers({
+  speed: 0,
+  shield: false,
+  magnet: 0,
+  double: 0,
+});
 
     exitFullscreen();
 
