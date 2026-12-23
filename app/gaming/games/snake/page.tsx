@@ -32,7 +32,7 @@ import {
   restartGame,
   getLocalLeaderboard,
   WormSoundManager,
-} } from "./engine/game-engine";
+ } from "./engine/game-engine";
 
 import type {
   GameState,
