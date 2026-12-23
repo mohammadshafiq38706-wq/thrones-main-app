@@ -1459,34 +1459,15 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // ===================================================
   // JOYSTICK CONTROL
-  // ===================================================
-// ===================================================
-// ACTIVE POWERS UPDATE
-// ===================================================
-
-const updateActivePowers = useCallback(() => {
-
-  const game = gameRef.current;
-
-  if (!game) return;
-
-  const powers: string[] = game.activePowers || [];
-
-  setActivePowers({
-    speed: powers.includes("speed") ? 1 : 0,
-    shield: powers.includes("shield"),
-    magnet: powers.includes("magnet") ? 1 : 0,
-    double: powers.includes("double") ? 1 : 0,
-  });
-
-}, []);
-  
+  // ================================================== 
+  const handleJoystickMove = useCallback((
+    event: React.PointerEvent<HTMLDivElement>
+  ) => {
 
     const rect =
       event.currentTarget.getBoundingClientRect();
 
     const centerX = rect.width / 2;
-
     const centerY = rect.height / 2;
 
     const x =
@@ -1515,16 +1496,14 @@ const updateActivePowers = useCallback(() => {
     const game = gameRef.current;
 
     if (game) {
-
       setTouchDirection(
         game,
         event.clientX,
         event.clientY
       );
-
     }
 
-  }, [status]);
+  }, []);
 
 
   const handleJoystickEnd = useCallback(() => {
@@ -1532,6 +1511,24 @@ const updateActivePowers = useCallback(() => {
     setJoystickPosition({
       x: 0,
       y: 0,
+    });
+
+  }, []);
+
+
+  const updateActivePowers = useCallback(() => {
+
+    const game = gameRef.current;
+
+    if (!game) return;
+
+    const powers: string[] = game.activePowers || [];
+
+    setActivePowers({
+      speed: powers.includes("speed") ? 1 : 0,
+      shield: powers.includes("shield"),
+      magnet: powers.includes("magnet") ? 1 : 0,
+      double: powers.includes("double") ? 1 : 0,
     });
 
   }, []);
@@ -1581,9 +1578,7 @@ const updateActivePowers = useCallback(() => {
       }
 
       if (
-        key === "arrowdown" ||
-        key === "s"
-      ) {
+
 
         setPlayerDirection(
           game,
