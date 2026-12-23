@@ -1299,7 +1299,7 @@ setActivePowers({
 
     const game = gameRef.current;
 
-    if (!game || status !== "running") return;
+    if (!game || status !== "playing") return;
 
     pauseGame(game);
 
