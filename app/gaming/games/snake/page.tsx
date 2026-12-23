@@ -465,17 +465,42 @@ export default function WormsArenaPage() {
   }, []);
 
   // ===================================================
-  // START GAME
-  // ===================================================
+// START GAME — OWNER CONTROLLED AI BOTS
+// ===================================================
 
-  const startGame = useCallback(
-    async () => {
+const startGame = useCallback(
+  async () => {
+    try {
+      const supabase = createClient();
+
+      // Fetch latest Owner setting from Supabase
+      const { data: botSettings, error: settingsError } =
+        await supabase
+          .from("worm_game_settings")
+          .select("ai_bots_enabled")
+          .eq("setting_key", "snake_arena")
+          .single();
+
+      if (settingsError) {
+        throw new Error(
+          "Unable to load game settings. Please try again."
+        );
+      }
 
       const game = createGame("classic");
 
+      // Apply selected player skin
       applySkin(game, selectedSkin);
 
+      // Apply sound setting
       game.settings.sound = soundEnabled;
+
+      // OWNER CONTROL:
+      // ON  = AI bots + real players
+      // OFF = No AI bots
+      if (botSettings.ai_bots_enabled === false) {
+        game.bots = [];
+      }
 
       game.running = true;
       game.paused = false;
@@ -489,15 +514,24 @@ export default function WormsArenaPage() {
 
       await enterFullscreen();
 
-    },
-    [
-      applySkin,
-      selectedSkin,
-      soundEnabled,
-      resetGameUI,
-      enterFullscreen,
-    ]
-  );
+    } catch (error) {
+      console.error("Snake game start error:", error);
+
+      alert(
+        error instanceof Error
+          ? error.message
+          : "Unable to start game."
+      );
+    }
+  },
+  [
+    applySkin,
+    selectedSkin,
+    soundEnabled,
+    resetGameUI,
+    enterFullscreen,
+  ]
+);
 
   // ===================================================
   // GAME LOOP
