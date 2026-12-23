@@ -17,6 +17,8 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from "react";
 
+import { supabase } from "../../../../lib/supabase";
+
 import { createClient } from "@/lib/supabase";
 const supabase = createClient();
 
