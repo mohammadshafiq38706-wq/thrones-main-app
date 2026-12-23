@@ -1,3 +1,8 @@
+// =====================================================
+// THRONES SNAKE ARENA - GAME ENGINE EXPORTS
+// =====================================================
+
+// PART 1: GAME CREATION AND TYPES
 export {
   createGame,
   WormSoundManager,
@@ -8,6 +13,7 @@ export type {
   Worm,
 } from "./worm-engine-part1";
 
+// PART 2: GAME LOGIC AND MOVEMENT
 export {
   updateGame,
   setPlayerDirection,
@@ -15,6 +21,7 @@ export {
   setWormBoost,
 } from "./worm-engine-part2";
 
+// PART 3: RENDERING, CONTROLS AND LEADERBOARD
 export {
   renderGame,
   pauseGame,
