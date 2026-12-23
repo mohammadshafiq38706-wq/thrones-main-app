@@ -1421,6 +1421,7 @@ setActivePowers({
   // BOOST START
   // ===================================================
 
+  const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const handleBoostStart = useCallback(() => {
 
     const game = gameRef.current;
