@@ -3495,3 +3495,4 @@ export default function SnakeArenaPage() {
     </main>
 
   );
+}
