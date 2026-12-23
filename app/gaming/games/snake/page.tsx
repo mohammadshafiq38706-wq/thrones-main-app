@@ -32,12 +32,12 @@ import {
   restartGame,
   getLocalLeaderboard,
   WormSoundManager,
-} from "./engine/GameEngine";
+} } from "./engine/game-engine";
 
 import type {
   GameState,
   Worm,
-} from "./engine/GameEngine";
+} from "./engine/game-engine";
 
 import "./snake.css";
 
