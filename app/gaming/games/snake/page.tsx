@@ -1233,9 +1233,14 @@ export default function WormsArenaPage() {
 
     setScore(game.score);
 
-    setActivePowers(
-      game.activePowers || []
-    );
+    const powers = game.activePowers || [];
+
+setActivePowers({
+  speed: powers.includes("speed") ? 1 : 0,
+  shield: powers.includes("shield"),
+  magnet: powers.includes("magnet") ? 1 : 0,
+  double: powers.includes("double") ? 1 : 0,
+});
 
     if (game.score > highScore) {
 
