@@ -669,7 +669,7 @@ export default function WormsArenaPage() {
   game.worms = [game.player];
 }
 
-        game.running = true;
+        
 
         game.paused = false;
 
