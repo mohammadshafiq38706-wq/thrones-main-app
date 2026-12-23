@@ -2,7 +2,7 @@
 
 // =====================================================
 // THRONES WORMS ARENA
-// COMPLETE GAME INTERFACE
+// MULTIPLAYER + SINGLE PLAYER
 // MIDNIGHT ROYAL EDITION
 // =====================================================
 
@@ -16,6 +16,8 @@ import {
 import type {
   PointerEvent as ReactPointerEvent,
 } from "react";
+
+import { supabase } from "@/lib/supabase";
 
 import {
   createGame,
@@ -48,6 +50,10 @@ type GameStatus =
   | "paused"
   | "gameover";
 
+type GameMode =
+  | "single"
+  | "multiplayer";
+
 type SkinOption = {
   id: string;
   name: string;
@@ -56,11 +62,40 @@ type SkinOption = {
   trailColor: string;
 };
 
+type Room = {
+  id: string;
+  room_code: string;
+  host_id: string;
+  game_mode: string;
+  status: "waiting" | "playing" | "completed" | "cancelled";
+  min_players: number;
+  max_players: number;
+  ai_bots_enabled: boolean;
+  created_at: string;
+  started_at: string | null;
+};
+
+type RoomPlayer = {
+  id: string;
+  room_id: string;
+  user_id: string;
+  player_status:
+    | "joined"
+    | "ready"
+    | "playing"
+    | "finished"
+    | "left";
+  score: number;
+  player_rank: number | null;
+  joined_at: string;
+};
+
 // =====================================================
 // CONSTANTS
 // =====================================================
 
-const HIGH_SCORE_KEY = "thrones_worms_high_score";
+const HIGH_SCORE_KEY =
+  "thrones_worms_high_score";
 
 const SKINS: SkinOption[] = [
   {
@@ -131,6 +166,12 @@ export default function WormsArenaPage() {
   const lastUIUpdateRef =
     useRef<number>(0);
 
+  const roomChannelRef =
+    useRef<ReturnType<typeof supabase.channel> | null>(null);
+
+  const roomRefreshRef =
+    useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const joystickRef = useRef({
     active: false,
     x: 0,
@@ -138,8 +179,14 @@ export default function WormsArenaPage() {
     pointerId: -1,
   });
 
+  const currentUserIdRef =
+    useRef<string | null>(null);
+
+  const startingRoomRef =
+    useRef(false);
+
   // ===================================================
-  // STATES
+  // GAME STATES
   // ===================================================
 
   const [status, setStatus] =
@@ -181,23 +228,111 @@ export default function WormsArenaPage() {
     });
 
   // ===================================================
+  // MULTIPLAYER STATES
+  // ===================================================
+
+  const [gameMode, setGameMode] =
+    useState<GameMode>("single");
+
+  const [currentUserId, setCurrentUserId] =
+    useState<string | null>(null);
+
+  const [currentRoom, setCurrentRoom] =
+    useState<Room | null>(null);
+
+  const [roomPlayers, setRoomPlayers] =
+    useState<RoomPlayer[]>([]);
+
+  const [roomCodeInput, setRoomCodeInput] =
+    useState("");
+
+  const [roomLoading, setRoomLoading] =
+    useState(false);
+
+  const [roomError, setRoomError] =
+    useState("");
+
+  const [roomMessage, setRoomMessage] =
+    useState("");
+
+  const [lobbyVisible, setLobbyVisible] =
+    useState(false);
+
+  // ===================================================
+  // LOAD CURRENT USER
+  // ===================================================
+
+  useEffect(() => {
+
+    let active = true;
+
+    const loadUser = async () => {
+
+      const { data, error } =
+        await supabase.auth.getUser();
+
+      if (!active) return;
+
+      if (error || !data.user) {
+        setCurrentUserId(null);
+        currentUserIdRef.current = null;
+        return;
+      }
+
+      setCurrentUserId(data.user.id);
+
+      currentUserIdRef.current =
+        data.user.id;
+    };
+
+    loadUser();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+
+        const id = session?.user?.id || null;
+
+        setCurrentUserId(id);
+
+        currentUserIdRef.current = id;
+      }
+    );
+
+    return () => {
+
+      active = false;
+
+      subscription.unsubscribe();
+
+    };
+
+  }, []);
+
+  // ===================================================
   // LOAD HIGH SCORE
   // ===================================================
 
   useEffect(() => {
+
     try {
-      const saved = localStorage.getItem(
-        HIGH_SCORE_KEY
-      );
+
+      const saved =
+        localStorage.getItem(HIGH_SCORE_KEY);
 
       if (saved) {
+
         setHighScore(
           Math.max(0, Number(saved) || 0)
         );
+
       }
+
     } catch {
       // Local storage unavailable.
     }
+
   }, []);
 
   // ===================================================
@@ -212,8 +347,13 @@ export default function WormsArenaPage() {
         SKINS[0];
 
       game.player.color = skin.color;
-      game.player.eyeColor = skin.secondaryColor;
-      game.player.trailColor = skin.trailColor;
+
+      game.player.eyeColor =
+        skin.secondaryColor;
+
+      game.player.trailColor =
+        skin.trailColor;
+
     },
     []
   );
@@ -234,13 +374,20 @@ export default function WormsArenaPage() {
     );
 
     const width = window.innerWidth;
+
     const height = window.innerHeight;
 
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
+    canvas.width =
+      Math.floor(width * dpr);
 
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
+    canvas.height =
+      Math.floor(height * dpr);
+
+    canvas.style.width =
+      `${width}px`;
+
+    canvas.style.height =
+      `${height}px`;
 
     const ctx = canvas.getContext("2d");
 
@@ -271,7 +418,9 @@ export default function WormsArenaPage() {
       try {
 
         if (!document.fullscreenElement) {
+
           await element.requestFullscreen();
+
         }
 
         const orientation =
@@ -285,11 +434,15 @@ export default function WormsArenaPage() {
           orientation &&
           typeof orientation.lock === "function"
         ) {
+
           try {
+
             await orientation.lock("landscape");
+
           } catch {
             // Device may not support orientation lock.
           }
+
         }
 
         setIsFullscreen(
@@ -304,6 +457,7 @@ export default function WormsArenaPage() {
         );
 
       }
+
     },
     []
   );
@@ -318,7 +472,9 @@ export default function WormsArenaPage() {
       try {
 
         if (document.fullscreenElement) {
+
           await document.exitFullscreen();
+
         }
 
         const orientation =
@@ -330,7 +486,9 @@ export default function WormsArenaPage() {
           orientation &&
           typeof orientation.unlock === "function"
         ) {
+
           orientation.unlock();
+
         }
 
         setIsFullscreen(false);
@@ -343,6 +501,7 @@ export default function WormsArenaPage() {
         );
 
       }
+
     },
     []
   );
@@ -398,6 +557,7 @@ export default function WormsArenaPage() {
       );
 
       resizeCanvas();
+
     };
 
     window.addEventListener(
@@ -460,293 +620,81 @@ export default function WormsArenaPage() {
     };
 
     lastFrameRef.current = 0;
+
     lastUIUpdateRef.current = 0;
 
   }, []);
 
   // ===================================================
-// START GAME — OWNER CONTROLLED AI BOTS
-// ===================================================
-
-const startGame = useCallback(
-  async () => {
-    try {
-      const supabase = createClient();
-
-      // Fetch latest Owner setting from Supabase
-      const { data: botSettings, error: settingsError } =
-        await supabase
-          .from("worm_game_settings")
-          .select("ai_bots_enabled")
-          .eq("setting_key", "snake_arena")
-          .single();
-
-      if (settingsError) {
-        throw new Error(
-          "Unable to load game settings. Please try again."
-        );
-      }
-
-      const game = createGame("classic");
-
-      // Apply selected player skin
-      applySkin(game, selectedSkin);
-
-      // Apply sound setting
-      game.settings.sound = soundEnabled;
-
-      // OWNER CONTROL:
-      // ON  = AI bots + real players
-      // OFF = No AI bots
-      if (botSettings.ai_bots_enabled === false) {
-        game.bots = [];
-      }
-
-      game.running = true;
-      game.paused = false;
-      game.gameOver = false;
-
-      gameRef.current = game;
-
-      resetGameUI();
-
-      setStatus("playing");
-
-      await enterFullscreen();
-
-    } catch (error) {
-      console.error("Snake game start error:", error);
-
-      alert(
-        error instanceof Error
-          ? error.message
-          : "Unable to start game."
-      );
-    }
-  },
-  [
-    applySkin,
-    selectedSkin,
-    soundEnabled,
-    resetGameUI,
-    enterFullscreen,
-  ]
-);
-
-  // ===================================================
-  // GAME LOOP
+  // START GAME
   // ===================================================
 
-  useEffect(() => {
+  const startGame = useCallback(
+    async (roomBotsEnabled?: boolean) => {
 
-    if (status !== "playing") return;
+      try {
 
-    const canvas = canvasRef.current;
-    const game = gameRef.current;
+        let botsEnabled = roomBotsEnabled;
 
-    if (!canvas || !game) return;
+        // For single-player, read the latest owner setting.
+        if (botsEnabled === undefined) {
 
-    const ctx = canvas.getContext("2d");
+          const {
+            data: botSettings,
+            error: settingsError,
+          } = await supabase
+            .from("worm_game_settings")
+            .select("ai_bots_enabled")
+            .eq("setting_key", "snake_arena")
+            .single();
 
-    if (!ctx) return;
-
-    let active = true;
-
-    const gameLoop = (timestamp: number) => {
-
-      if (!active) return;
-
-      const currentGame = gameRef.current;
-
-      if (!currentGame) return;
-
-      if (!currentGame.running) {
-
-        if (currentGame.gameOver) {
-          setStatus("gameover");
-        }
-
-        return;
-      }
-
-      if (lastFrameRef.current === 0) {
-        lastFrameRef.current = timestamp;
-      }
-
-      const delta = Math.min(
-        (timestamp - lastFrameRef.current) / 16.667,
-        2
-      );
-
-      lastFrameRef.current = timestamp;
-
-      // UPDATE GAME
-
-      updateGame(
-        currentGame,
-        delta,
-        soundRef.current || undefined
-      );
-
-      // RENDER GAME
-
-      renderGame(
-        ctx,
-        currentGame,
-        window.innerWidth,
-        window.innerHeight,
-        timestamp
-      );
-
-      // UPDATE UI ONLY EVERY 100 MS
-
-      if (
-        timestamp - lastUIUpdateRef.current >= 100
-      ) {
-
-        lastUIUpdateRef.current = timestamp;
-
-        const currentScore = Math.floor(
-          currentGame.player.score
-        );
-
-        setScore(currentScore);
-
-        setHighScore(previous => {
-
-          const next = Math.max(
-            previous,
-            currentScore
-          );
-
-          if (next > previous) {
-            try {
-              localStorage.setItem(
-                HIGH_SCORE_KEY,
-                String(next)
-              );
-            } catch {
-              // Storage unavailable.
-            }
+          if (settingsError) {
+            throw new Error(
+              "Unable to load game settings."
+            );
           }
 
-          return next;
-        });
+          botsEnabled =
+            botSettings.ai_bots_enabled;
+        }
 
-        setElapsed(
-          currentGame.elapsed
-        );
+        const game = createGame("classic");
 
-        setLeaderboard(
-          getLocalLeaderboard(currentGame)
-        );
+        applySkin(game, selectedSkin);
 
-        setActivePowers({
-          speed: currentGame.player.speedTime,
-          shield: currentGame.player.shield,
-          magnet: currentGame.player.magnetTime,
-          double: currentGame.player.doubleTime,
-        });
+        game.settings.sound = soundEnabled;
 
-      }
+        if (botsEnabled === false) {
+          game.bots = [];
+        }
 
-      // GAME OVER
+        game.running = true;
 
-      if (currentGame.gameOver) {
+        game.paused = false;
 
-        setStatus("gameover");
+        game.gameOver = false;
 
-        soundRef.current?.gameOver();
+        gameRef.current = game;
 
-        return;
-      }
+        resetGameUI();
 
-      animationRef.current =
-        requestAnimationFrame(gameLoop);
+        setStatus("playing");
 
-    };
-
-    animationRef.current =
-      requestAnimationFrame(gameLoop);
-
-    return () => {
-
-      active = false;
-
-      if (animationRef.current !== null) {
-
-        cancelAnimationFrame(
-          animationRef.current
-        );
-
-        animationRef.current = null;
-      }
-
-      lastFrameRef.current = 0;
-
-    };
-
-  }, [status]);
-
-  // ===================================================
-  // PAUSE GAME
-  // ===================================================
-
-  const handlePause = useCallback(() => {
-
-    const game = gameRef.current;
-
-    if (!game) return;
-
-    pauseGame(game);
-
-    setStatus("paused");
-
-  }, []);
-
-  // ===================================================
-  // RESUME GAME
-  // ===================================================
-
-  const handleResume = useCallback(() => {
-
-    const game = gameRef.current;
-
-    if (!game) return;
-
-    resumeGame(game);
-
-    lastFrameRef.current = 0;
-
-    setStatus("playing");
-
-  }, []);
-
-  // ===================================================
-  // RESTART GAME
-  // ===================================================
-
-  const handleRestart = useCallback(
-    async () => {
-
-      const game = restartGame("classic");
-
-      applySkin(game, selectedSkin);
-
-      game.settings.sound = soundEnabled;
-
-      game.running = true;
-      game.paused = false;
-      game.gameOver = false;
-
-      gameRef.current = game;
-
-      resetGameUI();
-
-      setStatus("playing");
-
-      if (!document.fullscreenElement) {
         await enterFullscreen();
+
+      } catch (error) {
+
+        console.error(
+          "Snake game start error:",
+          error
+        );
+
+        alert(
+          error instanceof Error
+            ? error.message
+            : "Unable to start game."
+        );
+
       }
 
     },
@@ -760,22 +708,708 @@ const startGame = useCallback(
   );
 
   // ===================================================
-  // MAIN MENU
+  // LOAD ROOM PLAYERS
   // ===================================================
 
-  const handleMainMenu = useCallback(async () => {
+  const loadRoomPlayers = useCallback(
+    async (roomId: string) => {
+
+      const { data, error } =
+        await supabase
+          .from("worm_room_players")
+          .select("*")
+          .eq("room_id", roomId)
+          .neq("player_status", "left")
+          .order("joined_at", {
+            ascending: true,
+          });
+
+      if (error) {
+
+        console.error(
+          "Room players error:",
+          error
+        );
+
+        return;
+      }
+
+      setRoomPlayers(
+        (data || []) as RoomPlayer[]
+      );
+
+    },
+    []
+  );
+
+  // ===================================================
+  // LOAD ROOM
+  // ===================================================
+
+  const loadRoom = useCallback(
+    async (roomId: string) => {
+
+      const { data, error } =
+        await supabase
+          .from("worm_rooms")
+          .select("*")
+          .eq("id", roomId)
+          .single();
+
+      if (error || !data) {
+
+        console.error(
+          "Room load error:",
+          error
+        );
+
+        return;
+      }
+
+      const room = data as Room;
+
+      setCurrentRoom(room);
+
+      await loadRoomPlayers(roomId);
+
+      if (
+        room.status === "playing" &&
+        !startingRoomRef.current
+      ) {
+
+        startingRoomRef.current = true;
+
+        setGameMode("multiplayer");
+
+        setLobbyVisible(false);
+
+        setRoomMessage(
+          "Multiplayer match started!"
+        );
+
+        await startGame(
+          room.ai_bots_enabled
+        );
+
+      }
+
+      if (
+        room.status === "cancelled" ||
+        room.status === "completed"
+      ) {
+
+        setRoomMessage(
+          "This room is no longer active."
+        );
+
+      }
+
+    },
+    [loadRoomPlayers, startGame]
+  );
+
+  // ===================================================
+  // REALTIME ROOM SUBSCRIPTION
+  // ===================================================
+
+  const subscribeToRoom = useCallback(
+    (roomId: string) => {
+
+      if (roomChannelRef.current) {
+
+        supabase.removeChannel(
+          roomChannelRef.current
+        );
+
+        roomChannelRef.current = null;
+
+      }
+
+      const channel = supabase
+        .channel(`thrones-room-${roomId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "worm_rooms",
+            filter: `id=eq.${roomId}`,
+          },
+          () => {
+
+            if (roomRefreshRef.current) {
+              clearTimeout(roomRefreshRef.current);
+            }
+
+            roomRefreshRef.current =
+              setTimeout(() => {
+                loadRoom(roomId);
+              }, 150);
+
+          }
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "worm_room_players",
+            filter: `room_id=eq.${roomId}`,
+          },
+          () => {
+
+            if (roomRefreshRef.current) {
+              clearTimeout(roomRefreshRef.current);
+            }
+
+            roomRefreshRef.current =
+              setTimeout(() => {
+                loadRoomPlayers(roomId);
+              }, 150);
+
+          }
+        )
+        .subscribe();
+
+      roomChannelRef.current = channel;
+
+    },
+    [loadRoom, loadRoomPlayers]
+  );
+
+  // ===================================================
+  // CREATE MULTIPLAYER ROOM
+  // ===================================================
+
+  const createMultiplayerRoom = useCallback(
+    async () => {
+
+      if (!currentUserId) {
+
+        setRoomError(
+          "Please login before creating a room."
+        );
+
+        return;
+
+      }
+
+      setRoomLoading(true);
+
+      setRoomError("");
+
+      setRoomMessage("");
+
+      try {
+
+        const { data, error } =
+          await supabase.rpc(
+            "worm_create_room",
+            {
+              p_game_mode: "classic",
+              p_min_players: 2,
+              p_max_players: 10,
+            }
+          );
+
+        if (error) throw error;
+
+        if (!data?.success || !data.room_id) {
+
+          throw new Error(
+            "Room creation failed."
+          );
+
+        }
+
+        setGameMode("multiplayer");
+
+        setCurrentRoom(null);
+
+        setLobbyVisible(true);
+
+        setRoomMessage(
+          `Room created: ${data.room_code}`
+        );
+
+        await loadRoom(data.room_id);
+
+        subscribeToRoom(data.room_id);
+
+      } catch (error) {
+
+        console.error(
+          "Create room error:",
+          error
+        );
+
+        setRoomError(
+          error instanceof Error
+            ? error.message
+            : "Unable to create room."
+        );
+
+      } finally {
+
+        setRoomLoading(false);
+
+      }
+
+    },
+    [
+      currentUserId,
+      loadRoom,
+      subscribeToRoom,
+    ]
+  );
+
+  // ===================================================
+  // JOIN MULTIPLAYER ROOM
+  // ===================================================
+
+  const joinMultiplayerRoom = useCallback(
+    async () => {
+
+      if (!currentUserId) {
+
+        setRoomError(
+          "Please login before joining a room."
+        );
+
+        return;
+
+      }
+
+      const code =
+        roomCodeInput.trim().toUpperCase();
+
+      if (!/^[A-F0-9]{6}$/.test(code)) {
+
+        setRoomError(
+          "Enter a valid 6-character room code."
+        );
+
+        return;
+
+      }
+
+      setRoomLoading(true);
+
+      setRoomError("");
+
+      setRoomMessage("");
+
+      try {
+
+        const { data, error } =
+          await supabase.rpc(
+            "worm_join_room",
+            {
+              p_room_code: code,
+            }
+          );
+
+        if (error) throw error;
+
+        if (!data?.success || !data.room_id) {
+
+          throw new Error(
+            "Unable to join this room."
+          );
+
+        }
+
+        setGameMode("multiplayer");
+
+        setLobbyVisible(true);
+
+        setRoomMessage(
+          `Joined room ${data.room_code}`
+        );
+
+        await loadRoom(data.room_id);
+
+        subscribeToRoom(data.room_id);
+
+        setRoomCodeInput("");
+
+      } catch (error) {
+
+        console.error(
+          "Join room error:",
+          error
+        );
+
+        setRoomError(
+          error instanceof Error
+            ? error.message
+            : "Unable to join room."
+        );
+
+      } finally {
+
+        setRoomLoading(false);
+
+      }
+
+    },
+    [
+      currentUserId,
+      roomCodeInput,
+      loadRoom,
+      subscribeToRoom,
+    ]
+  );
+
+  // ===================================================
+  // PLAYER READY
+  // ===================================================
+
+  const handlePlayerReady = useCallback(
+    async () => {
+
+      if (!currentRoom) return;
+
+      setRoomLoading(true);
+
+      setRoomError("");
+
+      try {
+
+        const { error } =
+          await supabase.rpc(
+            "worm_set_player_ready",
+            {
+                            p_room_id: currentRoom.id,
+            }
+          );
+
+        if (error) throw error;
+
+        await loadRoom(currentRoom.id);
+
+      } catch (error) {
+
+        console.error(
+          "Player ready error:",
+          error
+        );
+
+        setRoomError(
+          error instanceof Error
+            ? error.message
+            : "Unable to set ready status."
+        );
+
+      } finally {
+
+        setRoomLoading(false);
+
+      }
+
+    },
+    [currentRoom, loadRoom]
+  );
+
+  // ===================================================
+  // LEAVE MULTIPLAYER ROOM
+  // ===================================================
+
+  const leaveMultiplayerRoom = useCallback(
+    async () => {
+
+      if (!currentRoom) return;
+
+      setRoomLoading(true);
+
+      try {
+
+        const { error } =
+          await supabase.rpc(
+            "worm_leave_room",
+            {
+              p_room_id: currentRoom.id,
+            }
+          );
+
+        if (error) throw error;
+
+        if (roomChannelRef.current) {
+
+          await supabase.removeChannel(
+            roomChannelRef.current
+          );
+
+          roomChannelRef.current = null;
+
+        }
+
+        setCurrentRoom(null);
+
+        setRoomPlayers([]);
+
+        setLobbyVisible(false);
+
+        setGameMode("single");
+
+        setRoomMessage(
+          "You left the multiplayer room."
+        );
+
+        startingRoomRef.current = false;
+
+      } catch (error) {
+
+        console.error(
+          "Leave room error:",
+          error
+        );
+
+        setRoomError(
+          error instanceof Error
+            ? error.message
+            : "Unable to leave room."
+        );
+
+      } finally {
+
+        setRoomLoading(false);
+
+      }
+
+    },
+    [currentRoom]
+  );
+
+  // ===================================================
+  // ROOM SUBSCRIPTION CLEANUP
+  // ===================================================
+
+  useEffect(() => {
+
+    return () => {
+
+      if (roomChannelRef.current) {
+
+        supabase.removeChannel(
+          roomChannelRef.current
+        );
+
+      }
+
+      if (roomRefreshRef.current) {
+
+        clearTimeout(
+          roomRefreshRef.current
+        );
+
+      }
+
+    };
+
+  }, []);
+  // ===================================================
+  // GAME LOOP
+  // ===================================================
+
+  const gameLoop = useCallback(() => {
 
     const game = gameRef.current;
 
-    if (game) {
-      pauseGame(game);
+    const canvas = canvasRef.current;
+
+    if (!game || !canvas) return;
+
+    if (game.gameOver || game.paused) return;
+
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx) return;
+
+    updateGame(game);
+
+    renderGame(ctx, game);
+
+    setScore(game.score);
+
+    setActivePowers(
+      game.activePowers || []
+    );
+
+    if (game.score > highScore) {
+
+      setHighScore(game.score);
+
+      localStorage.setItem(
+        HIGH_SCORE_KEY,
+        String(game.score)
+      );
+
     }
 
-    await exitFullscreen();
+    if (game.gameOver) {
+
+      setStatus("gameover");
+
+      setLeaderboard(
+        getLocalLeaderboard()
+      );
+
+      return;
+
+    }
+
+    animationRef.current =
+      requestAnimationFrame(gameLoop);
+
+  }, [highScore]);
+
+
+  // ===================================================
+  // START GAME LOOP
+  // ===================================================
+
+  const beginGameLoop = useCallback(() => {
+
+    if (animationRef.current) {
+
+      cancelAnimationFrame(
+        animationRef.current
+      );
+
+    }
+
+    animationRef.current =
+      requestAnimationFrame(gameLoop);
+
+  }, [gameLoop]);
+
+
+  // ===================================================
+  // PAUSE GAME
+  // ===================================================
+
+  const handlePause = useCallback(() => {
+
+    const game = gameRef.current;
+
+    if (!game || status !== "running") return;
+
+    pauseGame(game);
+
+    setStatus("paused");
+
+    if (animationRef.current) {
+
+      cancelAnimationFrame(
+        animationRef.current
+      );
+
+      animationRef.current = null;
+
+    }
+
+  }, [status]);
+
+
+  // ===================================================
+  // RESUME GAME
+  // ===================================================
+
+  const handleResume = useCallback(() => {
+
+    const game = gameRef.current;
+
+    if (!game || status !== "paused") return;
+
+    resumeGame(game);
+
+    setStatus("running");
+
+    beginGameLoop();
+
+  }, [status, beginGameLoop]);
+
+
+  // ===================================================
+  // RESTART GAME
+  // ===================================================
+
+  const handleRestart = useCallback(async () => {
+
+    if (animationRef.current) {
+
+      cancelAnimationFrame(
+        animationRef.current
+      );
+
+      animationRef.current = null;
+
+    }
+
+    if (boostIntervalRef.current) {
+
+      clearInterval(
+        boostIntervalRef.current
+      );
+
+      boostIntervalRef.current = null;
+
+    }
+
+    setActivePowers([]);
+
+    setScore(0);
+
+    setElapsed(0);
+
+    await startGame();
+
+    beginGameLoop();
+
+  }, [startGame, beginGameLoop]);
+
+
+  // ===================================================
+  // RETURN TO MENU
+  // ===================================================
+
+  const handleMainMenu = useCallback(() => {
+
+    if (animationRef.current) {
+
+      cancelAnimationFrame(
+        animationRef.current
+      );
+
+      animationRef.current = null;
+
+    }
+
+    if (boostIntervalRef.current) {
+
+      clearInterval(
+        boostIntervalRef.current
+      );
+
+      boostIntervalRef.current = null;
+
+    }
+
+    gameRef.current = null;
 
     setStatus("menu");
 
+    setScore(0);
+
+    setElapsed(0);
+
+    setActivePowers([]);
+
+    exitFullscreen();
+
   }, [exitFullscreen]);
+
 
   // ===================================================
   // BOOST START
@@ -785,16 +1419,12 @@ const startGame = useCallback(
 
     const game = gameRef.current;
 
-    if (!game) return;
+    if (!game || status !== "running") return;
 
-    setWormBoost(
-      game.player,
-      true
-    );
+    setWormBoost(game, true);
 
-    soundRef.current?.boost();
+  }, [status]);
 
-  }, []);
 
   // ===================================================
   // BOOST END
@@ -806,182 +1436,81 @@ const startGame = useCallback(
 
     if (!game) return;
 
-    setWormBoost(
-      game.player,
-      false
-    );
+    setWormBoost(game, false);
 
   }, []);
 
-  // ===================================================
-  // JOYSTICK DOWN
-  // ===================================================
-
-  const handleJoystickDown = useCallback(
-    (
-      event: ReactPointerEvent<HTMLDivElement>
-    ) => {
-
-      event.preventDefault();
-
-      joystickRef.current.active = true;
-
-      joystickRef.current.pointerId =
-        event.pointerId;
-
-      event.currentTarget.setPointerCapture(
-        event.pointerId
-      );
-
-    },
-    []
-  );
 
   // ===================================================
-  // JOYSTICK MOVE
+  // JOYSTICK CONTROL
   // ===================================================
 
-  const handleJoystickMove = useCallback(
-    (
-      event: ReactPointerEvent<HTMLDivElement>
-    ) => {
+  const handleJoystickMove = useCallback((
+    event: ReactPointerEvent<HTMLDivElement>
+  ) => {
 
-      if (!joystickRef.current.active) return;
+    if (status !== "running") return;
 
-      if (
-        joystickRef.current.pointerId !==
-        event.pointerId
-      ) {
-        return;
-      }
+    const rect =
+      event.currentTarget.getBoundingClientRect();
 
-      event.preventDefault();
+    const centerX = rect.width / 2;
 
-      const rect =
-        event.currentTarget.getBoundingClientRect();
+    const centerY = rect.height / 2;
 
-      const centerX =
-        rect.left + rect.width / 2;
+    const x =
+      event.clientX - rect.left - centerX;
 
-      const centerY =
-        rect.top + rect.height / 2;
+    const y =
+      event.clientY - rect.top - centerY;
 
-      let x = event.clientX - centerX;
-      let y = event.clientY - centerY;
+    const distance =
+      Math.sqrt(x * x + y * y);
 
-      const maxDistance = 42;
+    const maxDistance = 42;
 
-      const length = Math.hypot(x, y);
+    const limitedDistance =
+      Math.min(distance, maxDistance);
 
-      if (length > maxDistance) {
+    const angle = Math.atan2(y, x);
 
-        x = (x / length) * maxDistance;
+    const position = {
+      x: Math.cos(angle) * limitedDistance,
+      y: Math.sin(angle) * limitedDistance,
+    };
 
-        y = (y / length) * maxDistance;
+    setJoystickPosition(position);
 
-      }
+    const game = gameRef.current;
 
-      joystickRef.current.x = x;
-      joystickRef.current.y = y;
-
-      setJoystickPosition({
-        x,
-        y,
-      });
-
-      const game = gameRef.current;
-
-      if (!game) return;
-
-      const head = game.player.segments[0];
-
-      if (!head) return;
-
-      setPlayerDirection(
-        game,
-        head.x + x,
-        head.y + y
-      );
-
-    },
-    []
-  );
-
-  // ===================================================
-  // JOYSTICK UP
-  // ===================================================
-
-  const handleJoystickUp = useCallback(
-    (
-      event: ReactPointerEvent<HTMLDivElement>
-    ) => {
-
-      if (
-        joystickRef.current.pointerId !==
-        event.pointerId
-      ) {
-        return;
-      }
-
-      joystickRef.current.active = false;
-
-      joystickRef.current.pointerId = -1;
-
-      joystickRef.current.x = 0;
-      joystickRef.current.y = 0;
-
-      setJoystickPosition({
-        x: 0,
-        y: 0,
-      });
-
-    },
-    []
-  );
-
-  // ===================================================
-  // CANVAS TOUCH CONTROL
-  // ===================================================
-
-  const handleCanvasPointer = useCallback(
-    (
-      event: ReactPointerEvent<HTMLCanvasElement>
-    ) => {
-
-      if (status !== "playing") return;
-
-      const game = gameRef.current;
-      const canvas = canvasRef.current;
-
-      if (!game || !canvas) return;
-
-      const rect = canvas.getBoundingClientRect();
-
-      const touchX =
-        event.clientX - rect.left;
-
-      const touchY =
-        event.clientY - rect.top;
+    if (game) {
 
       setTouchDirection(
         game,
-        touchX,
-        touchY,
-        rect.width,
-        rect.height
+        event.clientX,
+        event.clientY
       );
 
-    },
-    [status]
-  );
+    }
+
+  }, [status]);
+
+
+  const handleJoystickEnd = useCallback(() => {
+
+    setJoystickPosition({
+      x: 0,
+      y: 0,
+    });
+
+  }, []);
+
 
   // ===================================================
   // KEYBOARD CONTROLS
   // ===================================================
 
   useEffect(() => {
-
-    if (status !== "playing") return;
 
     const handleKeyDown = (
       event: KeyboardEvent
@@ -993,97 +1522,94 @@ const startGame = useCallback(
 
       const key = event.key.toLowerCase();
 
-      const controlKeys = [
-        "arrowup",
-        "arrowdown",
-        "arrowleft",
-        "arrowright",
-        " ",
-        "w",
-        "a",
-        "s",
-        "d",
-      ];
+      if (
+        [
+          "arrowup",
+          "arrowdown",
+          "arrowleft",
+          "arrowright",
+          " ",
+        ].includes(key)
+      ) {
 
-      if (controlKeys.includes(key)) {
         event.preventDefault();
+
+      }
+
+      if (
+        key === "arrowup" ||
+        key === "w"
+      ) {
+
+        setPlayerDirection(
+          game,
+          game.head.x,
+          game.head.y - 100
+        );
+
+      }
+
+      if (
+        key === "arrowdown" ||
+        key === "s"
+      ) {
+
+        setPlayerDirection(
+          game,
+          game.head.x,
+          game.head.y + 100
+        );
+
+      }
+
+      if (
+        key === "arrowleft" ||
+        key === "a"
+      ) {
+
+        setPlayerDirection(
+          game,
+          game.head.x - 100,
+          game.head.y
+        );
+
+      }
+
+      if (
+        key === "arrowright" ||
+        key === "d"
+      ) {
+
+        setPlayerDirection(
+          game,
+          game.head.x + 100,
+          game.head.y
+        );
+
+      }
+
+      if (key === " ") {
+
+        if (status === "running") {
+
+          handlePause();
+
+        } else if (status === "paused") {
+
+          handleResume();
+
+        }
+
       }
 
       if (key === "escape") {
 
-        event.preventDefault();
+        if (status === "running") {
 
-        handlePause();
+          handlePause();
 
-        return;
-      }
+        }
 
-      const head = game.player.segments[0];
-
-      if (!head) return;
-
-      switch (key) {
-
-        case "arrowup":
-        case "w":
-
-          setPlayerDirection(
-            game,
-            head.x,
-            head.y - 100
-          );
-
-          break;
-
-        case "arrowdown":
-        case "s":
-
-          setPlayerDirection(
-            game,
-            head.x,
-            head.y + 100
-          );
-
-          break;
-
-        case "arrowleft":
-        case "a":
-
-          setPlayerDirection(
-            game,
-            head.x - 100,
-            head.y
-          );
-
-          break;
-
-        case "arrowright":
-        case "d":
-
-          setPlayerDirection(
-            game,
-            head.x + 100,
-            head.y
-          );
-
-          break;
-
-        case " ":
-
-          handleBoostStart();
-
-          break;
-
-      }
-
-    };
-
-    const handleKeyUp = (
-      event: KeyboardEvent
-    ) => {
-
-      if (event.key === " ") {
-        handleBoostEnd();
       }
 
     };
@@ -1093,11 +1619,6 @@ const startGame = useCallback(
       handleKeyDown
     );
 
-    window.addEventListener(
-      "keyup",
-      handleKeyUp
-    );
-
     return () => {
 
       window.removeEventListener(
@@ -1105,374 +1626,773 @@ const startGame = useCallback(
         handleKeyDown
       );
 
-      window.removeEventListener(
-        "keyup",
-        handleKeyUp
-      );
-
     };
 
   }, [
     status,
     handlePause,
-    handleBoostStart,
-    handleBoostEnd,
+    handleResume,
   ]);
 
+
   // ===================================================
-  // CLEANUP BOOST
+  // GAME TIMER
+  // ===================================================
+
+  useEffect(() => {
+
+    if (status !== "running") return;
+
+    const timer = setInterval(() => {
+
+      setElapsed((previous) => previous + 1);
+
+    }, 1000);
+
+    return () => clearInterval(timer);
+
+  }, [status]);
+
+
+  // ===================================================
+  // GAME CLEANUP
   // ===================================================
 
   useEffect(() => {
 
     return () => {
 
-      const game = gameRef.current;
-if (game) {
-      setWormBoost(game.player, false);
-    }
+      if (animationRef.current) {
+
+        cancelAnimationFrame(
+          animationRef.current
+        );
+
+      }
+
+      if (boostIntervalRef.current) {
+
+        clearInterval(
+          boostIntervalRef.current
+        );
+
+      }
+
+    };
+
+  }, []);
+
+
+  // ===================================================
+  // TIME FORMAT
+  // ===================================================
+
+  const formatTime = (seconds: number) => {
+
+    const minutes = Math.floor(seconds / 60);
+
+    const remainingSeconds = seconds % 60;
+
+    return (
+      `${String(minutes).padStart(2, "0")}:` +
+      `${String(remainingSeconds).padStart(2, "0")}`
+    );
+
   };
-}, []);
+  // ===================================================
+  // PART 3: MAIN UI
+  // ===================================================
 
-// ===================================================
-// FORMAT TIME
-// ===================================================
+  return (
 
-const formatTime = (seconds: number) => {
-  const minutes = Math.floor(seconds / 60);
+    <main className="min-h-screen bg-[#090D18] text-[#F4F7FF]">
 
-  const remainingSeconds = Math.floor(seconds % 60);
+      {/* =========================================
+          TOP HEADER
+      ========================================= */}
 
-  return `${String(minutes).padStart(2, "0")}:${String(
-    remainingSeconds
-  ).padStart(2, "0")}`;
-};
-// ===================================================
-// MAIN RENDER
-// ===================================================
-
-return (
-  <main
-    ref={containerRef}
-    className="worms-game-root"
-  >
-
-    {/* GAME CANVAS */}
-
-    <canvas
-      ref={canvasRef}
-      className="worms-game-canvas"
-      onPointerDown={handleCanvasPointer}
-    />
-
-    {/* MAIN MENU */}
-
-    {status === "menu" && (
-      <div className="worms-overlay">
-        <div className="worms-menu-card">
-
-          <div className="worms-brand">
-            <span>THRONES</span>
-            <small>WORMS ARENA</small>
-          </div>
-
-          <h1>Worms Arena</h1>
-
-          <p>Eat • Grow • Boost • Survive</p>
-
-          <div className="worms-menu-stats">
-            <div>
-              <strong>10</strong>
-              <span>AI WORMS</span>
-            </div>
-
-            <div>
-              <strong>650</strong>
-              <span>FOOD ITEMS</span>
-            </div>
-
-            <div>
-              <strong>{highScore}</strong>
-              <span>BEST SCORE</span>
-            </div>
-          </div>
-
-          <h3>Choose Your Worm</h3>
-
-          <div className="worms-skin-grid">
-            {SKINS.map(skin => (
-              <button
-                key={skin.id}
-                type="button"
-                className={
-                  selectedSkin === skin.id
-                    ? "worms-skin active"
-                    : "worms-skin"
-                }
-                onClick={() => setSelectedSkin(skin.id)}
-                title={skin.name}
-              >
-                <span
-                  className="worms-skin-dot"
-                  style={{ background: skin.color }}
-                />
-                <small>{skin.name}</small>
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className="worms-secondary-button"
-            onClick={() => setSoundEnabled(value => !value)}
-          >
-            {soundEnabled ? "🔊 Sound ON" : "🔇 Sound OFF"}
-          </button>
-
-          <button
-            type="button"
-            className="worms-primary-button"
-            onClick={startGame}
-          >
-            PLAY NOW
-          </button>
-
-          <div className="worms-menu-note">
-            THRONES — Beyond Entertainment
-          </div>
-
-        </div>
-      </div>
-    )}
-
-    {/* GAME HUD */}
-
-    {status === "playing" && (
-      <>
-        <div className="worms-hud-top">
-
-          <div className="worms-hud-brand">
-            <strong>THRONES</strong>
-            <small>WORMS ARENA</small>
-          </div>
-
-          <div className="worms-hud-score">
-            <small>SCORE</small>
-            <strong>{score}</strong>
-          </div>
-
-          <div className="worms-hud-time">
-            <small>TIME</small>
-            <strong>{formatTime(elapsed)}</strong>
-          </div>
-
-          <button
-            type="button"
-            className="worms-pause-button"
-            onClick={handlePause}
-            aria-label="Pause game"
-          >
-            ⏸
-          </button>
-
-        </div>
-
-        {/* ACTIVE POWERS */}
-
-        <div className="worms-power-indicators">
-
-          {activePowers.speed > 0 && (
-            <span className="power-speed">
-              ⚡ SPEED {activePowers.speed.toFixed(0)}s
-            </span>
-          )}
-
-          {activePowers.shield && (
-            <span className="power-shield">
-              ◆ SHIELD
-            </span>
-          )}
-
-          {activePowers.magnet > 0 && (
-            <span className="power-magnet">
-              🧲 MAGNET {activePowers.magnet.toFixed(0)}s
-            </span>
-          )}
-
-          {activePowers.double > 0 && (
-            <span className="power-double">
-              2X SCORE {activePowers.double.toFixed(0)}s
-            </span>
-          )}
-
-        </div>
-
-        {/* LOCAL LEADERBOARD */}
-
-        <div className="worms-live-leaderboard">
-          <strong>🏆 LEADERBOARD</strong>
-
-          {leaderboard.slice(0, 5).map((worm, index) => (
-            <div
-              key={worm.id}
-              className={
-                worm.id === "player"
-                  ? "worms-rank player-rank"
-                  : "worms-rank"
-              }
-            >
-              <span>
-                {index + 1}. {worm.name}
-              </span>
-
-              <strong>
-                {Math.floor(worm.score)}
-              </strong>
-            </div>
-          ))}
-        </div>
-
-        {/* MOBILE JOYSTICK */}
-
-        <div
-          className="worms-joystick-zone"
-          onPointerDown={handleJoystickDown}
-          onPointerMove={handleJoystickMove}
-          onPointerUp={handleJoystickUp}
-          onPointerCancel={handleJoystickUp}
-        >
-          <div className="worms-joystick-base">
-            <div
-              className="worms-joystick-knob"
-              style={{
-                transform: `translate(
-                  calc(-50% + ${joystickPosition.x}px),
-                  calc(-50% + ${joystickPosition.y}px)
-                )`,
-              }}
-            />
-          </div>
-        </div>
-
-        {/* BOOST BUTTON */}
+      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-white/10 bg-[#090D18]/95 px-4 py-3 backdrop-blur-xl">
 
         <button
-          type="button"
-          className="worms-boost-button"
-          onPointerDown={event => {
-            event.preventDefault();
-            handleBoostStart();
-          }}
-          onPointerUp={handleBoostEnd}
-          onPointerLeave={handleBoostEnd}
-          onPointerCancel={handleBoostEnd}
+          onClick={handleMainMenu}
+          className="text-xl font-black tracking-wider text-[#63E6BE]"
         >
-          ⚡
-          <span>BOOST</span>
+          THRONES
         </button>
-      </>
-    )}
 
-    {/* PAUSE SCREEN */}
+        <div className="text-xs font-bold tracking-widest text-[#98A5BC]">
+          SNAKE ARENA
+        </div>
 
-    {status === "paused" && (
-      <div className="worms-overlay">
-        <div className="worms-menu-card">
+        <button
+          onClick={() => setSoundEnabled(!soundEnabled)}
+          className="rounded-xl border border-white/10 bg-white/5 px-3 py-2"
+        >
+          {soundEnabled ? "🔊" : "🔇"}
+        </button>
 
-          <div className="worms-brand">
-            <span>THRONES</span>
-            <small>WORMS ARENA</small>
-          </div>
+      </header>
 
-          <h1>Game Paused</h1>
 
-          <div className="worms-result-score">
-            {score}
-            <small>YOUR SCORE</small>
-          </div>
+      {/* =========================================
+          ERROR AND MESSAGE
+      ========================================= */}
 
-          <button
-            type="button"
-            className="worms-primary-button"
-            onClick={handleResume}
-          >
-            RESUME GAME
-          </button>
+      {roomError && (
+
+        <div className="mx-4 mt-4 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+
+          {roomError}
 
           <button
-            type="button"
-            className="worms-secondary-button"
-            onClick={handleRestart}
+            onClick={() => setRoomError("")}
+            className="float-right"
           >
-            RESTART GAME
-          </button>
-
-          <button
-            type="button"
-            className="worms-secondary-button"
-            onClick={handleMainMenu}
-          >
-            MAIN MENU
+            ✕
           </button>
 
         </div>
-      </div>
-    )}
 
-    {/* GAME OVER SCREEN */}
+      )}
 
-    {status === "gameover" && (
-      <div className="worms-overlay">
-        <div className="worms-menu-card">
+      {roomMessage && (
 
-          <div className="worms-gameover-icon">
-            💀
-          </div>
+        <div className="mx-4 mt-4 rounded-xl border border-[#63E6BE]/20 bg-[#63E6BE]/10 p-3 text-sm text-[#63E6BE]">
 
-          <div className="worms-brand">
-            <span>THRONES</span>
-            <small>WORMS ARENA</small>
-          </div>
-
-          <h1>GAME OVER</h1>
-
-          <div className="worms-result-score">
-            {score}
-            <small>YOUR SCORE</small>
-          </div>
-
-          <div className="worms-menu-stats">
-            <div>
-              <strong>{highScore}</strong>
-              <span>BEST SCORE</span>
-            </div>
-
-            <div>
-              <strong>{formatTime(elapsed)}</strong>
-              <span>SURVIVAL TIME</span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="worms-primary-button"
-            onClick={handleRestart}
-          >
-            PLAY AGAIN
-          </button>
-
-          <button
-            type="button"
-            className="worms-secondary-button"
-            onClick={handleMainMenu}
-          >
-            MAIN MENU
-          </button>
+          {roomMessage}
 
         </div>
-      </div>
-    )}
 
-  </main>
-);
+      )}
+
+
+      {/* =========================================
+          GAME MENU
+      ========================================= */}
+
+      {status === "menu" && (
+
+        <section className="mx-auto max-w-3xl space-y-6 px-4 py-8">
+
+          <div className="rounded-3xl border border-[#8B7CFF]/30 bg-gradient-to-br from-[#151F31] to-[#090D18] p-7 text-center shadow-2xl">
+
+            <div className="mb-3 text-6xl">
+              🐍
+            </div>
+
+            <h1 className="text-4xl font-black tracking-wider">
+              SNAKE
+              <span className="text-[#63E6BE]"> ARENA</span>
+            </h1>
+
+            <p className="mt-3 text-sm text-[#98A5BC]">
+              Play. Survive. Grow. Become the Champion.
+            </p>
+
+            <div className="mt-6 grid grid-cols-2 gap-3">
+
+              <div className="rounded-2xl bg-black/30 p-4">
+                <p className="text-xs text-[#98A5BC]">
+                  HIGH SCORE
+                </p>
+
+                <p className="mt-2 text-2xl font-black text-[#63E6BE]">
+                  {highScore}
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-black/30 p-4">
+                <p className="text-xs text-[#98A5BC]">
+                  BEST TIME
+                </p>
+
+                <p className="mt-2 text-2xl font-black text-[#8B7CFF]">
+                  🏆
+                </p>
+              </div>
+
+            </div>
+
+          </div>
+
+
+          {/* SKIN SELECTION */}
+
+          <div className="rounded-2xl border border-white/10 bg-[#151F31] p-5">
+
+            <h2 className="mb-4 text-lg font-bold">
+              🎨 Choose Your Snake
+            </h2>
+
+            <div className="flex flex-wrap gap-3">
+
+              {[
+                "emerald",
+                "purple",
+                "blue",
+                "gold",
+                "red",
+              ].map((skin) => (
+
+                <button
+                  key={skin}
+                  onClick={() => setSelectedSkin(skin)}
+                  className={`rounded-xl border px-4 py-3 text-sm font-bold capitalize ${
+                    selectedSkin === skin
+                      ? "border-[#63E6BE] bg-[#63E6BE]/20 text-[#63E6BE]"
+                      : "border-white/10 bg-black/20"
+                  }`}
+                >
+                  {skin}
+                </button>
+
+              ))}
+
+            </div>
+
+          </div>
+
+
+          {/* SINGLE PLAYER */}
+
+          <button
+            onClick={async () => {
+
+              setGameMode("single");
+
+              setLobbyVisible(false);
+
+              await startGame();
+
+              beginGameLoop();
+
+            }}
+            className="w-full rounded-2xl bg-[#63E6BE] p-5 text-lg font-black text-[#090D18] shadow-lg"
+          >
+            ▶ PLAY NOW
+          </button>
+
+
+          {/* MULTIPLAYER */}
+
+          <div className="rounded-2xl border border-[#8B7CFF]/30 bg-[#151F31] p-5">
+
+            <h2 className="text-xl font-black">
+              🌐 MULTIPLAYER ARENA
+            </h2>
+
+            <p className="mt-2 text-sm text-[#98A5BC]">
+              Create a room or join your friend's room.
+            </p>
+
+            <button
+              onClick={() => {
+
+                setGameMode("multiplayer");
+
+                setLobbyVisible(true);
+
+                setRoomError("");
+
+              }}
+              className="mt-5 w-full rounded-xl bg-[#8B7CFF] p-4 font-black text-white"
+            >
+              ENTER MULTIPLAYER LOBBY
+            </button>
+
+          </div>
+
+
+          {/* LOCAL LEADERBOARD */}
+
+          <div className="rounded-2xl border border-white/10 bg-[#151F31] p-5">
+
+            <h2 className="mb-4 text-lg font-bold">
+              🏆 LOCAL LEADERBOARD
+            </h2>
+
+            {leaderboard.length === 0 ? (
+
+              <p className="text-sm text-[#98A5BC]">
+                No scores yet. Play your first game!
+              </p>
+
+            ) : (
+
+              leaderboard.map((item: any, index: number) => (
+
+                <div
+                  key={index}
+                  className="flex items-center justify-between border-b border-white/5 py-3"
+                >
+
+                  <span>
+                    #{index + 1}
+                  </span>
+
+                  <span>
+                    {item.name || "Player"}
+                  </span>
+
+                  <span className="font-bold text-[#63E6BE]">
+                    {item.score}
+                  </span>
+
+                </div>
+
+              ))
+
+            )}
+
+          </div>
+
+        </section>
+
+      )}
+
+
+      {/* =========================================
+          MULTIPLAYER LOBBY
+      ========================================= */}
+
+      {lobbyVisible && (
+
+        <section className="mx-auto max-w-2xl space-y-5 px-4 py-8">
+
+          <div className="rounded-3xl border border-[#8B7CFF]/30 bg-[#151F31] p-6">
+
+            <h1 className="text-2xl font-black">
+              🌐 MULTIPLAYER LOBBY
+            </h1>
+
+            <p className="mt-2 text-sm text-[#98A5BC]">
+              Play with other THRONES players.
+            </p>
+
+
+            {!currentRoom && (
+
+              <div className="mt-6 space-y-4">
+
+                <button
+                  disabled={roomLoading}
+                  onClick={createMultiplayerRoom}
+                  className="w-full rounded-xl bg-[#63E6BE] p-4 font-black text-[#090D18] disabled:opacity-50"
+                >
+                  {roomLoading
+                    ? "CREATING ROOM..."
+                    : "＋ CREATE NEW ROOM"}
+                </button>
+
+
+                <div className="text-center text-xs text-[#98A5BC]">
+                  OR JOIN WITH ROOM CODE
+                </div>
+
+
+                <input
+                  id="worm-room-code"
+                  type="text"
+                  maxLength={6}
+                  placeholder="ENTER 6-DIGIT CODE"
+                  className="w-full rounded-xl border border-white/10 bg-black/30 p-4 text-center text-xl font-black uppercase tracking-[0.4em] outline-none focus:border-[#63E6BE]"
+                  onChange={(event) => {
+                    event.currentTarget.value =
+                      event.currentTarget.value
+                        .toUpperCase()
+                        .replace(/[^A-F0-9]/g, "");
+                  }}
+                />
+
+
+                <button
+                  disabled={roomLoading}
+                  onClick={() => {
+
+                    const input =
+                      document.getElementById(
+                        "worm-room-code"
+                      ) as HTMLInputElement | null;
+
+                    if (!input?.value) {
+
+                      setRoomError(
+                        "Please enter a room code."
+                      );
+
+                      return;
+
+                    }
+
+                    joinMultiplayerRoom(input.value);
+
+                  }}
+                  className="w-full rounded-xl bg-[#8B7CFF] p-4 font-black text-white disabled:opacity-50"
+                >
+                  {roomLoading
+                    ? "JOINING..."
+                    : "JOIN ROOM"}
+                </button>
+
+              </div>
+
+            )}
+
+
+            {currentRoom && (
+
+              <div className="mt-6 space-y-5">
+
+                <div className="rounded-2xl border border-[#63E6BE]/30 bg-black/30 p-5 text-center">
+
+                  <p className="text-xs text-[#98A5BC]">
+                    YOUR ROOM CODE
+                  </p>
+
+                  <p className="mt-3 text-4xl font-black tracking-[0.3em] text-[#63E6BE]">
+                    {currentRoom.room_code}
+                  </p>
+
+                  <p className="mt-3 text-xs text-[#98A5BC]">
+                    Share this code with your friends.
+                  </p>
+
+                </div>
+
+
+                <div className="flex items-center justify-between">
+
+                  <h2 className="font-bold">
+                    Players
+                  </h2>
+
+                  <span className="text-sm text-[#63E6BE]">
+                    {roomPlayers.length} / {currentRoom.max_players}
+                  </span>
+
+                </div>
+
+
+                {roomPlayers.map((player: any, index: number) => (
+
+                  <div
+                    key={player.id || index}
+                    className="flex items-center justify-between rounded-xl bg-black/30 p-4"
+                  >
+
+                    <span className="text-sm">
+                      Player {index + 1}
+                    </span>
+
+                    <span className="text-xs font-bold text-[#63E6BE]">
+                      {player.player_status?.toUpperCase()}
+                    </span>
+
+                  </div>
+
+                ))}
+
+
+                <div className="rounded-xl bg-black/20 p-4 text-sm text-[#98A5BC]">
+
+                  Room Status:
+
+                  <span className="ml-2 font-bold text-[#63E6BE]">
+                    {currentRoom.status.toUpperCase()}
+                  </span>
+
+                </div>
+
+
+                {currentRoom.status === "waiting" && (
+
+                  <button
+                    disabled={roomLoading}
+                    onClick={handlePlayerReady}
+                    className="w-full rounded-xl bg-[#63E6BE] p-4 font-black text-[#090D18] disabled:opacity-50"
+                  >
+                    {roomLoading
+                      ? "PLEASE WAIT..."
+                      : "✓ I'M READY"}
+                  </button>
+
+                )}
+
+
+                {currentRoom.status === "playing" && (
+
+                  <div className="rounded-xl border border-[#63E6BE]/30 bg-[#63E6BE]/10 p-4 text-center font-bold text-[#63E6BE]">
+                    MATCH STARTED
+                  </div>
+
+                )}
+
+
+                <button
+                  disabled={roomLoading}
+                  onClick={leaveMultiplayerRoom}
+                  className="w-full rounded-xl border border-red-500/30 bg-red-500/10 p-4 font-bold text-red-300"
+                >
+                  LEAVE ROOM
+                </button>
+
+              </div>
+
+            )}
+
+          </div>
+
+
+          <button
+            onClick={() => {
+
+              setLobbyVisible(false);
+
+              setGameMode("single");
+
+            }}
+            className="w-full rounded-xl border border-white/10 p-4 font-bold"
+          >
+            ← BACK TO GAME MENU
+          </button>
+
+        </section>
+
+      )}
+
+
+      {/* =========================================
+          GAME SCREEN
+      ========================================= */}
+
+      {(status === "running" ||
+        status === "paused" ||
+        status === "gameover") && (
+
+        <section className="mx-auto max-w-5xl px-3 py-5">
+
+          {/* GAME HUD */}
+
+          <div className="mb-4 grid grid-cols-3 gap-2">
+
+            <div className="rounded-xl bg-[#151F31] p-3 text-center">
+
+              <p className="text-xs text-[#98A5BC]">
+                SCORE
+              </p>
+
+              <p className="text-xl font-black text-[#63E6BE]">
+                {score}
+              </p>
+
+            </div>
+
+
+            <div className="rounded-xl bg-[#151F31] p-3 text-center">
+
+              <p className="text-xs text-[#98A5BC]">
+                BEST
+              </p>
+
+              <p className="text-xl font-black text-[#8B7CFF]">
+                {highScore}
+              </p>
+
+            </div>
+
+
+            <div className="rounded-xl bg-[#151F31] p-3 text-center">
+
+              <p className="text-xs text-[#98A5BC]">
+                TIME
+              </p>
+
+              <p className="text-xl font-black">
+                {formatTime(elapsed)}
+              </p>
+
+            </div>
+
+          </div>
+
+
+          {/* CANVAS */}
+
+          <div
+            ref={containerRef}
+            className="relative overflow-hidden rounded-2xl border border-[#63E6BE]/30 bg-black shadow-2xl"
+          >
+
+            <canvas
+              ref={canvasRef}
+              className="block h-auto w-full touch-none"
+            />
+
+
+            {/* PAUSE BUTTON */}
+
+            {status === "running" && (
+
+              <button
+                onClick={handlePause}
+                className="absolute right-3 top-3 rounded-xl bg-black/60 px-4 py-2 font-bold text-white backdrop-blur"
+              >
+                Ⅱ
+              </button>
+
+            )}
+
+
+            {/* PAUSED OVERLAY */}
+
+            {status === "paused" && (
+
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#090D18]/90 p-5 text-center backdrop-blur">
+
+                <h2 className="text-4xl font-black text-[#63E6BE]">
+                  PAUSED
+                </h2>
+
+                <button
+                  onClick={handleResume}
+                  className="mt-6 w-full max-w-xs rounded-xl bg-[#63E6BE] p-4 font-black text-[#090D18]"
+                >
+                  ▶ RESUME
+                </button>
+
+                <button
+                  onClick={handleRestart}
+                  className="mt-3 w-full max-w-xs rounded-xl bg-[#8B7CFF] p-4 font-bold text-white"
+                >
+                  ↻ RESTART
+                </button>
+
+                <button
+                  onClick={handleMainMenu}
+                  className="mt-3 w-full max-w-xs rounded-xl border border-white/20 p-4 font-bold"
+                >
+                  MAIN MENU
+                </button>
+
+              </div>
+
+            )}
+
+
+            {/* GAME OVER OVERLAY */}
+
+            {status === "gameover" && (
+
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#090D18]/95 p-5 text-center backdrop-blur">
+
+                <div className="text-5xl">
+                  🏆
+                </div>
+
+                <h2 className="mt-3 text-4xl font-black text-[#63E6BE]">
+                  GAME OVER
+                </h2>
+
+                <p className="mt-4 text-sm text-[#98A5BC]">
+                  YOUR SCORE
+                </p>
+
+                <p className="text-5xl font-black">
+                  {score}
+                </p>
+
+                <button
+                  onClick={handleRestart}
+                  className="mt-6 w-full max-w-xs rounded-xl bg-[#63E6BE] p-4 font-black text-[#090D18]"
+                >
+                  ↻ PLAY AGAIN
+                </button>
+
+                <button
+                  onClick={handleMainMenu}
+                  className="mt-3 w-full max-w-xs rounded-xl border border-white/20 p-4 font-bold"
+                >
+                  MAIN MENU
+                </button>
+
+              </div>
+
+            )}
+
+          </div>
+
+
+          {/* MOBILE CONTROLS */}
+
+          {status === "running" && (
+
+            <div className="mt-6 flex items-center justify-between gap-5">
+
+              {/* JOYSTICK */}
+
+              <div
+                onPointerDown={(event) => {
+                  event.currentTarget.setPointerCapture(
+                    event.pointerId
+                  );
+
+                  handleJoystickMove(event);
+                }}
+                onPointerMove={handleJoystickMove}
+                onPointerUp={handleJoystickEnd}
+                onPointerCancel={handleJoystickEnd}
+                className="relative h-32 w-32 shrink-0 touch-none rounded-full border-2 border-[#8B7CFF]/50 bg-[#151F31]"
+              >
+
+                <div
+                  className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full bg-[#8B7CFF] shadow-lg"
+                  style={{
+                    transform: `translate(calc(-50% + ${joystickPosition.x}px), calc(-50% + ${joystickPosition.y}px))`,
+                  }}
+                />
+
+              </div>
+
+
+              {/* BOOST */}
+
+              <button
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  handleBoostStart();
+                }}
+                onPointerUp={handleBoostEnd}
+                onPointerLeave={handleBoostEnd}
+                onPointerCancel={handleBoostEnd}
+                className="h-24 w-24 touch-none rounded-full border-4 border-[#63E6BE]/50 bg-[#63E6BE] text-lg font-black text-[#090D18] shadow-xl"
+              >
+                BOOST
+              </button>
+
+            </div>
+
+          )}
+
+        </section>
+
+      )}
+
+
+      {/* =========================================
+          FOOTER
+      ========================================= */}
+
+      <footer className="px-4 py-8 text-center text-xs text-[#98A5BC]">
+
+        THRONES — BEYOND ENTERTAINMENT
+
+        <p className="mt-2">
+          CREATE YOUR WORLD
+        </p>
+
+      </footer>
+
+    </main>
+
+  );
 }
