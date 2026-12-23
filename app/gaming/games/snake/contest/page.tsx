@@ -276,9 +276,10 @@ export default function SnakeContestPage() {
     };
   }, []);
 
-  // ========================================
-  // LOAD GLOBAL LEADERBOARD
-  // ========================================
+  
+  // ==========================================
+  // LOAD GLOBAL LEADERBOARD - SECURE RPC
+  // ==========================================
 
   useEffect(() => {
     let active = true;
@@ -287,39 +288,34 @@ export default function SnakeContestPage() {
       try {
         setLeaderboardLoading(true);
 
-        const { data, error } = await supabase
-          .from("worm_global_leaderboard")
-          .select(`
-            user_id,
-            username,
-            display_name,
-            level,
-            xp,
-            total_matches,
-            total_wins,
-            best_score,
-            global_rank
-          `)
-          .order("global_rank", {
-            ascending: true,
-          })
-          .limit(100);
+        const { data, error } = await supabase.rpc(
+          "get_worm_global_leaderboard",
+          {
+            p_limit: 100,
+          }
+        );
 
         if (error) {
           throw error;
         }
 
         if (active) {
-          setLeaderboard(
-            (data || []) as Player[]
-          );
+          const players = Array.isArray(data)
+            ? data
+            : [];
+
+          setLeaderboard(players as Player[]);
         }
 
       } catch (error) {
         console.error(
-          "Leaderboard loading error:",
+          "Secure leaderboard loading error:",
           error
         );
+
+        if (active) {
+          setLeaderboard([]);
+        }
 
       } finally {
         if (active) {
