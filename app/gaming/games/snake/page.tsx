@@ -1534,6 +1534,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
   }, []);
 
 
+  
   // ===================================================
   // KEYBOARD CONTROLS
   // ===================================================
@@ -1550,6 +1551,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
       const key = event.key.toLowerCase();
 
+      // Prevent browser scrolling
       if (
         [
           "arrowup",
@@ -1564,6 +1566,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
       }
 
+      // UP
       if (
         key === "arrowup" ||
         key === "w"
@@ -1577,8 +1580,11 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
       }
 
+      // DOWN
       if (
-
+        key === "arrowdown" ||
+        key === "s"
+      ) {
 
         setPlayerDirection(
           game,
@@ -1588,6 +1594,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
       }
 
+      // LEFT
       if (
         key === "arrowleft" ||
         key === "a"
@@ -1601,6 +1608,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
       }
 
+      // RIGHT
       if (
         key === "arrowright" ||
         key === "d"
@@ -1614,9 +1622,10 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
       }
 
+      // SPACE = PAUSE / RESUME
       if (key === " ") {
 
-        if (status === "running") {
+        if (status === "playing") {
 
           handlePause();
 
@@ -1628,9 +1637,10 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
       }
 
+      // ESCAPE = PAUSE
       if (key === "escape") {
 
-        if (status === "running") {
+        if (status === "playing") {
 
           handlePause();
 
@@ -1667,7 +1677,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
 
-    if (status !== "running") return;
+    if (status !== "playing") return;
 
     const timer = setInterval(() => {
 
@@ -1675,10 +1685,13 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
     }, 1000);
 
-    return () => clearInterval(timer);
+    return () => {
+
+      clearInterval(timer);
+
+    };
 
   }, [status]);
-
 
   // ===================================================
   // GAME CLEANUP
