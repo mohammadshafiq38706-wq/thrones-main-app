@@ -1363,7 +1363,12 @@ setActivePowers({
 
     }
 
-    setActivePowers([]);
+    setActivePowers({
+  speed: 0,
+  shield: false,
+  magnet: 0,
+  double: 0,
+});
 
     setScore(0);
 
