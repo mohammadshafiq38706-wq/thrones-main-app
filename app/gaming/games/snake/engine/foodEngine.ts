@@ -9,36 +9,76 @@ import {
   FOOD_DEFINITIONS,
 } from "../config/gameConfig";
 
-function randomFoodId() {
+// =====================================
+// HELPERS
+// =====================================
+
+const TAU = Math.PI * 2;
+
+function randomFoodId(): string {
   return `food-${Date.now()}-${Math.random()
     .toString(36)
     .slice(2, 10)}`;
 }
+
+function randomBetween(
+  min: number,
+  max: number
+): number {
+  return min + Math.random() * (max - min);
+}
+
+function getRandomDefinition() {
+  return FOOD_DEFINITIONS[
+    Math.floor(
+      Math.random() * FOOD_DEFINITIONS.length
+    )
+  ];
+}
+
+// =====================================
+// CREATE FOOD
+// =====================================
 
 export function createFood(
   arenaWidth: number,
   arenaHeight: number,
   worm?: Worm
 ): Food {
-  const definition =
-    FOOD_DEFINITIONS[
-      Math.floor(Math.random() * FOOD_DEFINITIONS.length)
-    ];
+  const definition = getRandomDefinition();
 
-  let x = Math.random() * arenaWidth;
-  let y = Math.random() * arenaHeight;
+  const margin = definition.radius;
 
-  // Food should not spawn directly on player.
+  let x = randomBetween(
+    margin,
+    Math.max(margin, arenaWidth - margin)
+  );
+
+  let y = randomBetween(
+    margin,
+    Math.max(margin, arenaHeight - margin)
+  );
+
   if (worm) {
     let attempts = 0;
 
     while (
-      Math.hypot(x - worm.x, y - worm.y) <
+      Math.hypot(
+        x - worm.x,
+        y - worm.y
+      ) <
         GAME_CONFIG.food.minimumSpawnDistance &&
-      attempts < 20
+      attempts < 30
     ) {
-      x = Math.random() * arenaWidth;
-      y = Math.random() * arenaHeight;
+      x = randomBetween(
+        margin,
+        Math.max(margin, arenaWidth - margin)
+      );
+
+      y = randomBetween(
+        margin,
+        Math.max(margin, arenaHeight - margin)
+      );
 
       attempts++;
     }
@@ -60,31 +100,39 @@ export function createFood(
 
     color: definition.color,
 
-    rotation: Math.random() * Math.PI * 2,
+    rotation: Math.random() * TAU,
 
-    pulse: Math.random() * Math.PI * 2,
+    pulse: Math.random() * TAU,
   };
 }
+
+// =====================================
+// INITIAL FOOD
+// =====================================
 
 export function createInitialFoods(
   arenaWidth: number,
   arenaHeight: number,
   player: Worm
 ): Food[] {
-  const foods: Food[] = [];
+  const count = Math.min(
+    GAME_CONFIG.food.initialCount,
+    GAME_CONFIG.food.maximumCount
+  );
 
-  for (
-    let i = 0;
-    i < GAME_CONFIG.food.initialCount;
-    i++
-  ) {
-    foods.push(
-      createFood(arenaWidth, arenaHeight, player)
-    );
-  }
-
-  return foods;
+  return Array.from(
+    { length: count },
+    () => createFood(
+      arenaWidth,
+      arenaHeight,
+      player
+    )
+  );
 }
+
+// =====================================
+// FOOD RESPAWN
+// =====================================
 
 export function respawnFood(
   foods: Food[],
@@ -92,52 +140,81 @@ export function respawnFood(
   arenaHeight: number,
   player: Worm
 ): Food[] {
-  if (foods.length >= GAME_CONFIG.food.maximumCount) {
+  const maximum =
+    GAME_CONFIG.food.maximumCount;
+
+  if (foods.length >= maximum) {
     return foods;
   }
 
-  const missing =
-    GAME_CONFIG.food.maximumCount - foods.length;
+  // Gradual respawn prevents sudden food bursts.
+  const missing = maximum - foods.length;
 
-  const count = Math.min(missing, 5);
-
-  const newFoods = Array.from(
-    { length: count },
-    () => createFood(arenaWidth, arenaHeight, player)
+  const spawnCount = Math.min(
+    missing,
+    2
   );
 
-  return [...foods, ...newFoods];
+  const newFoods = Array.from(
+    { length: spawnCount },
+    () => createFood(
+      arenaWidth,
+      arenaHeight,
+      player
+    )
+  );
+
+  return [
+    ...foods,
+    ...newFoods,
+  ].slice(0, maximum);
 }
+
+// =====================================
+// DROP FOOD
+// =====================================
 
 export function createDroppedFood(
   worm: Worm,
   amount: number
 ): Food[] {
-  const dropped: Food[] = [];
-
   const count = Math.min(
-    Math.max(0, amount),
-    100
+    100,
+    Math.max(0, Math.floor(amount))
   );
 
+  const dropped: Food[] = [];
+
   for (let i = 0; i < count; i++) {
-    const definition =
-      FOOD_DEFINITIONS[
-        Math.floor(Math.random() * FOOD_DEFINITIONS.length)
-      ];
+    const definition = getRandomDefinition();
 
-    const angle = Math.random() * Math.PI * 2;
+    const angle = Math.random() * TAU;
 
-    const distance = Math.random() * 60;
+    const distance = randomBetween(
+      worm.radius,
+      worm.radius + 65
+    );
+
+    const spreadX =
+      Math.cos(angle) * distance;
+
+    const spreadY =
+      Math.sin(angle) * distance;
 
     dropped.push({
       id: randomFoodId(),
 
-      type: definition.type,
+      type: definition.type as FoodType,
 
-      x: worm.x + Math.cos(angle) * distance,
+      x: Math.max(
+        worm.radius,
+        worm.x + spreadX
+      ),
 
-      y: worm.y + Math.sin(angle) * distance,
+      y: Math.max(
+        worm.radius,
+        worm.y + spreadY
+      ),
 
       radius: definition.radius,
 
@@ -147,26 +224,74 @@ export function createDroppedFood(
 
       color: definition.color,
 
-      rotation: Math.random() * Math.PI * 2,
+      rotation: Math.random() * TAU,
 
-      pulse: Math.random() * Math.PI * 2,
+      pulse: Math.random() * TAU,
     });
   }
 
   return dropped;
 }
 
+// =====================================
+// FOOD ANIMATION
+// =====================================
+
 export function animateFoods(
   foods: Food[],
   deltaTime: number
 ): Food[] {
+  const safeDelta = Math.max(
+    0,
+    Math.min(
+      deltaTime,
+      GAME_CONFIG.performance.maximumDeltaTime
+    )
+  );
+
   const speed =
     GAME_CONFIG.food.animationSpeed *
-    (deltaTime / 16.67);
+    (safeDelta / 16.67);
 
   return foods.map(food => ({
     ...food,
-    pulse: (food.pulse + speed) % (Math.PI * 2),
-    rotation: food.rotation + speed * 0.15,
+
+    pulse:
+      (food.pulse + speed) % TAU,
+
+    rotation:
+      (food.rotation + speed * 0.15) % TAU,
   }));
+}
+
+// =====================================
+// REMOVE FOOD BY IDS
+// =====================================
+
+export function removeFoodsByIds(
+  foods: Food[],
+  ids: string[]
+): Food[] {
+  if (ids.length === 0) {
+    return foods;
+  }
+
+  const removed = new Set(ids);
+
+  return foods.filter(
+    food => !removed.has(food.id)
+  );
+}
+
+// =====================================
+// CLEAN FOOD ARRAY
+// =====================================
+
+export function limitFoodCount(
+  foods: Food[]
+): Food[] {
+  return foods.slice(
+    0,
+    GAME_CONFIG.food.maximumCount
+  );
 }
