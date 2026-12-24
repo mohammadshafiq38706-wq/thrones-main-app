@@ -8,6 +8,10 @@ import {
   reduceWormLength,
 } from "./movement";
 
+// =====================================
+// FOOD COLLECTION RESULT
+// =====================================
+
 export type FoodCollectionResult = {
   worm: Worm;
   remainingFoods: Food[];
@@ -15,6 +19,10 @@ export type FoodCollectionResult = {
   gainedPoints: number;
   gainedGrowth: number;
 };
+
+// =====================================
+// FOOD COLLECTION
+// =====================================
 
 export function collectFood(
   worm: Worm,
@@ -37,10 +45,10 @@ export function collectFood(
   let gainedGrowth = 0;
 
   for (const food of foods) {
-    const dx = worm.x - food.x;
-    const dy = worm.y - food.y;
-
-    const distance = Math.hypot(dx, dy);
+    const distance = Math.hypot(
+      worm.x - food.x,
+      worm.y - food.y
+    );
 
     const collisionDistance =
       worm.radius + food.radius;
@@ -48,15 +56,21 @@ export function collectFood(
     if (distance <= collisionDistance) {
       collectedFoods.push(food);
 
-      gainedPoints += food.points;
+      gainedPoints += Math.max(
+        0,
+        food.points
+      );
 
-      gainedGrowth += food.growth;
+      gainedGrowth += Math.max(
+        0,
+        food.growth
+      );
     } else {
       remainingFoods.push(food);
     }
   }
 
-  let updatedWorm = {
+  let updatedWorm: Worm = {
     ...worm,
     score: worm.score + gainedPoints,
   };
@@ -75,6 +89,10 @@ export function collectFood(
   };
 }
 
+// =====================================
+// SELF COLLISION
+// =====================================
+
 export function checkSelfCollision(
   worm: Worm
 ): boolean {
@@ -84,9 +102,13 @@ export function checkSelfCollision(
 
   if (!head) return false;
 
-  // Ignore segments close to the head.
+  const minimumIgnoredSegments = 8;
+
+  const collisionDistance =
+    worm.radius * 1.35;
+
   for (
-    let i = 8;
+    let i = minimumIgnoredSegments;
     i < worm.segments.length;
     i++
   ) {
@@ -97,7 +119,7 @@ export function checkSelfCollision(
       head.y - segment.y
     );
 
-    if (distance < worm.radius * 1.35) {
+    if (distance < collisionDistance) {
       return true;
     }
   }
@@ -105,17 +127,48 @@ export function checkSelfCollision(
   return false;
 }
 
-export function checkWormCollision(
+// =====================================
+// WORM COLLISION RESULT
+// =====================================
+
+export type WormCollisionResult = {
+  collided: boolean;
+  victim: Worm | null;
+  killer: Worm | null;
+};
+
+// =====================================
+// CHECK WORM COLLISION
+// =====================================
+
+export function getWormCollision(
   player: Worm,
   opponents: Worm[]
-): Worm | null {
-  if (!player.alive) return null;
+): WormCollisionResult {
+  if (!player.alive) {
+    return {
+      collided: false,
+      victim: null,
+      killer: null,
+    };
+  }
 
   for (const opponent of opponents) {
-    if (!opponent.alive) continue;
+    if (
+      !opponent.alive ||
+      opponent.id === player.id
+    ) {
+      continue;
+    }
 
-    // Check player head against opponent body.
-    for (const segment of opponent.segments) {
+    // Player head hits opponent body.
+    for (
+      let i = 3;
+      i < opponent.segments.length;
+      i++
+    ) {
+      const segment = opponent.segments[i];
+
       const distance = Math.hypot(
         player.x - segment.x,
         player.y - segment.y
@@ -125,12 +178,22 @@ export function checkWormCollision(
         distance <
         player.radius + opponent.radius * 0.8
       ) {
-        return opponent;
+        return {
+          collided: true,
+          victim: player,
+          killer: opponent,
+        };
       }
     }
 
-    // Check opponent head against player body.
-    for (const segment of player.segments) {
+    // Opponent head hits player body.
+    for (
+      let i = 3;
+      i < player.segments.length;
+      i++
+    ) {
+      const segment = player.segments[i];
+
       const distance = Math.hypot(
         opponent.x - segment.x,
         opponent.y - segment.y
@@ -140,15 +203,66 @@ export function checkWormCollision(
         distance <
         player.radius + opponent.radius * 0.8
       ) {
-        return opponent;
+        return {
+          collided: true,
+          victim: opponent,
+          killer: player,
+        };
       }
+    }
+
+    // Head-to-head collision.
+    const headDistance = Math.hypot(
+      player.x - opponent.x,
+      player.y - opponent.y
+    );
+
+    if (
+      headDistance <
+      player.radius + opponent.radius
+    ) {
+      return {
+        collided: true,
+        victim: player,
+        killer: opponent,
+      };
     }
   }
 
-  return null;
+  return {
+    collided: false,
+    victim: null,
+    killer: null,
+  };
 }
 
-export function killWorm(worm: Worm): Worm {
+// =====================================
+// BACKWARD COMPATIBILITY
+// =====================================
+
+export function checkWormCollision(
+  player: Worm,
+  opponents: Worm[]
+): Worm | null {
+  const result = getWormCollision(
+    player,
+    opponents
+  );
+
+  return result.collided
+    ? result.killer
+    : null;
+}
+
+// =====================================
+// KILL WORM
+// =====================================
+
+export function killWorm(
+  worm: Worm
+): Worm {
+  if (!worm.alive) return worm;
+
   return {
     ...worm,
     alive: false,
@@ -157,13 +271,30 @@ export function killWorm(worm: Worm): Worm {
   };
 }
 
+// =====================================
+// APPLY BOOST LENGTH LOSS
+// =====================================
+
 export function applyBoostLengthLoss(
   worm: Worm,
   amount: number
 ): Worm {
-  if (!worm.boosting) return worm;
+  if (!worm.alive || !worm.boosting) {
+    return worm;
+  }
 
-  if (worm.length <= 10) return worm;
+  if (
+    worm.length <=
+    10
+  ) {
+    return {
+      ...worm,
+      boosting: false,
+    };
+  }
 
-  return reduceWormLength(worm, amount);
+  return reduceWormLength(
+    worm,
+    Math.max(1, Math.floor(amount))
+  );
 }
