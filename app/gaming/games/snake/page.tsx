@@ -1573,11 +1573,75 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
       ) {
 
         setPlayerDirection(
-          game,
-          game.head.x,
-          game.head.y - 100
+
+
+  // ===================================================
+  // GAME CLEANUP
+  // ===================================================
+
+  useEffect(() => {
+
+    return () => {
+
+      if (animationRef.current) {
+
+        cancelAnimationFrame(
+          animationRef.current
         );
 
+      }
+
+      if (boostIntervalRef.current) {
+
+        clearInterval(
+          boostIntervalRef.current
+        );
+
+      }
+
+    };
+
+  }, []);
+
+  // ===================================================
+  // KEYBOARD CONTROLS
+  // ===================================================
+
+  useEffect(() => {
+
+    const handleKeyDown = (
+      event: KeyboardEvent
+    ) => {
+
+      const game = gameRef.current;
+
+      if (!game) return;
+
+      const key = event.key.toLowerCase();
+
+      // Prevent browser scrolling
+      if (
+        [
+          "arrowup",
+          "arrowdown",
+          "arrowleft",
+          "arrowright",
+          " ",
+        ].includes(key)
+      ) {
+        event.preventDefault();
+      }
+
+      // UP
+      if (
+        key === "arrowup" ||
+        key === "w"
+      ) {
+        setPlayerDirection(
+          game,
+          game.player.x,
+          game.player.y - 100
+        );
       }
 
       // DOWN
@@ -1585,13 +1649,11 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
         key === "arrowdown" ||
         key === "s"
       ) {
-
         setPlayerDirection(
           game,
-          game.head.x,
-          game.head.y + 100
+          game.player.x,
+          game.player.y + 100
         );
-
       }
 
       // LEFT
@@ -1599,13 +1661,11 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
         key === "arrowleft" ||
         key === "a"
       ) {
-
         setPlayerDirection(
           game,
-          game.head.x - 100,
-          game.head.y
+          game.player.x - 100,
+          game.player.y
         );
-
       }
 
       // RIGHT
@@ -1613,26 +1673,20 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
         key === "arrowright" ||
         key === "d"
       ) {
-
         setPlayerDirection(
           game,
-          game.head.x + 100,
-          game.head.y
+          game.player.x + 100,
+          game.player.y
         );
-
       }
 
       // SPACE = PAUSE / RESUME
       if (key === " ") {
 
         if (status === "playing") {
-
           handlePause();
-
         } else if (status === "paused") {
-
           handleResume();
-
         }
 
       }
@@ -1641,9 +1695,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
       if (key === "escape") {
 
         if (status === "playing") {
-
           handlePause();
-
         }
 
       }
@@ -1686,42 +1738,10 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
     }, 1000);
 
     return () => {
-
       clearInterval(timer);
-
     };
 
   }, [status]);
-
-  // ===================================================
-  // GAME CLEANUP
-  // ===================================================
-
-  useEffect(() => {
-
-    return () => {
-
-      if (animationRef.current) {
-
-        cancelAnimationFrame(
-          animationRef.current
-        );
-
-      }
-
-      if (boostIntervalRef.current) {
-
-        clearInterval(
-          boostIntervalRef.current
-        );
-
-      }
-
-    };
-
-  }, []);
-
-
   // ===================================================
   // TIME FORMAT
   // ===================================================
