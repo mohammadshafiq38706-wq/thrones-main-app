@@ -2179,7 +2179,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
       )}
 
 
-      {/* =========================================
+           {/* =========================================
           GAME SCREEN
       ========================================= */}
 
@@ -2194,142 +2194,98 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
           <div className="mb-4 grid grid-cols-3 gap-2">
 
             <div className="rounded-xl bg-[#151F31] p-3 text-center">
-
-              <p className="text-xs text-[#98A5BC]">
-                SCORE
-              </p>
-
+              <p className="text-xs text-[#98A5BC]">SCORE</p>
               <p className="text-xl font-black text-[#63E6BE]">
                 {score}
               </p>
-
             </div>
 
-
             <div className="rounded-xl bg-[#151F31] p-3 text-center">
-
-              <p className="text-xs text-[#98A5BC]">
-                BEST
-              </p>
-
+              <p className="text-xs text-[#98A5BC]">BEST</p>
               <p className="text-xl font-black text-[#8B7CFF]">
                 {highScore}
               </p>
-
             </div>
 
-
             <div className="rounded-xl bg-[#151F31] p-3 text-center">
-
-              <p className="text-xs text-[#98A5BC]">
-                TIME
-              </p>
-
+              <p className="text-xs text-[#98A5BC]">TIME</p>
               <p className="text-xl font-black">
                 {formatTime(elapsed)}
               </p>
-
             </div>
 
           </div>
 
 
-          
-
-          
-            {/* CANVAS */}
+          {/* GAME CANVAS */}
 
           <div
             ref={containerRef}
             className="relative overflow-hidden rounded-2xl border border-[#63E6BE]/30 bg-black shadow-2xl"
           >
+
             <canvas
               ref={canvasRef}
               className="block h-auto w-full touch-none"
             />
 
-            {/* GAME OVER / MAIN MENU */}
-            {status === "gameover" && (
-              <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-5 bg-black/80 p-6">
-                <h2 className="text-3xl font-black text-white">
-                  GAME OVER
+
+            {/* PAUSE BUTTON */}
+
+            {status === "playing" && (
+              <button
+                type="button"
+                onClick={handlePause}
+                className="absolute right-3 top-3 z-20 rounded-xl bg-black/60 px-4 py-2 font-bold text-white backdrop-blur"
+              >
+                Ⅱ
+              </button>
+            )}
+
+
+            {/* PAUSED OVERLAY */}
+
+            {status === "paused" && (
+              <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#090D18]/90 p-5 text-center backdrop-blur">
+
+                <h2 className="text-4xl font-black text-[#63E6BE]">
+                  PAUSED
                 </h2>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setStatus("menu");
-                  }}
-                  className="rounded-xl bg-[#8B7CFF] px-6 py-3 font-bold text-white transition hover:opacity-90"
+                  onClick={handleResume}
+                  className="mt-6 w-full max-w-xs rounded-xl bg-[#63E6BE] p-4 font-black text-[#090D18]"
+                >
+                  ▶ RESUME
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleRestart}
+                  className="mt-3 w-full max-w-xs rounded-xl bg-[#8B7CFF] p-4 font-bold text-white"
+                >
+                  ↻ RESTART
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleMainMenu}
+                  className="mt-3 w-full max-w-xs rounded-xl border border-white/20 p-4 font-bold text-white"
                 >
                   MAIN MENU
                 </button>
+
               </div>
             )}
-          </div>
-
-
-          
-
-{/* MOBILE CONTROLS */}
-
-{status === "playing" && (
-
-  <div className="mt-6 flex items-center justify-between gap-5">
-
-    {/* JOYSTICK */}
-
-    <div
-      onPointerDown={(event) => {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        handleJoystickMove(event);
-      }}
-      onPointerMove={handleJoystickMove}
-      onPointerUp={handleJoystickEnd}
-      onPointerCancel={handleJoystickEnd}
-      className="relative h-32 w-32 shrink-0 touch-none rounded-full border-2 border-[#8B7CFF]/50 bg-[#151F31]"
-    >
-
-      <div
-        className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full bg-[#8B7CFF] shadow-lg"
-        style={{
-          transform: `translate(calc(-50% + ${joystickPosition.x}px), calc(-50% + ${joystickPosition.y}px))`,
-        }}
-      />
-
-    </div>
-
-
-    {/* BOOST */}
-
-    <button
-      type="button"
-      onPointerDown={(event) => {
-        event.preventDefault();
-        handleBoostStart();
-      }}
-      onPointerUp={handleBoostEnd}
-      onPointerLeave={handleBoostEnd}
-      onPointerCancel={handleBoostEnd}
-      className="h-24 w-24 touch-none rounded-full border-4 border-[#63E6BE]/50 bg-[#63E6BE] text-lg font-black text-[#090D18] shadow-xl"
-    >
-      BOOST
-    </button>
-
-  </div>
-
-)}
 
 
             {/* GAME OVER OVERLAY */}
 
             {status === "gameover" && (
+              <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#090D18]/95 p-5 text-center backdrop-blur">
 
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#090D18]/95 p-5 text-center backdrop-blur">
-
-                <div className="text-5xl">
-                  🏆
-                </div>
+                <div className="text-5xl">🏆</div>
 
                 <h2 className="mt-3 text-4xl font-black text-[#63E6BE]">
                   GAME OVER
@@ -2339,11 +2295,12 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
                   YOUR SCORE
                 </p>
 
-                <p className="text-5xl font-black">
+                <p className="text-5xl font-black text-white">
                   {score}
                 </p>
 
                 <button
+                  type="button"
                   onClick={handleRestart}
                   className="mt-6 w-full max-w-xs rounded-xl bg-[#63E6BE] p-4 font-black text-[#090D18]"
                 >
@@ -2351,18 +2308,29 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
                 </button>
 
                 <button
+                  type="button"
                   onClick={handleMainMenu}
-                  className="mt-3 w-full max-w-xs rounded-xl border border-white/20 p-4 font-bold"
+                  className="mt-3 w-full max-w-xs rounded-xl border border-white/20 p-4 font-bold text-white"
                 >
+                  MAIN MENU
+                </button>
+
+              </div>
+            )}
+
+          </div>
+
+
+          {/* MOBILE CONTROLS */}
+
+          {status === "playing" && (
+            <div className="mt-6 flex items-center justify-between gap-5">
 
               {/* JOYSTICK */}
 
               <div
                 onPointerDown={(event) => {
-                  event.currentTarget.setPointerCapture(
-                    event.pointerId
-                  );
-
+                  event.currentTarget.setPointerCapture(event.pointerId);
                   handleJoystickMove(event);
                 }}
                 onPointerMove={handleJoystickMove}
@@ -2384,6 +2352,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
               {/* BOOST */}
 
               <button
+                type="button"
                 onPointerDown={(event) => {
                   event.preventDefault();
                   handleBoostStart();
@@ -2397,13 +2366,11 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
               </button>
 
             </div>
-
           )}
 
         </section>
 
       )}
-
 
       {/* =========================================
           FOOTER
