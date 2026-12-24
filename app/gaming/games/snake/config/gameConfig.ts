@@ -1,17 +1,23 @@
 // =====================================================
 // THRONES WORMS ARENA
-// GAME CONFIGURATION
+// ADVANCED GAME CONFIGURATION
+// MIDNIGHT ROYAL EDITION
 // =====================================================
 
 import type {
   FoodType,
   WormSkin,
+  GameSettings,
 } from "./gameTypes";
+
+// =====================================================
+// MAIN GAME CONFIGURATION
+// =====================================================
 
 export const GAME_CONFIG = {
 
   // =====================================
-  // ARENA
+  // ARENA WORLD
   // =====================================
 
   arena: {
@@ -39,13 +45,13 @@ export const GAME_CONFIG = {
 
     minimumLength: 10,
 
-    boostLengthLoss: 0.08,
-
     maximumLength: 2000,
+
+    boostLengthLoss: 0.08,
   },
 
   // =====================================
-  // CAMERA
+  // CAMERA SYSTEM
   // =====================================
 
   camera: {
@@ -60,10 +66,14 @@ export const GAME_CONFIG = {
     maximumZoom: 1.15,
 
     zoomSmoothness: 0.06,
+
+    followPlayer: true,
+
+    smoothFollow: true,
   },
 
   // =====================================
-  // FOOD
+  // FOOD ENGINE
   // =====================================
 
   food: {
@@ -76,10 +86,20 @@ export const GAME_CONFIG = {
     spawnInterval: 500,
 
     animationSpeed: 0.08,
+
+    maximumDroppedFood: 100,
+
+    maximumRespawnPerTick: 2,
+
+    foodMagnetEnabled: false,
+
+    randomRotation: true,
+
+    pulseAnimation: true,
   },
 
   // =====================================
-  // BOOST
+  // BOOST SYSTEM
   // =====================================
 
   boost: {
@@ -90,6 +110,30 @@ export const GAME_CONFIG = {
     lengthLossInterval: 150,
 
     lengthLossAmount: 1,
+
+    minimumBoostLength: 10,
+
+    dropFoodOnBoost: true,
+  },
+
+  // =====================================
+  // COLLISION SYSTEM
+  // =====================================
+
+  collision: {
+    selfCollisionEnabled: true,
+
+    playerCollisionEnabled: true,
+
+    foodCollisionEnabled: true,
+
+    boundaryCollisionEnabled: true,
+
+    headCollisionEnabled: true,
+
+    minimumSelfCollisionSegments: 5,
+
+    collisionRadiusMultiplier: 0.85,
   },
 
   // =====================================
@@ -97,7 +141,11 @@ export const GAME_CONFIG = {
   // =====================================
 
   multiplayer: {
+    enabled: true,
+
     maximumPlayers: 10,
+
+    minimumPlayers: 2,
 
     positionUpdateInterval: 100,
 
@@ -105,7 +153,13 @@ export const GAME_CONFIG = {
 
     disconnectTimeout: 10000,
 
+    reconnectAttempts: 5,
+
+    reconnectInterval: 2000,
+
     aiEnabled: false,
+
+    humanPlayersOnly: true,
   },
 
   // =====================================
@@ -120,6 +174,56 @@ export const GAME_CONFIG = {
     pixelRatioLimit: 2,
 
     batterySaverFPS: 30,
+
+    enableFrameOptimization: true,
+
+    enableVisibilityOptimization: true,
+
+    enableMobileOptimization: true,
+  },
+
+  // =====================================
+  // RENDERING
+  // =====================================
+
+  rendering: {
+    showPlayerNames: true,
+
+    showPlayerScores: true,
+
+    showFoodAnimations: true,
+
+    showWormEyes: true,
+
+    showWormTrails: true,
+
+    showArenaGrid: true,
+
+    showArenaBoundary: true,
+
+    enableShadows: true,
+
+    enableParticles: true,
+  },
+
+  // =====================================
+  // MOBILE CONTROLS
+  // =====================================
+
+  controls: {
+    joystickEnabled: true,
+
+    boostButtonEnabled: true,
+
+    landscapePreferred: true,
+
+    joystickSide: "left" as const,
+
+    joystickSensitivity: 1,
+
+    keyboardEnabled: true,
+
+    mouseSteeringEnabled: false,
   },
 
   // =====================================
@@ -138,21 +242,39 @@ export const GAME_CONFIG = {
     navy: "#151F31",
 
     grey: "#98A5BC",
+
+    border: "rgba(139,124,255,0.25)",
+
+    glass: "rgba(21,31,49,0.78)",
+
+    danger: "#FF5C7A",
+
+    gold: "#FFD166",
   },
 
 } as const;
 
+
 // =====================================================
-// FOOD DEFINITIONS
+// FOOD DEFINITION TYPE
 // =====================================================
 
 export type FoodDefinition = {
   type: FoodType;
+
   points: number;
+
   growth: number;
+
   radius: number;
+
   color: string;
 };
+
+
+// =====================================================
+// COMPLETE FOOD COLLECTION
+// =====================================================
 
 export const FOOD_DEFINITIONS: FoodDefinition[] = [
 
@@ -254,12 +376,15 @@ export const FOOD_DEFINITIONS: FoodDefinition[] = [
 
 ];
 
+
 // =====================================================
 // DEFAULT WORM SKIN
 // =====================================================
 
 export const DEFAULT_WORM_SKIN: WormSkin = {
+
   id: "royal-mint",
+
   name: "Royal Mint",
 
   bodyColor: "#63E6BE",
@@ -273,13 +398,16 @@ export const DEFAULT_WORM_SKIN: WormSkin = {
   trailColor: "#8B7CFF",
 
   unlocked: true,
+
 };
+
 
 // =====================================================
 // DEFAULT GAME SETTINGS
 // =====================================================
 
-export const DEFAULT_GAME_SETTINGS = {
+export const DEFAULT_GAME_SETTINGS: GameSettings = {
+
   soundEnabled: true,
 
   musicEnabled: true,
@@ -290,5 +418,89 @@ export const DEFAULT_GAME_SETTINGS = {
 
   batterySaver: false,
 
-  joystickSide: "left" as const,
+  joystickSide: "left",
+
 };
+
+
+// =====================================================
+// GAME CONSTANTS
+// =====================================================
+
+export const GAME_CONSTANTS = {
+
+  // Input
+  BOOST_KEY: "Space",
+
+  PAUSE_KEY: "Escape",
+
+  // Game
+  DEFAULT_GAME_MODE: "solo",
+
+  // Multiplayer
+  MAX_PLAYERS: GAME_CONFIG.multiplayer.maximumPlayers,
+
+  AI_ENABLED: false,
+
+  // Performance
+  TARGET_FPS: GAME_CONFIG.performance.targetFPS,
+
+  MAX_DELTA_TIME:
+    GAME_CONFIG.performance.maximumDeltaTime,
+
+  // Arena
+  ARENA_WIDTH: GAME_CONFIG.arena.width,
+
+  ARENA_HEIGHT: GAME_CONFIG.arena.height,
+
+  // Food
+  INITIAL_FOOD_COUNT:
+    GAME_CONFIG.food.initialCount,
+
+  MAXIMUM_FOOD_COUNT:
+    GAME_CONFIG.food.maximumCount,
+
+} as const;
+
+
+// =====================================================
+// HELPER FUNCTIONS
+// =====================================================
+
+export function getFoodDefinition(
+  type: FoodType
+): FoodDefinition {
+
+  return (
+    FOOD_DEFINITIONS.find(
+      (food) => food.type === type
+    ) ?? FOOD_DEFINITIONS[
+      FOOD_DEFINITIONS.length - 1
+    ]
+  );
+
+}
+
+
+export function getRandomFoodDefinition(): FoodDefinition {
+
+  const index = Math.floor(
+    Math.random() * FOOD_DEFINITIONS.length
+  );
+
+  return FOOD_DEFINITIONS[index];
+
+}
+
+
+export function getRandomFoodType(): FoodType {
+
+  return getRandomFoodDefinition().type;
+
+}
+
+
+// =====================================================
+// END OF GAME CONFIGURATION
+// THRONES WORMS ARENA
+// =====================================================
