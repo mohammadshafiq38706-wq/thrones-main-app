@@ -1,188 +1,323 @@
-import {
-  Food,
+import type {
   GameState,
-  WormSegment,
+  GameInput,
+  Worm,
 } from "../config/gameTypes";
 
 import { GAME_CONFIG } from "../config/gameConfig";
 
-let foodId = 0;
+import {
+  createWorm,
+  updateWormMovement,
+} from "./movement";
 
-function random(min: number, max: number) {
-  return Math.random() * (max - min) + min;
-}
+import {
+  createInitialFoods,
+  respawnFood,
+  animateFoods,
+  createDroppedFood,
+} from "./foodEngine";
 
-export function createFood(): Food {
-  const colors = GAME_CONFIG.foodColors;
+import {
+  collectFood,
+  checkSelfCollision,
+  killWorm,
+  applyBoostLengthLoss,
+} from "./collision";
 
-  return {
-    id: foodId++,
-    x: random(100, GAME_CONFIG.arenaWidth - 100),
-    y: random(100, GAME_CONFIG.arenaHeight - 100),
-    radius: GAME_CONFIG.foodRadius,
-    value: 1,
-    color: colors[Math.floor(Math.random() * colors.length)],
+import {
+  createCamera,
+  updateCamera,
+} from "./camera";
+
+// =====================================
+// CREATE INITIAL GAME
+// =====================================
+
+export function createGameState(
+  userId: string | null,
+  playerName: string,
+  viewportWidth: number,
+  viewportHeight: number,
+  isMobile: boolean
+): GameState {
+  const arena = {
+    width: GAME_CONFIG.arena.width,
+    height: GAME_CONFIG.arena.height,
   };
-}
 
-export function createGameState(): GameState {
-  const segments: WormSegment[] = [];
+  const player = createWorm(
+    "local-player",
+    playerName,
+    userId,
+    arena.width / 2,
+    arena.height / 2
+  );
 
-  for (let i = 0; i < GAME_CONFIG.initialLength; i++) {
-    segments.push({
-      x: 2500 - i * GAME_CONFIG.segmentSpacing,
-      y: 2500,
-    });
-  }
-
-  const foods = Array.from(
-    { length: GAME_CONFIG.foodCount },
-    () => createFood()
+  const camera = createCamera(
+    player,
+    isMobile
   );
 
   return {
-    worm: {
-      x: 2500,
-      y: 2500,
-      angle: 0,
-      speed: GAME_CONFIG.normalSpeed,
-      radius: GAME_CONFIG.wormRadius,
-      segments,
-      length: GAME_CONFIG.initialLength,
-    },
+    status: "playing",
+    mode: "solo",
 
-    foods,
+    arena,
 
-    camera: {
-      x: 2500,
-      y: 2500,
-    },
+    player,
 
-    score: 0,
+    remotePlayers: [],
+
+    foods: createInitialFoods(
+      arena.width,
+      arena.height,
+      player
+    ),
+
+    camera,
+
+    totalScore: 0,
+
+    elapsedTime: 0,
+
+    kills: 0,
+
     gameOver: false,
-    nextFoodId: foodId,
   };
 }
 
+// =====================================
+// UPDATE GAME
+// =====================================
+
 export function updateGame(
   state: GameState,
-  targetAngle: number | null,
-  boosting: boolean,
-  delta: number
+  input: GameInput,
+  deltaTime: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  isMobile: boolean
 ): GameState {
-  if (state.gameOver) return state;
-
-  const worm = state.worm;
-
-  if (targetAngle !== null) {
-    let difference = targetAngle - worm.angle;
-
-    while (difference > Math.PI) {
-      difference -= Math.PI * 2;
-    }
-
-    while (difference < -Math.PI) {
-      difference += Math.PI * 2;
-    }
-
-    worm.angle +=
-      difference *
-      GAME_CONFIG.turnSpeed *
-      Math.min(delta / 16.67, 2);
-  }
-
-  const speed = boosting
-    ? GAME_CONFIG.boostSpeed
-    : GAME_CONFIG.normalSpeed;
-
-  worm.speed = speed;
-
-  const movement = speed * Math.min(delta / 16.67, 2);
-
-  worm.x += Math.cos(worm.angle) * movement;
-  worm.y += Math.sin(worm.angle) * movement;
-
-  // Arena boundary collision
-
   if (
-    worm.x < 20 ||
-    worm.y < 20 ||
-    worm.x > GAME_CONFIG.arenaWidth - 20 ||
-    worm.y > GAME_CONFIG.arenaHeight - 20
+    state.status !== "playing" ||
+    state.gameOver
   ) {
-    state.gameOver = true;
     return state;
   }
 
-  // Segment movement
+  const dt = Math.min(
+    deltaTime,
+    GAME_CONFIG.performance.maximumDeltaTime
+  );
 
-  const head = worm.segments[0];
+  let player = updateWormMovement(
+    state.player,
+    input,
+    dt,
+    state.arena.width,
+    state.arena.height
+  );
 
-  head.x = worm.x;
-  head.y = worm.y;
+  let foods = state.foods;
 
-  for (let i = 1; i < worm.segments.length; i++) {
-    const previous = worm.segments[i - 1];
-    const current = worm.segments[i];
+  // =====================================
+  // BOOST LENGTH LOSS
+  // =====================================
 
-    const dx = previous.x - current.x;
-    const dy = previous.y - current.y;
+  if (player.boosting) {
+    const nextElapsed =
+      state.elapsedTime + dt;
 
-    const distance = Math.sqrt(dx * dx + dy * dy);
+    const interval =
+      GAME_CONFIG.boost.lengthLossInterval;
 
-    if (distance > GAME_CONFIG.segmentSpacing) {
-      const difference =
-        (distance - GAME_CONFIG.segmentSpacing) / distance;
+    if (
+      Math.floor(nextElapsed / interval) >
+      Math.floor(state.elapsedTime / interval)
+    ) {
+      player = applyBoostLengthLoss(
+        player,
+        GAME_CONFIG.boost.lengthLossAmount
+      );
 
-      current.x += dx * difference;
-      current.y += dy * difference;
+      // Dropped food from boosting worm.
+      const dropped = createDroppedFood(
+        player,
+        1
+      );
+
+      foods = [...foods, ...dropped];
     }
   }
 
-  // Food collection
+  // =====================================
+  // FOOD COLLECTION
+  // =====================================
 
-  const remainingFoods: Food[] = [];
+  const collection = collectFood(
+    player,
+    foods
+  );
 
-  for (const food of state.foods) {
-    const dx = worm.x - food.x;
-    const dy = worm.y - food.y;
+  player = collection.worm;
 
-    const distance = Math.sqrt(dx * dx + dy * dy);
+  foods = collection.remainingFoods;
 
-    if (distance < worm.radius + food.radius) {
-      state.score += food.value;
-      worm.length += food.value;
+  // =====================================
+  // FOOD ANIMATION
+  // =====================================
 
-      const last = worm.segments[worm.segments.length - 1];
+  foods = animateFoods(
+    foods,
+    dt
+  );
 
-      for (let i = 0; i < food.value; i++) {
-        worm.segments.push({
-          x: last.x,
-          y: last.y,
-        });
-      }
-    } else {
-      remainingFoods.push(food);
-    }
+  // =====================================
+  // FOOD RESPAWN
+  // =====================================
+
+  foods = respawnFood(
+    foods,
+    state.arena.width,
+    state.arena.height,
+    player
+  );
+
+  // =====================================
+  // SELF COLLISION
+  // =====================================
+
+  if (checkSelfCollision(player)) {
+    player = killWorm(player);
+
+    const dropped = createDroppedFood(
+      player,
+      Math.min(player.length, 100)
+    );
+
+    foods = [...foods, ...dropped];
   }
 
-  state.foods = remainingFoods;
+  // =====================================
+  // CAMERA FOLLOW
+  // =====================================
 
-  while (state.foods.length < GAME_CONFIG.foodCount) {
-    state.foods.push(createFood());
+  const camera = updateCamera(
+    state.camera,
+    player,
+    viewportWidth,
+    viewportHeight,
+    isMobile
+  );
+
+  const gameOver = !player.alive;
+
+  return {
+    ...state,
+
+    status: gameOver
+      ? "gameover"
+      : "playing",
+
+    player,
+
+    foods,
+
+    camera,
+
+    totalScore: player.score,
+
+    elapsedTime: state.elapsedTime + dt,
+
+    gameOver,
+  };
+}
+
+// =====================================
+// PAUSE GAME
+// =====================================
+
+export function pauseGame(
+  state: GameState
+): GameState {
+  if (state.status !== "playing") {
+    return state;
   }
 
-  // Camera follows worm
+  return {
+    ...state,
+    status: "paused",
+  };
+}
 
-  state.camera.x +=
-    (worm.x - state.camera.x) *
-    GAME_CONFIG.cameraSmoothness;
+// =====================================
+// RESUME GAME
+// =====================================
 
-  state.camera.y +=
-    (worm.y - state.camera.y) *
-    GAME_CONFIG.cameraSmoothness;
+export function resumeGame(
+  state: GameState
+): GameState {
+  if (state.status !== "paused") {
+    return state;
+  }
 
-  state.nextFoodId = foodId;
+  return {
+    ...state,
+    status: "playing",
+  };
+}
 
-  return state;
+// =====================================
+// ADD REMOTE PLAYER
+// =====================================
+
+export function addRemotePlayer(
+  state: GameState,
+  worm: Worm
+): GameState {
+  if (worm.id === state.player.id) {
+    return state;
+  }
+
+  const exists = state.remotePlayers.some(
+    player => player.id === worm.id
+  );
+
+  if (exists) {
+    return {
+      ...state,
+      remotePlayers: state.remotePlayers.map(
+        player =>
+          player.id === worm.id
+            ? worm
+            : player
+      ),
+    };
+  }
+
+  return {
+    ...state,
+    remotePlayers: [
+      ...state.remotePlayers,
+      worm,
+    ],
+  };
+}
+
+// =====================================
+// REMOVE REMOTE PLAYER
+// =====================================
+
+export function removeRemotePlayer(
+  state: GameState,
+  playerId: string
+): GameState {
+  return {
+    ...state,
+
+    remotePlayers: state.remotePlayers.filter(
+      player => player.id !== playerId
+    ),
+  };
 }
