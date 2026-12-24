@@ -1,445 +1,473 @@
-* {
-  box-sizing: border-box;
-}
+@import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap");
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  min-height: 100%;
-  overflow: hidden;
-  background: #090d18;
-}
+.worm-game-page {
+  --worm-bg: #090d18;
+  --worm-purple: #8b7cff;
+  --worm-mint: #63e6be;
+  --worm-white: #f4f7ff;
+  --worm-grey: #98a5bc;
 
-.worms-arena {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100dvh;
   overflow: hidden;
-  background: #090d18;
-  color: #f4f7ff;
-  font-family: Arial, sans-serif;
+  background: var(--worm-bg);
+  color: var(--worm-white);
+  font-family: "Inter", sans-serif;
   isolation: isolate;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 9999;
 }
 
-.worms-arena-background {
+.worm-game-page * {
+  box-sizing: border-box;
+}
+
+.worm-arena {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  background-color: #090d18;
-  background-image:
+  overflow: hidden;
+  background:
     radial-gradient(
-      circle at 50% 45%,
-      rgba(139, 124, 255, 0.16),
-      transparent 45%
-    ),
+      ellipse at center,
+      #17243b 0%,
+      #0c1424 48%,
+      #070b14 100%
+    );
+}
+
+.worm-arena-grid {
+  position: absolute;
+  inset: -50%;
+  background-image:
     linear-gradient(
-      rgba(99, 230, 190, 0.035) 1px,
+      rgba(139, 124, 255, 0.09) 1px,
       transparent 1px
     ),
     linear-gradient(
       90deg,
-      rgba(99, 230, 190, 0.035) 1px,
+      rgba(139, 124, 255, 0.09) 1px,
       transparent 1px
     );
-  background-size: auto, 42px 42px, 42px 42px;
+  background-size: 48px 48px;
+  transform: perspective(700px) rotateX(12deg);
 }
 
-/* TOP HUD */
-
-.worms-top-hud {
+.worm-arena-glow {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 5;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 20px;
-  background: linear-gradient(
-    180deg,
-    rgba(9, 13, 24, 0.85),
-    transparent
-  );
+  width: 60vw;
+  height: 60vw;
+  left: 20%;
+  top: 15%;
+  border-radius: 50%;
+  background: rgba(99, 230, 190, 0.05);
+  filter: blur(90px);
 }
 
-.worms-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.worms-brand-icon {
-  font-size: 30px;
-}
-
-.worms-brand strong,
-.worms-brand small {
-  display: block;
-}
-
-.worms-brand strong {
-  font-size: 17px;
-  letter-spacing: 3px;
-}
-
-.worms-brand small {
-  color: #63e6be;
-  font-size: 9px;
-  letter-spacing: 2px;
-  margin-top: 3px;
-}
-
-.worms-top-actions {
-  display: flex;
-  gap: 10px;
-}
-
-.worms-icon-button {
-  width: 42px;
-  height: 42px;
-  border: 1px solid rgba(139, 124, 255, 0.4);
-  border-radius: 12px;
-  color: #f4f7ff;
-  background: rgba(21, 31, 49, 0.8);
-  font-size: 22px;
-}
-
-/* SCORE */
-
-.worms-score-panel {
+.worm-arena-center {
   position: absolute;
-  z-index: 4;
-  top: 82px;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.worm-arena-watermark {
+  font-family: "Orbitron", sans-serif;
+  font-size: clamp(32px, 8vw, 100px);
+  font-weight: 900;
+  letter-spacing: 12px;
+  color: rgba(244, 247, 255, 0.035);
+}
+
+.worm-arena-status {
+  position: absolute;
+  top: 18px;
   left: 50%;
   transform: translateX(-50%);
-  display: flex;
-  gap: 28px;
-  padding: 12px 22px;
-  border: 1px solid rgba(139, 124, 255, 0.25);
-  border-radius: 16px;
-  background: rgba(9, 13, 24, 0.72);
-  backdrop-filter: blur(12px);
+  font-family: "Orbitron", sans-serif;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: rgba(99, 230, 190, 0.55);
 }
 
-.worms-score-panel div {
-  text-align: center;
+.worm-fullscreen-button,
+.worm-pause-button {
+  position: absolute;
+  z-index: 20;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(15, 23, 40, 0.82);
+  color: white;
+  backdrop-filter: blur(14px);
+  cursor: pointer;
 }
 
-.worms-score-panel small,
-.worms-score-panel strong {
-  display: block;
+.worm-fullscreen-button {
+  top: 16px;
+  right: 16px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  font-size: 25px;
 }
 
-.worms-score-panel small {
-  color: #98a5bc;
-  font-size: 9px;
-  letter-spacing: 1px;
-}
-
-.worms-score-panel strong {
-  margin-top: 5px;
-  color: #63e6be;
+.worm-pause-button {
+  top: 16px;
+  right: 68px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
   font-size: 19px;
 }
 
-/* GAME AREA */
-
-.worms-game-area {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-}
-
-.worms-start-screen {
-  text-align: center;
-  padding: 20px;
-}
-
-.worms-logo {
-  font-size: 75px;
-  filter: drop-shadow(0 0 25px rgba(99, 230, 190, 0.4));
-}
-
-.worms-start-screen h1 {
-  margin: 12px 0;
-  font-size: clamp(30px, 6vw, 58px);
-  letter-spacing: 5px;
-}
-
-.worms-start-screen p {
-  color: #98a5bc;
-  font-size: 11px;
-  letter-spacing: 3px;
-}
-
-.worms-play-button {
-  display: block;
-  min-width: 190px;
-  margin: 28px auto 12px;
-  padding: 16px 30px;
-  border: 0;
-  border-radius: 14px;
-  background: linear-gradient(110deg, #63e6be, #8b7cff);
-  color: #090d18;
-  font-size: 15px;
-  font-weight: 900;
-  letter-spacing: 2px;
-  cursor: pointer;
-  box-shadow: 0 0 30px rgba(99, 230, 190, 0.2);
-}
-
-.worms-start-note {
-  color: #98a5bc;
-  font-size: 9px;
-  letter-spacing: 3px;
-}
-
-.worms-engine-placeholder {
-  text-align: center;
-}
-
-.worms-engine-placeholder h2 {
-  letter-spacing: 3px;
-}
-
-.worms-engine-placeholder p {
-  color: #98a5bc;
-  font-size: 13px;
-}
-
-.worms-loading-ring {
-  width: 55px;
-  height: 55px;
-  margin: auto;
-  border: 4px solid rgba(139, 124, 255, 0.2);
-  border-top-color: #63e6be;
-  border-radius: 50%;
-  animation: worms-spin 1s linear infinite;
-}
-
-@keyframes worms-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* MOBILE CONTROLS */
-
-.worms-mobile-controls {
-  position: absolute;
-  z-index: 6;
-  inset: auto 0 30px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 35px;
-  pointer-events: none;
-}
-
-.worms-joystick {
-  width: 105px;
-  height: 105px;
-  border: 2px solid rgba(139, 124, 255, 0.55);
-  border-radius: 50%;
-  background: rgba(21, 31, 49, 0.65);
-  display: grid;
-  place-items: center;
-}
-
-.worms-joystick-knob {
-  width: 43px;
-  height: 43px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #8b7cff, #63e6be);
-  box-shadow: 0 0 20px rgba(99, 230, 190, 0.3);
-}
-
-.worms-boost-button {
-  width: 82px;
-  height: 82px;
-  border: 2px solid rgba(99, 230, 190, 0.7);
-  border-radius: 50%;
-  background: rgba(99, 230, 190, 0.16);
-  color: #63e6be;
-  font-size: 13px;
-  font-weight: 900;
-  pointer-events: auto;
-}
-
-/* PAUSE */
-
-.worms-overlay {
+.worm-hud {
   position: absolute;
   z-index: 10;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 12px 16px;
+  border: 1px solid rgba(139, 124, 255, 0.2);
+  border-radius: 15px;
+  background: rgba(9, 13, 24, 0.8);
+  backdrop-filter: blur(18px);
+}
+
+.worm-hud-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "Orbitron", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.worm-brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--worm-mint);
+  box-shadow: 0 0 12px var(--worm-mint);
+}
+
+.worm-hud-stats {
+  display: flex;
+  gap: 18px;
+}
+
+.worm-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.worm-stat span,
+.worm-final-score span {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--worm-grey);
+}
+
+.worm-stat strong {
+  font-family: "Orbitron", sans-serif;
+  font-size: 15px;
+  color: var(--worm-mint);
+}
+
+.worm-overlay {
+  position: absolute;
+  z-index: 30;
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(3, 6, 14, 0.82);
-  backdrop-filter: blur(12px);
+  padding: 20px;
+  background: rgba(4, 7, 15, 0.58);
+  backdrop-filter: blur(8px);
 }
 
-.worms-modal {
-  width: min(90%, 350px);
-  padding: 35px 20px;
+.worm-menu-card {
+  width: min(420px, 92vw);
+  padding: 35px 28px;
   border: 1px solid rgba(139, 124, 255, 0.35);
-  border-radius: 22px;
-  background: #151f31;
+  border-radius: 25px;
+  background:
+    linear-gradient(
+      145deg,
+      rgba(25, 35, 57, 0.97),
+      rgba(9, 13, 24, 0.98)
+    );
+  box-shadow:
+    0 25px 80px rgba(0, 0, 0, 0.5),
+    0 0 35px rgba(139, 124, 255, 0.1);
   text-align: center;
 }
 
-.worms-modal h2 {
+.worm-menu-logo {
+  font-family: "Orbitron", sans-serif;
+  font-size: 29px;
+  font-weight: 900;
   letter-spacing: 3px;
+  color: var(--worm-white);
 }
 
-.worms-secondary-button {
-  display: block;
-  margin: 15px auto 0;
-  padding: 12px 25px;
-  border: 1px solid #8b7cff;
-  border-radius: 10px;
-  background: transparent;
-  color: #f4f7ff;
+.worm-menu-subtitle {
+  margin-top: 8px;
+  font-family: "Orbitron", sans-serif;
+  font-size: 11px;
+  letter-spacing: 6px;
+  color: var(--worm-purple);
 }
 
-/* FOOTER */
-
-.worms-bottom-brand {
-  position: absolute;
-  bottom: 10px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  color: rgba(152, 165, 188, 0.5);
-  font-size: 8px;
-  letter-spacing: 3px;
-  pointer-events: none;
+.worm-menu-orb {
+  display: grid;
+  place-items: center;
+  width: 90px;
+  height: 90px;
+  margin: 25px auto;
+  border: 1px solid rgba(99, 230, 190, 0.4);
+  border-radius: 50%;
+  background: rgba(99, 230, 190, 0.08);
+  box-shadow: 0 0 35px rgba(99, 230, 190, 0.15);
+  font-size: 42px;
 }
 
-/* DESKTOP */
-
-@media (min-width: 900px) {
-  .worms-mobile-controls {
-    display: none;
-  }
-
-  .worms-score-panel {
-    top: 25px;
-    left: 50%;
-  }
+.worm-menu-card h1 {
+  font-family: "Orbitron", sans-serif;
+  font-size: 16px;
+  letter-spacing: 1px;
 }
 
-/* MOBILE LANDSCAPE */
-
-@media (max-width: 900px) and (orientation: landscape) {
-  .worms-top-hud {
-    padding: 8px 14px;
-  }
-
-  .worms-brand-icon {
-    font-size: 23px;
-  }
-
-  .worms-score-panel {
-    top: 60px;
-    padding: 8px 15px;
-    gap: 20px;
-  }
-
-  .worms-score-panel strong {
-    font-size: 15px;
-  }
-
-  .worms-mobile-controls {
-    bottom: 15px;
-    padding: 0 25px;
-  }
-
-  .worms-joystick {
-    width: 85px;
-    height: 85px;
-  }
-
-  .worms-boost-button {
-    width: 70px;
-    height: 70px;
-  }
-
-  .worms-bottom-brand {
-    display: none;
-  }
+.worm-menu-card p {
+  margin: 14px 0 25px;
+  color: var(--worm-grey);
+  font-size: 13px;
+  line-height: 1.7;
 }
 
-/* PORTRAIT NOTICE */
-
-@media (max-width: 900px) and (orientation: portrait) {
-  .worms-arena::after {
-    content: "PLEASE ROTATE YOUR PHONE";
-    position: absolute;
-    z-index: 20;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    background: #090d18;
-    color: #63e6be;
-    font-size: 16px;
-    font-weight: bold;
-    letter-spacing: 3px;
-  }
-}
-.worms-game-canvas {
-  position: absolute;
-  inset: 0;
+.worm-primary-button,
+.worm-secondary-button {
   width: 100%;
-  height: 100%;
-  display: block;
-  touch-action: none;
-}
-
-.worms-joystick {
-  touch-action: none;
-  pointer-events: auto;
+  min-height: 50px;
+  margin-top: 10px;
+  border-radius: 12px;
+  font-family: "Orbitron", sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
   cursor: pointer;
 }
 
-.worms-joystick-knob {
-  transition: transform 0.04s linear;
+.worm-primary-button {
+  border: 0;
+  background: linear-gradient(
+    100deg,
+    #63e6be,
+    #8b7cff
+  );
+  color: #090d18;
+  box-shadow: 0 8px 30px rgba(99, 230, 190, 0.15);
 }
 
-.worms-boost-button {
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
+.worm-secondary-button {
+  border: 1px solid rgba(139, 124, 255, 0.35);
+  background: rgba(139, 124, 255, 0.08);
+  color: var(--worm-white);
 }
 
-.worms-boost-button:active {
-  background: rgba(99, 230, 190, 0.4);
-  transform: scale(0.95);
+.worm-menu-footer {
+  margin-top: 24px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--worm-grey);
 }
-.worms-game-canvas {
+
+.worm-small-card {
+  width: min(350px, 92vw);
+}
+
+.worm-final-score {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.worm-final-score strong {
+  font-family: "Orbitron", sans-serif;
+  font-size: 36px;
+  color: var(--worm-mint);
+}
+
+.worm-gameover-icon {
+  margin-bottom: 15px;
+  font-size: 38px;
+}
+
+.worm-mobile-controls {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
+  z-index: 15;
+  inset: auto 0 25px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 28px;
+  pointer-events: none;
+}
+
+.worm-joystick {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  background: rgba(139, 124, 255, 0.13);
+  box-shadow: inset 0 0 20px rgba(139, 124, 255, 0.1);
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.worm-joystick-stick {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px;
+  border: 1px solid rgba(99, 230, 190, 0.7);
+  border-radius: 50%;
+  background: linear-gradient(
+    145deg,
+    #63e6be,
+    #8b7cff
+  );
+  box-shadow: 0 0 20px rgba(99, 230, 190, 0.35);
+  pointer-events: none;
+}
+
+.worm-boost-button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  width: 82px;
+  height: 82px;
+  border: 1px solid rgba(255, 180, 80, 0.5);
+  border-radius: 50%;
+  background: rgba(255, 150, 50, 0.16);
+  color: #ffbd68;
+  font-size: 10px;
+  pointer-events: auto;
   touch-action: none;
 }
 
-.worms-overlay {
-  z-index: 15;
+.worm-boost-button span {
+  font-size: 25px;
 }
 
-.worms-modal h1 {
-  font-size: 48px;
-  margin: 10px 0;
+.worm-boost-button.boost-active {
+  background: rgba(255, 160, 50, 0.4);
+  box-shadow: 0 0 30px rgba(255, 160, 50, 0.35);
 }
 
-.worms-modal p {
-  color: #98a5bc;
-  letter-spacing: 3px;
+.worm-desktop-hint {
+  position: absolute;
+  z-index: 10;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 20px;
+  color: rgba(244, 247, 255, 0.5);
+  font-size: 9px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .worm-mobile-controls {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .worm-desktop-hint {
+    display: none;
+  }
+
+  .worm-hud {
+    top: 12px;
+    left: 12px;
+    gap: 12px;
+    padding: 9px 11px;
+  }
+
+  .worm-hud-brand {
+    font-size: 9px;
+  }
+
+  .worm-hud-stats {
+    gap: 10px;
+  }
+
+  .worm-stat strong {
+    font-size: 12px;
+  }
+
+  .worm-stat span {
+    font-size: 8px;
+  }
+
+  .worm-fullscreen-button,
+  .worm-pause-button {
+    top: 12px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .worm-fullscreen-button {
+    right: 12px;
+  }
+
+  .worm-pause-button {
+    right: 56px;
+  }
+}
+
+@media (max-height: 500px) {
+  .worm-mobile-controls {
+    bottom: 12px;
+  }
+
+  .worm-joystick {
+    width: 90px;
+    height: 90px;
+  }
+
+  .worm-joystick-stick {
+    width: 40px;
+    height: 40px;
+    margin: -20px;
+  }
+
+  .worm-boost-button {
+    width: 68px;
+    height: 68px;
+  }
+
+  .worm-menu-card {
+    padding: 20px;
+  }
+
+  .worm-menu-orb {
+    width: 55px;
+    height: 55px;
+    margin: 12px auto;
+    font-size: 28px;
+  }
 }
