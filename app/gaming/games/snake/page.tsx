@@ -1535,7 +1535,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
 
   
- ===================================================
+ 
   // GAME CLEANUP
   // ===================================================
 
@@ -1702,7 +1702,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
     
       
-  ===================================================
+ 
   // TIME FORMAT
   // ===================================================
 
