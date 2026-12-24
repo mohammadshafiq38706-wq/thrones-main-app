@@ -2238,9 +2238,18 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
           <div
                               MAIN MENU
-                </button>
+            <button
+  type="button"
+  onClick={() => {
+    setStatus("menu");
+  }}
+  className="rounded-xl bg-[#8B7CFF] px-6 py-3 font-bold text-white transition hover:opacity-90"
+>
+  MAIN MENU
+</button>
+                
 
-              </div>
+        </div>
 
             )}
 
