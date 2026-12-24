@@ -21,6 +21,7 @@ import {
 import {
   collectFood,
   checkSelfCollision,
+  getWormCollision,
   killWorm,
   applyBoostLengthLoss,
 } from "./collision";
@@ -29,6 +30,14 @@ import {
   createCamera,
   updateCamera,
 } from "./camera";
+
+// =====================================
+// CONSTANTS
+// =====================================
+
+const FOOD_RESPAWN_INTERVAL = 500;
+const MAX_FOOD_DROPS_PER_EVENT = 100;
+const BOOST_MINIMUM_LENGTH = 10;
 
 // =====================================
 // CREATE INITIAL GAME
@@ -101,15 +110,18 @@ export function updateGame(
 ): GameState {
   if (
     state.status !== "playing" ||
-    state.gameOver
+    state.gameOver ||
+    !state.player.alive
   ) {
     return state;
   }
 
   const dt = Math.min(
-    deltaTime,
+    Math.max(0, deltaTime),
     GAME_CONFIG.performance.maximumDeltaTime
   );
+
+  if (dt === 0) return state;
 
   let player = updateWormMovement(
     state.player,
@@ -120,6 +132,10 @@ export function updateGame(
   );
 
   let foods = state.foods;
+
+  let remotePlayers = state.remotePlayers;
+
+  let kills = state.kills;
 
   // =====================================
   // BOOST LENGTH LOSS
@@ -132,22 +148,40 @@ export function updateGame(
     const interval =
       GAME_CONFIG.boost.lengthLossInterval;
 
-    if (
-      Math.floor(nextElapsed / interval) >
-      Math.floor(state.elapsedTime / interval)
-    ) {
-      player = applyBoostLengthLoss(
-        player,
-        GAME_CONFIG.boost.lengthLossAmount
-      );
+    const previousTick = Math.floor(
+      state.elapsedTime / interval
+    );
 
-      // Dropped food from boosting worm.
-      const dropped = createDroppedFood(
-        player,
-        1
-      );
+    const currentTick = Math.floor(
+      nextElapsed / interval
+    );
 
-      foods = [...foods, ...dropped];
+    if (currentTick > previousTick) {
+      if (
+        player.length > BOOST_MINIMUM_LENGTH
+      ) {
+        const previousLength = player.length;
+
+        player = applyBoostLengthLoss(
+          player,
+          GAME_CONFIG.boost.lengthLossAmount
+        );
+
+        const lostLength =
+          previousLength - player.length;
+
+        if (lostLength > 0) {
+          const dropped = createDroppedFood(
+            player,
+            lostLength
+          );
+
+          foods = [
+            ...foods,
+            ...dropped,
+          ];
+        }
+      }
     }
   }
 
@@ -174,15 +208,29 @@ export function updateGame(
   );
 
   // =====================================
-  // FOOD RESPAWN
+  // TIMED FOOD RESPAWN
   // =====================================
 
-  foods = respawnFood(
-    foods,
-    state.arena.width,
-    state.arena.height,
-    player
+  const previousRespawnTick = Math.floor(
+    state.elapsedTime / FOOD_RESPAWN_INTERVAL
   );
+
+  const currentRespawnTick = Math.floor(
+    (state.elapsedTime + dt) /
+      FOOD_RESPAWN_INTERVAL
+  );
+
+  if (
+    currentRespawnTick >
+    previousRespawnTick
+  ) {
+    foods = respawnFood(
+      foods,
+      state.arena.width,
+      state.arena.height,
+      player
+    );
+  }
 
   // =====================================
   // SELF COLLISION
@@ -193,10 +241,68 @@ export function updateGame(
 
     const dropped = createDroppedFood(
       player,
-      Math.min(player.length, 100)
+      Math.min(
+        player.length,
+        MAX_FOOD_DROPS_PER_EVENT
+      )
     );
 
-    foods = [...foods, ...dropped];
+    foods = [
+      ...foods,
+      ...dropped,
+    ];
+  }
+
+  // =====================================
+  // REMOTE WORM COLLISION
+  // =====================================
+
+  if (player.alive && remotePlayers.length > 0) {
+    const collision = getWormCollision(
+      player,
+      remotePlayers
+    );
+
+    if (collision.collided) {
+      if (
+        collision.victim?.id === player.id
+      ) {
+        player = killWorm(player);
+
+        const dropped = createDroppedFood(
+          player,
+          Math.min(
+            player.length,
+            MAX_FOOD_DROPS_PER_EVENT
+          )
+        );
+
+        foods = [
+          ...foods,
+          ...dropped,
+        ];
+
+        // Do not award a client-side
+        // authoritative kill or reward.
+      } else if (collision.victim) {
+        remotePlayers = remotePlayers.map(
+          remote =>
+            remote.id === collision.victim?.id
+              ? killWorm(remote)
+              : remote
+        );
+
+        if (
+          collision.killer?.id === player.id
+        ) {
+          kills += 1;
+          player = {
+            ...player,
+            kills: player.kills + 1,
+          };
+        }
+      }
+    }
   }
 
   // =====================================
@@ -211,6 +317,10 @@ export function updateGame(
     isMobile
   );
 
+  // =====================================
+  // GAME OVER
+  // =====================================
+
   const gameOver = !player.alive;
 
   return {
@@ -222,13 +332,18 @@ export function updateGame(
 
     player,
 
+    remotePlayers,
+
     foods,
 
     camera,
 
     totalScore: player.score,
 
-    elapsedTime: state.elapsedTime + dt,
+    elapsedTime:
+      state.elapsedTime + dt,
+
+    kills,
 
     gameOver,
   };
@@ -241,7 +356,10 @@ export function updateGame(
 export function pauseGame(
   state: GameState
 ): GameState {
-  if (state.status !== "playing") {
+  if (
+    state.status !== "playing" ||
+    state.gameOver
+  ) {
     return state;
   }
 
@@ -276,7 +394,10 @@ export function addRemotePlayer(
   state: GameState,
   worm: Worm
 ): GameState {
-  if (worm.id === state.player.id) {
+  if (
+    worm.id === state.player.id ||
+    !worm.alive
+  ) {
     return state;
   }
 
@@ -287,6 +408,7 @@ export function addRemotePlayer(
   if (exists) {
     return {
       ...state,
+
       remotePlayers: state.remotePlayers.map(
         player =>
           player.id === worm.id
@@ -298,6 +420,7 @@ export function addRemotePlayer(
 
   return {
     ...state,
+
     remotePlayers: [
       ...state.remotePlayers,
       worm,
@@ -320,4 +443,44 @@ export function removeRemotePlayer(
       player => player.id !== playerId
     ),
   };
+}
+
+// =====================================
+// UPDATE REMOTE PLAYERS
+// =====================================
+
+export function updateRemotePlayers(
+  state: GameState,
+  players: Worm[]
+): GameState {
+  const filteredPlayers = players.filter(
+    player =>
+      player.id !== state.player.id
+  );
+
+  return {
+    ...state,
+
+    remotePlayers: filteredPlayers,
+  };
+}
+
+// =====================================
+// RESET GAME
+// =====================================
+
+export function resetGame(
+  userId: string | null,
+  playerName: string,
+  viewportWidth: number,
+  viewportHeight: number,
+  isMobile: boolean
+): GameState {
+  return createGameState(
+    userId,
+    playerName,
+    viewportWidth,
+    viewportHeight,
+    isMobile
+  );
 }
