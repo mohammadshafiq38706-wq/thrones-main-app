@@ -589,3 +589,108 @@ body {
     top: 96px;
   }
 }
+.worms-open-multiplayer {
+  position: fixed;
+  z-index: 80;
+  top: 85px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 235px;
+  padding: 12px 18px;
+  border: 1px solid rgba(99, 230, 190, 0.4);
+  border-radius: 15px;
+  background: rgba(15, 25, 39, 0.94);
+  color: #63e6be;
+  cursor: pointer;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(15px);
+}
+
+.worms-multiplayer-icon {
+  font-size: 25px;
+}
+
+.worms-multiplayer-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.worms-multiplayer-text small {
+  margin-top: 4px;
+  color: #98a5bc;
+  font-size: 8px;
+}
+
+.worms-multiplayer-arrow {
+  margin-left: auto;
+  font-size: 20px;
+}
+
+.worms-multiplayer-notice {
+  position: fixed;
+  z-index: 200;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, 88%);
+  padding: 25px;
+  border: 1px solid rgba(139, 124, 255, 0.4);
+  border-radius: 18px;
+  background: #151f31;
+  color: #f4f7ff;
+  text-align: center;
+}
+
+.worms-multiplayer-notice strong {
+  color: #63e6be;
+}
+
+.worms-multiplayer-notice p {
+  color: #98a5bc;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.worms-multiplayer-notice button {
+  margin-top: 12px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 8px;
+  background: #8b7cff;
+  color: white;
+  font-weight: bold;
+}
+
+.worms-active-room {
+  position: fixed;
+  z-index: 70;
+  top: 155px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 16px;
+  border-radius: 20px;
+  background: #151f31;
+  border: 1px solid rgba(99, 230, 190, 0.3);
+  color: #63e6be;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+@media (max-width: 650px) {
+  .worms-open-multiplayer {
+    top: 65px;
+    min-width: 205px;
+    padding: 9px 13px;
+  }
+
+  .worms-multiplayer-notice {
+    padding: 20px;
+  }
+}
