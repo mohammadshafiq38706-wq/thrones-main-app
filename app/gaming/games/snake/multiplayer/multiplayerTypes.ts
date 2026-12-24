@@ -22,9 +22,21 @@ export interface WormRoomPlayer {
   joined_at: string;
 }
 
+export interface WormPlayerPosition {
+  room_id: string;
+  user_id: string;
+  x: number;
+  y: number;
+  direction_x: number;
+  direction_y: number;
+  alive: boolean;
+  updated_at: string;
+}
+
 export interface MultiplayerState {
   room: WormRoom | null;
   players: WormRoomPlayer[];
+  positions: WormPlayerPosition[];
   loading: boolean;
   error: string | null;
 }
