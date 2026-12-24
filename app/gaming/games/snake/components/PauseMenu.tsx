@@ -1,35 +1,50 @@
 "use client";
 
-type Props = {
+type PauseMenuProps = {
   onResume: () => void;
   onRestart: () => void;
+  onExit: () => void;
 };
 
 export default function PauseMenu({
   onResume,
   onRestart,
-}: Props) {
+  onExit,
+}: PauseMenuProps) {
   return (
-    <div className="worm-overlay">
-      <div className="worm-menu-card worm-small-card">
-        <div className="worm-menu-logo">PAUSED</div>
+    <div className="game-overlay">
+
+      <div className="game-menu-card">
+
+        <span className="menu-crown">♛</span>
+
+        <h2>GAME PAUSED</h2>
 
         <p>Your arena is waiting for you.</p>
 
         <button
-          className="worm-primary-button"
+          className="primary-game-button"
           onClick={onResume}
         >
           RESUME GAME
         </button>
 
         <button
-          className="worm-secondary-button"
+          className="secondary-game-button"
           onClick={onRestart}
         >
           RESTART
         </button>
+
+        <button
+          className="text-game-button"
+          onClick={onExit}
+        >
+          EXIT GAME
+        </button>
+
       </div>
+
     </div>
   );
 }
