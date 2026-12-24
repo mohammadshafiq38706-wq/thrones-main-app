@@ -8,12 +8,24 @@ import { GAME_CONFIG } from "../config/gameConfig";
 
 const TAU = Math.PI * 2;
 
-function normalizeAngle(angle: number) {
+function normalizeAngle(angle: number): number {
   while (angle > Math.PI) angle -= TAU;
   while (angle < -Math.PI) angle += TAU;
 
   return angle;
 }
+
+function clamp(
+  value: number,
+  min: number,
+  max: number
+): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+// =====================================
+// CREATE WORM
+// =====================================
 
 export function createWorm(
   id: string,
@@ -22,18 +34,19 @@ export function createWorm(
   x: number,
   y: number
 ): Worm {
-  const segments = [];
+  const initialLength =
+    GAME_CONFIG.worm.initialLength;
 
-  for (
-    let i = 0;
-    i < GAME_CONFIG.worm.initialLength;
-    i++
-  ) {
-    segments.push({
-      x: x - i * GAME_CONFIG.worm.segmentSpacing,
+  const spacing =
+    GAME_CONFIG.worm.segmentSpacing;
+
+  const segments = Array.from(
+    { length: initialLength },
+    (_, index) => ({
+      x: x - index * spacing,
       y,
-    });
-  }
+    })
+  );
 
   return {
     id,
@@ -49,7 +62,7 @@ export function createWorm(
     speed: GAME_CONFIG.worm.normalSpeed,
     radius: GAME_CONFIG.worm.radius,
 
-    length: GAME_CONFIG.worm.initialLength,
+    length: initialLength,
     score: 0,
 
     segments,
@@ -72,6 +85,10 @@ export function createWorm(
   };
 }
 
+// =====================================
+// UPDATE WORM MOVEMENT
+// =====================================
+
 export function updateWormMovement(
   worm: Worm,
   input: GameInput,
@@ -81,15 +98,39 @@ export function updateWormMovement(
 ): Worm {
   if (!worm.alive) return worm;
 
-  const next = {
+  // Prevent invalid time values.
+  const safeDelta = Number.isFinite(deltaTime)
+    ? Math.max(0, deltaTime)
+    : 0;
+
+  if (safeDelta === 0) return worm;
+
+  // Normalize frame time.
+  const dt =
+    Math.min(
+      safeDelta,
+      GAME_CONFIG.performance.maximumDeltaTime
+    ) / 16.67;
+
+  const next: Worm = {
     ...worm,
-    segments: worm.segments.map(segment => ({ ...segment })),
+    segments: worm.segments.map(segment => ({
+      x: segment.x,
+      y: segment.y,
+    })),
   };
 
-  const dt = Math.min(deltaTime, 40) / 16.67;
+  // =====================================
+  // DIRECTION
+  // =====================================
 
-  if (input.direction !== null) {
-    next.targetAngle = input.direction;
+  if (
+    input.direction !== null &&
+    Number.isFinite(input.direction)
+  ) {
+    next.targetAngle = normalizeAngle(
+      input.direction
+    );
   }
 
   const difference = normalizeAngle(
@@ -99,116 +140,206 @@ export function updateWormMovement(
   const turnAmount =
     GAME_CONFIG.worm.turnSpeed * dt;
 
-  next.angle += Math.max(
-    -turnAmount,
-    Math.min(turnAmount, difference)
+  next.angle = normalizeAngle(
+    next.angle +
+      clamp(
+        difference,
+        -turnAmount,
+        turnAmount
+      )
   );
 
-  next.angle = normalizeAngle(next.angle);
+  // =====================================
+  // BOOST
+  // =====================================
 
-  next.boosting = input.boosting &&
-    next.length > GAME_CONFIG.worm.minimumLength;
+  next.boosting =
+    input.boosting === true &&
+    next.length >
+      GAME_CONFIG.worm.minimumLength;
 
   next.speed = next.boosting
     ? GAME_CONFIG.worm.boostSpeed
     : GAME_CONFIG.worm.normalSpeed;
+
+  // =====================================
+  // HEAD MOVEMENT
+  // =====================================
 
   const distance = next.speed * dt;
 
   next.x += Math.cos(next.angle) * distance;
   next.y += Math.sin(next.angle) * distance;
 
-  // Arena boundary
-  next.x = Math.max(
+  // =====================================
+  // ARENA BOUNDARY
+  // =====================================
+
+  next.x = clamp(
+    next.x,
     next.radius,
-    Math.min(arenaWidth - next.radius, next.x)
+    arenaWidth - next.radius
   );
 
-  next.y = Math.max(
+  next.y = clamp(
+    next.y,
     next.radius,
-    Math.min(arenaHeight - next.radius, next.y)
+    arenaHeight - next.radius
   );
 
-  const head = {
-    x: next.x,
-    y: next.y,
-  };
+  // =====================================
+  // BODY SEGMENTS
+  // =====================================
+
+  const targetLength = clamp(
+    Math.floor(next.length),
+    GAME_CONFIG.worm.minimumLength,
+    GAME_CONFIG.worm.maximumLength
+  );
 
   const previousSegments = next.segments;
 
-  const updatedSegments = [head];
+  const updatedSegments = [
+    {
+      x: next.x,
+      y: next.y,
+    },
+  ];
 
-  for (let i = 1; i < next.length; i++) {
+  const spacing =
+    GAME_CONFIG.worm.segmentSpacing;
+
+  for (let i = 1; i < targetLength; i++) {
     const previous = updatedSegments[i - 1];
 
     const oldSegment = previousSegments[i];
 
-    if (!oldSegment) {
-      updatedSegments.push({ ...previous });
-      continue;
-    }
+    if (oldSegment) {
+      const dx = oldSegment.x - previous.x;
+      const dy = oldSegment.y - previous.y;
 
-    const dx = oldSegment.x - previous.x;
-    const dy = oldSegment.y - previous.y;
+      const segmentDistance = Math.hypot(
+        dx,
+        dy
+      );
 
-    const distanceBetween = Math.hypot(dx, dy);
+      if (
+        segmentDistance > spacing &&
+        segmentDistance > 0
+      ) {
+        const ratio =
+          spacing / segmentDistance;
 
-    const spacing = GAME_CONFIG.worm.segmentSpacing;
-
-    if (distanceBetween > spacing) {
-      const ratio = spacing / distanceBetween;
-
-      updatedSegments.push({
-        x: previous.x + dx * ratio,
-        y: previous.y + dy * ratio,
-      });
+        updatedSegments.push({
+          x: previous.x + dx * ratio,
+          y: previous.y + dy * ratio,
+        });
+      } else {
+        updatedSegments.push({
+          x: oldSegment.x,
+          y: oldSegment.y,
+        });
+      }
     } else {
+      // Backfill missing segments during growth.
+      const last =
+        updatedSegments[i - 1];
+
+      const before =
+        updatedSegments[i - 2] ?? {
+          x: last.x - Math.cos(next.angle) * spacing,
+          y: last.y - Math.sin(next.angle) * spacing,
+        };
+
+      const dx = last.x - before.x;
+      const dy = last.y - before.y;
+
+      const length = Math.hypot(dx, dy) || 1;
+
       updatedSegments.push({
-        x: oldSegment.x,
-        y: oldSegment.y,
+        x: last.x + (dx / length) * spacing,
+        y: last.y + (dy / length) * spacing,
       });
     }
   }
 
+  next.length = targetLength;
   next.segments = updatedSegments;
 
   return next;
 }
 
+// =====================================
+// GROW WORM
+// =====================================
+
 export function growWorm(
   worm: Worm,
   amount: number
 ): Worm {
-  const growth = Math.max(0, Math.floor(amount));
+  if (!worm.alive) return worm;
+
+  const growth = Math.max(
+    0,
+    Math.floor(
+      Number.isFinite(amount) ? amount : 0
+    )
+  );
 
   if (growth === 0) return worm;
 
-  return {
-    ...worm,
-    length: Math.min(
-      GAME_CONFIG.worm.maximumLength,
-      worm.length + growth
-    ),
-  };
-}
-
-export function reduceWormLength(
-  worm: Worm,
-  amount: number
-): Worm {
-  const newLength = Math.max(
-    GAME_CONFIG.worm.minimumLength,
-    worm.length - amount
+  const newLength = Math.min(
+    GAME_CONFIG.worm.maximumLength,
+    worm.length + growth
   );
 
   return {
     ...worm,
     length: newLength,
-    segments: worm.segments.slice(0, newLength),
   };
 }
 
-export function getWormHead(worm: Worm): Vector2 {
+// =====================================
+// REDUCE WORM LENGTH
+// =====================================
+
+export function reduceWormLength(
+  worm: Worm,
+  amount: number
+): Worm {
+  if (!worm.alive) return worm;
+
+  const reduction = Math.max(
+    0,
+    Math.floor(
+      Number.isFinite(amount) ? amount : 0
+    )
+  );
+
+  if (reduction === 0) return worm;
+
+  const newLength = Math.max(
+    GAME_CONFIG.worm.minimumLength,
+    worm.length - reduction
+  );
+
+  return {
+    ...worm,
+    length: newLength,
+    segments: worm.segments.slice(
+      0,
+      newLength
+    ),
+  };
+}
+
+// =====================================
+// GET WORM HEAD
+// =====================================
+
+export function getWormHead(
+  worm: Worm
+): Vector2 {
   return {
     x: worm.x,
     y: worm.y,
