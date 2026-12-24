@@ -2183,7 +2183,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
           GAME SCREEN
       ========================================= */}
 
-      {(status === "running" ||
+      {(status === "playing" ||
         status === "paused" ||
         status === "gameover") && (
 
@@ -2249,7 +2249,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
             {/* PAUSE BUTTON */}
 
-            {status === "running" && (
+            {status === "playing" && (
 
               <button
                 onClick={handlePause}
@@ -2342,7 +2342,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
           {/* MOBILE CONTROLS */}
 
-          {status === "running" && (
+          {status === "playing" && (
 
             <div className="mt-6 flex items-center justify-between gap-5">
 
