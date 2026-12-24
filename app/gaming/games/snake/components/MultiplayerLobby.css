@@ -472,3 +472,32 @@
   color: #ff8997;
   border-color: rgba(255,80,100,.3);
 }
+.worm-multiplayer-button {
+  width: 100%;
+  min-height: 65px;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid rgba(99,230,190,.35);
+  border-radius: 14px;
+  background: linear-gradient(
+    110deg,
+    rgba(99,230,190,.13),
+    rgba(139,124,255,.18)
+  );
+  color: #63e6be;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.worm-multiplayer-button span {
+  font-size: 25px;
+}
+
+.worm-multiplayer-button small {
+  margin-left: auto;
+  color: #98a5bc;
+  font-size: 9px;
+}
