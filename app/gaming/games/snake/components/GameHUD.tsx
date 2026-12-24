@@ -1,39 +1,100 @@
 "use client";
 
-type Props = {
-  score: number;
-  length: number;
-  level: number;
+import type {
+  GameState,
+} from "../config/gameTypes";
+
+type GameHUDProps = {
+  gameState: GameState;
+  onPause: () => void;
 };
 
 export default function GameHUD({
-  score,
-  length,
-  level,
-}: Props) {
+  gameState,
+  onPause,
+}: GameHUDProps) {
+  const formatTime = (milliseconds: number) => {
+    const seconds = Math.floor(
+      milliseconds / 1000
+    );
+
+    const minutes = Math.floor(seconds / 60);
+
+    const remainingSeconds = seconds % 60;
+
+    return `${String(minutes).padStart(2, "0")}:${String(
+      remainingSeconds
+    ).padStart(2, "0")}`;
+  };
+
   return (
-    <div className="worm-hud">
-      <div className="worm-hud-brand">
-        <span className="worm-brand-dot" />
-        THRONES ARENA
+    <div className="thrones-game-hud">
+
+      <div className="hud-top">
+
+        <div className="hud-brand">
+          <span className="hud-brand-icon">♛</span>
+
+          <div>
+            <strong>THRONES</strong>
+            <small>WORMS ARENA</small>
+          </div>
+        </div>
+
+        <button
+          className="hud-pause-button"
+          onClick={onPause}
+          aria-label="Pause game"
+        >
+          Ⅱ
+        </button>
+
       </div>
 
-      <div className="worm-hud-stats">
-        <div className="worm-stat">
-          <span>SCORE</span>
-          <strong>{score}</strong>
+      <div className="hud-stats">
+
+        <div className="hud-stat">
+          <small>SCORE</small>
+          <strong>
+            {gameState.player.score.toLocaleString()}
+          </strong>
         </div>
 
-        <div className="worm-stat">
-          <span>LENGTH</span>
-          <strong>{length}</strong>
+        <div className="hud-stat">
+          <small>LENGTH</small>
+          <strong>
+            {gameState.player.length}
+          </strong>
         </div>
 
-        <div className="worm-stat">
-          <span>LEVEL</span>
-          <strong>{level}</strong>
+        <div className="hud-stat">
+          <small>KILLS</small>
+          <strong>
+            {gameState.player.kills}
+          </strong>
         </div>
+
+        <div className="hud-stat">
+          <small>TIME</small>
+          <strong>
+            {formatTime(gameState.elapsedTime)}
+          </strong>
+        </div>
+
       </div>
+
+      <div className="hud-bottom">
+
+        <span>
+          {gameState.remotePlayers.length + 1} Players
+        </span>
+
+        <span className="hud-live">
+          ● LIVE
+        </span>
+
+      </div>
+
     </div>
   );
 }
