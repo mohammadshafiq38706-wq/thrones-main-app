@@ -2508,4 +2508,4 @@ useEffect(() => {
 
   };
 
-}, [currentRoom, user]);
+}, [currentRoom, currentUserId]);
