@@ -28,11 +28,13 @@ type SmoothPlayer = {
   x: number;
   y: number;
   angle: number;
+
   targetX: number;
   targetY: number;
   targetAngle: number;
+
   alive: boolean;
-  updatedAt: number;
+  lastSeen: number;
 };
 
 export default function GameArena({
@@ -44,21 +46,24 @@ export default function GameArena({
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const gameStateRef = useRef(gameState);
+
   const remotePositionsRef = useRef(remotePositions);
 
   const smoothPlayersRef = useRef(
     new Map<string, SmoothPlayer>()
   );
 
-  // Keep latest game data without restarting animation
+  // Keep latest game state
   useEffect(() => {
     gameStateRef.current = gameState;
   }, [gameState]);
 
+  // Keep latest multiplayer positions
   useEffect(() => {
     remotePositionsRef.current = remotePositions;
   }, [remotePositions]);
 
+  // CANVAS RENDER ENGINE
   useEffect(() => {
     const canvas = canvasRef.current;
 
@@ -111,14 +116,15 @@ export default function GameArena({
 
       const camera = state.camera;
 
-      // Background
+      // BACKGROUND
       ctx.fillStyle = "#090D18";
+
       ctx.fillRect(0, 0, width, height);
 
-      // Arena grid
+      // ARENA GRID
       const gridSize = 100 * camera.zoom;
 
-      if (gridSize > 0) {
+      if (gridSize > 5) {
         const offsetX =
           ((-camera.x * camera.zoom + width / 2) %
             gridSize + gridSize) % gridSize;
@@ -130,7 +136,10 @@ export default function GameArena({
         ctx.save();
 
         ctx.beginPath();
-        ctx.strokeStyle = "rgba(139,124,255,0.09)";
+
+        ctx.strokeStyle =
+          "rgba(139,124,255,0.09)";
+
         ctx.lineWidth = 1;
 
         for (
@@ -152,15 +161,16 @@ export default function GameArena({
         }
 
         ctx.stroke();
+
         ctx.restore();
       }
 
-      // Arena boundary
+      // ARENA BOUNDARY
       const left =
-        (0 - camera.x) * camera.zoom + width / 2;
+        -camera.x * camera.zoom + width / 2;
 
       const top =
-        (0 - camera.y) * camera.zoom + height / 2;
+        -camera.y * camera.zoom + height / 2;
 
       const right =
         (state.arena.width - camera.x) *
@@ -174,6 +184,7 @@ export default function GameArena({
 
       ctx.strokeStyle = "#8B7CFF";
       ctx.lineWidth = 5;
+
       ctx.shadowColor = "#8B7CFF";
       ctx.shadowBlur = 12;
 
@@ -186,7 +197,7 @@ export default function GameArena({
 
       ctx.restore();
 
-      // Food
+      // FOOD
       drawFoods(
         ctx,
         state.foods,
@@ -195,19 +206,19 @@ export default function GameArena({
         height
       );
 
-      // Get current remote positions
-      const incomingPlayers = remotePositionsRef.current;
+      // REMOTE PLAYERS
+      const incomingPlayers =
+        remotePositionsRef.current;
 
       const activeIds = new Set<string>();
 
-      const smoothing = 1 - Math.exp(
-        -deltaTime / 75
-      );
+      const now = Date.now();
+
+      const smoothing =
+        1 - Math.exp(-deltaTime / 85);
 
       for (const position of incomingPlayers) {
-        if (!position.user_id || !position.alive) {
-          continue;
-        }
+        if (!position.user_id) continue;
 
         const id = position.user_id;
 
@@ -218,7 +229,8 @@ export default function GameArena({
           position.direction_x
         );
 
-        let smooth = smoothPlayersRef.current.get(id);
+        let smooth =
+          smoothPlayersRef.current.get(id);
 
         if (!smooth) {
           smooth = {
@@ -231,7 +243,7 @@ export default function GameArena({
             targetAngle,
 
             alive: position.alive,
-            updatedAt: Date.now(),
+            lastSeen: now,
           };
 
           smoothPlayersRef.current.set(id, smooth);
@@ -239,40 +251,44 @@ export default function GameArena({
           smooth.targetX = position.x;
           smooth.targetY = position.y;
           smooth.targetAngle = targetAngle;
+
           smooth.alive = position.alive;
-          smooth.updatedAt = Date.now();
+          smooth.lastSeen = now;
         }
 
-        // Smooth position interpolation
+        // POSITION INTERPOLATION
         smooth.x +=
           (smooth.targetX - smooth.x) * smoothing;
 
         smooth.y +=
           (smooth.targetY - smooth.y) * smoothing;
 
-        // Smooth angle interpolation
-        let angleDifference =
+        // ANGLE INTERPOLATION
+        let difference =
           smooth.targetAngle - smooth.angle;
 
-        while (angleDifference > Math.PI) {
-          angleDifference -= Math.PI * 2;
+        while (difference > Math.PI) {
+          difference -= Math.PI * 2;
         }
 
-        while (angleDifference < -Math.PI) {
-          angleDifference += Math.PI * 2;
+        while (difference < -Math.PI) {
+          difference += Math.PI * 2;
         }
 
-        smooth.angle += angleDifference * smoothing;
+        smooth.angle += difference * smoothing;
       }
 
-      // Remove disconnected or missing players
-      for (const id of smoothPlayersRef.current.keys()) {
-        if (!activeIds.has(id)) {
+      // REMOVE STALE PLAYERS
+      for (const [id, player] of smoothPlayersRef.current) {
+        if (
+          !activeIds.has(id) &&
+          now - player.lastSeen > 3000
+        ) {
           smoothPlayersRef.current.delete(id);
         }
       }
 
-      // Build and draw remote Worms
+      // DRAW REMOTE WORMS
       const template = state.player;
 
       for (const [id, smooth] of smoothPlayersRef.current) {
@@ -301,6 +317,7 @@ export default function GameArena({
 
           id,
           userId: id,
+
           name: `Player ${id.slice(0, 5)}`,
 
           x: smooth.x,
@@ -311,7 +328,7 @@ export default function GameArena({
 
           segments,
 
-          alive: true,
+          alive: smooth.alive,
           boosting: false,
 
           score: 0,
@@ -327,7 +344,7 @@ export default function GameArena({
         );
       }
 
-      // Local Worm
+      // DRAW LOCAL PLAYER
       drawWorm(
         ctx,
         state.player,
@@ -336,7 +353,8 @@ export default function GameArena({
         height
       );
 
-      animationFrame = requestAnimationFrame(draw);
+      animationFrame =
+        requestAnimationFrame(draw);
     };
 
     animationFrame = requestAnimationFrame(draw);
