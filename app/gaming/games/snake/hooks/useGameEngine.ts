@@ -7,329 +7,279 @@ import {
   useState,
 } from "react";
 
+import type {
+  GameInput,
+  GameState,
+} from "../config/gameTypes";
+
 import {
   createGameState,
   updateGame,
+  pauseGame,
+  resumeGame,
 } from "../engine/gameEngine";
 
-import type { GameState } from "../config/gameTypes";
+type UseGameEngineOptions = {
+  userId: string | null;
+  playerName: string;
+  isMobile: boolean;
+};
 
-export interface LocalPlayerPosition {
-  x: number;
-  y: number;
-  directionX: number;
-  directionY: number;
-  alive: boolean;
-  cameraX: number;
-  cameraY: number;
-}
+export function useGameEngine({
+  userId,
+  playerName,
+  isMobile,
+}: UseGameEngineOptions) {
+  const [viewport, setViewport] = useState({
+    width: 0,
+    height: 0,
+  });
 
-export default function useGameEngine(
-  running: boolean,
-  direction: number | null,
-  boosting: boolean
-) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const gameRef = useRef<GameState | null>(null);
+  const [gameState, setGameState] =
+    useState<GameState | null>(null);
 
-  const directionRef = useRef(direction);
-  const boostingRef = useRef(boosting);
+  const stateRef = useRef<GameState | null>(null);
 
-  const [score, setScore] = useState(0);
-  const [length, setLength] = useState(18);
-  const [gameOver, setGameOver] = useState(false);
+  const inputRef = useRef<GameInput>({
+    direction: null,
+    boosting: false,
+  });
 
-  const [position, setPosition] =
-    useState<LocalPlayerPosition>({
-      x: 2500,
-      y: 2500,
-      directionX: 1,
-      directionY: 0,
-      alive: true,
-      cameraX: 2500,
-      cameraY: 2500,
-    });
+  const frameRef = useRef<number | null>(null);
+
+  const lastTimeRef = useRef(0);
+
+  const startedRef = useRef(false);
+
+  // =====================================
+  // VIEWPORT SIZE
+  // =====================================
 
   useEffect(() => {
-    directionRef.current = direction;
-  }, [direction]);
-
-  useEffect(() => {
-    boostingRef.current = boosting;
-  }, [boosting]);
-
-  const reset = useCallback(() => {
-    gameRef.current = createGameState();
-
-    setScore(0);
-    setLength(18);
-    setGameOver(false);
-
-    setPosition({
-      x: 2500,
-      y: 2500,
-      directionX: 1,
-      directionY: 0,
-      alive: true,
-      cameraX: 2500,
-      cameraY: 2500,
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!running) return;
-
-    // हर नए गेम पर नई GameState.
-    gameRef.current = createGameState();
-
-    setScore(0);
-    setLength(18);
-    setGameOver(false);
-
-    let animationId = 0;
-    let lastTime = 0;
-    let lastStatsUpdate = 0;
-
-    const canvas = canvasRef.current;
-
-    if (!canvas) return;
-
-    const context = canvas.getContext("2d");
-
-    if (!context) return;
-
     function resize() {
-      const pixelRatio = Math.min(
-        window.devicePixelRatio || 1,
-        2
-      );
-
-      canvas!.width = window.innerWidth * pixelRatio;
-      canvas!.height = window.innerHeight * pixelRatio;
-
-      context!.setTransform(
-        pixelRatio,
-        0,
-        0,
-        pixelRatio,
-        0,
-        0
-      );
+      setViewport({
+        width: window.innerWidth,
+        height: window.innerHeight,
+      });
     }
 
     resize();
 
     window.addEventListener("resize", resize);
 
-    function render(timestamp: number) {
-      const state = gameRef.current;
+    window.addEventListener(
+      "orientationchange",
+      resize
+    );
 
-      if (!state) return;
-
-      const delta = lastTime
-        ? Math.min(timestamp - lastTime, 40)
-        : 16.67;
-
-      lastTime = timestamp;
-
-      updateGame(
-        state,
-        directionRef.current,
-        boostingRef.current,
-        delta
+    return () => {
+      window.removeEventListener(
+        "resize",
+        resize
       );
 
-      const width = window.innerWidth;
-      const height = window.innerHeight;
-
-      context!.clearRect(0, 0, width, height);
-
-      context!.fillStyle = "#090D18";
-      context!.fillRect(0, 0, width, height);
-
-      const cameraX = state.camera.x - width / 2;
-      const cameraY = state.camera.y - height / 2;
-
-      context!.save();
-
-      context!.translate(-cameraX, -cameraY);
-
-      // Arena boundary
-
-      context!.strokeStyle = "rgba(139,124,255,0.35)";
-      context!.lineWidth = 12;
-
-      context!.strokeRect(
-        0,
-        0,
-        5000,
-        5000
+      window.removeEventListener(
+        "orientationchange",
+        resize
       );
+    };
+  }, []);
 
-      // Background
+  // =====================================
+  // INITIALIZE GAME
+  // =====================================
 
-      const startX = Math.floor(cameraX / 80) * 80;
-      const startY = Math.floor(cameraY / 80) * 80;
+  const startGame = useCallback(() => {
+    if (
+      viewport.width <= 0 ||
+      viewport.height <= 0
+    ) {
+      return;
+    }
 
-      context!.fillStyle = "rgba(139,124,255,0.2)";
+    const initialState = createGameState(
+      userId,
+      playerName,
+      viewport.width,
+      viewport.height,
+      isMobile
+    );
 
-      for (
-        let x = startX;
-        x < cameraX + width + 80;
-        x += 80
-      ) {
-        for (
-          let y = startY;
-          y < cameraY + height + 80;
-          y += 80
-        ) {
-          context!.beginPath();
-          context!.arc(x, y, 1.5, 0, Math.PI * 2);
-          context!.fill();
-        }
-      }
+    stateRef.current = initialState;
 
-      // Food
+    setGameState(initialState);
 
-      for (const food of state.foods) {
-        context!.beginPath();
+    lastTimeRef.current = 0;
 
-        context!.shadowBlur = 12;
-        context!.shadowColor = food.color;
+    startedRef.current = true;
+  }, [
+    userId,
+    playerName,
+    viewport.width,
+    viewport.height,
+    isMobile,
+  ]);
 
-        context!.fillStyle = food.color;
+  // =====================================
+  // INPUT
+  // =====================================
 
-        context!.arc(
-          food.x,
-          food.y,
-          food.radius,
-          0,
-          Math.PI * 2
-        );
+  const setDirection = useCallback(
+    (angle: number | null) => {
+      inputRef.current = {
+        ...inputRef.current,
+        direction: angle,
+      };
+    },
+    []
+  );
 
-        context!.fill();
+  const setBoosting = useCallback(
+    (boosting: boolean) => {
+      inputRef.current = {
+        ...inputRef.current,
+        boosting,
+      };
+    },
+    []
+  );
 
-        context!.shadowBlur = 0;
-      }
+  // =====================================
+  // PAUSE / RESUME
+  // =====================================
 
-      // Local Worm body
+  const pause = useCallback(() => {
+    const current = stateRef.current;
 
-      const segments = state.worm.segments;
+    if (!current) return;
 
-      for (let i = segments.length - 1; i >= 0; i--) {
-        const segment = segments[i];
+    const next = pauseGame(current);
 
-        const radius =
-          state.worm.radius *
-          (
-            1 -
-            Math.min(i / segments.length, 0.2) * 0.3
-          );
+    stateRef.current = next;
 
-        context!.beginPath();
+    setGameState(next);
+  }, []);
 
-        context!.fillStyle =
-          i % 2 === 0 ? "#63E6BE" : "#48CDAA";
+  const resume = useCallback(() => {
+    const current = stateRef.current;
 
-        context!.shadowBlur = 8;
-        context!.shadowColor = "#63E6BE";
+    if (!current) return;
 
-        context!.arc(
-          segment.x,
-          segment.y,
-          radius,
-          0,
-          Math.PI * 2
-        );
+    const next = resumeGame(current);
 
-        context!.fill();
-      }
+    stateRef.current = next;
 
-      context!.shadowBlur = 0;
+    setGameState(next);
 
-      // Local Worm head
+    lastTimeRef.current = 0;
+  }, []);
 
-      const worm = state.worm;
+  // =====================================
+  // GAME LOOP
+  // =====================================
 
-      context!.save();
+  useEffect(() => {
+    if (
+      !startedRef.current ||
+      !gameState ||
+      viewport.width <= 0 ||
+      viewport.height <= 0
+    ) {
+      return;
+    }
 
-      context!.translate(worm.x, worm.y);
-      context!.rotate(worm.angle);
+    let active = true;
 
-      context!.fillStyle = "#8B7CFF";
+    let lastRender = 0;
 
-      context!.beginPath();
-      context!.arc(
-        0,
-        0,
-        worm.radius + 2,
-        0,
-        Math.PI * 2
-      );
-      context!.fill();
+    function loop(time: number) {
+      if (!active) return;
 
-      context!.fillStyle = "#FFFFFF";
+      frameRef.current =
+        requestAnimationFrame(loop);
 
-      context!.beginPath();
-      context!.arc(6, -7, 4, 0, Math.PI * 2);
-      context!.arc(6, 7, 4, 0, Math.PI * 2);
-      context!.fill();
+      const current = stateRef.current;
 
-      context!.fillStyle = "#090D18";
+      if (!current) return;
 
-      context!.beginPath();
-      context!.arc(8, -7, 2, 0, Math.PI * 2);
-      context!.arc(8, 7, 2, 0, Math.PI * 2);
-      context!.fill();
-
-      context!.restore();
-      context!.restore();
-
-      if (timestamp - lastStatsUpdate > 150) {
-        setScore(state.score);
-        setLength(state.worm.length);
-
-        setPosition({
-          x: worm.x,
-          y: worm.y,
-          directionX: Math.cos(worm.angle),
-          directionY: Math.sin(worm.angle),
-          alive: !state.gameOver,
-          cameraX,
-          cameraY,
-        });
-
-        lastStatsUpdate = timestamp;
-      }
-
-      if (state.gameOver) {
-        setGameOver(true);
-
-        setPosition((previous) => ({
-          ...previous,
-          alive: false,
-        }));
-
+      if (current.status !== "playing") {
+        lastTimeRef.current = time;
         return;
       }
 
-      animationId = requestAnimationFrame(render);
+      if (lastTimeRef.current === 0) {
+        lastTimeRef.current = time;
+        return;
+      }
+
+      const deltaTime = Math.min(
+        time - lastTimeRef.current,
+        40
+      );
+
+      lastTimeRef.current = time;
+
+      const next = updateGame(
+        current,
+        inputRef.current,
+        deltaTime,
+        viewport.width,
+        viewport.height,
+        isMobile
+      );
+
+      stateRef.current = next;
+
+      // Limit React rendering to approximately 30 FPS.
+      if (time - lastRender >= 33) {
+        lastRender = time;
+
+        setGameState(next);
+      }
     }
 
-    animationId = requestAnimationFrame(render);
+    frameRef.current =
+      requestAnimationFrame(loop);
 
     return () => {
-      cancelAnimationFrame(animationId);
-      window.removeEventListener("resize", resize);
+      active = false;
+
+      if (frameRef.current !== null) {
+        cancelAnimationFrame(frameRef.current);
+      }
     };
-  }, [running]);
+  }, [
+    gameState !== null,
+    viewport.width,
+    viewport.height,
+    isMobile,
+  ]);
+
+  // =====================================
+  // CLEANUP
+  // =====================================
+
+  useEffect(() => {
+    return () => {
+      if (frameRef.current !== null) {
+        cancelAnimationFrame(frameRef.current);
+      }
+    };
+  }, []);
 
   return {
-    canvasRef,
-    score,
-    length,
-    gameOver,
-    position,
-    reset,
+    gameState,
+
+    viewport,
+
+    startGame,
+
+    setDirection,
+
+    setBoosting,
+
+    pause,
+
+    resume,
   };
 }
