@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import useGameEngine from "../hooks/useGameEngine";
 
 type Props = {
@@ -33,7 +34,9 @@ export default function GameCanvas({
   }, [score, length, onScoreChange]);
 
   React.useEffect(() => {
-    if (gameOver) onGameOver();
+    if (gameOver) {
+      onGameOver();
+    }
   }, [gameOver, onGameOver]);
 
   return (
@@ -43,5 +46,3 @@ export default function GameCanvas({
     />
   );
 }
-
-import React from "react";
