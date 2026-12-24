@@ -29,7 +29,6 @@ import {
   resumeGame,
 } from "../engine/gameEngine";
 
-
 // =====================================================
 // TYPES
 // =====================================================
@@ -38,13 +37,13 @@ type UseGameEngineOptions = {
   userId: string | null;
   playerName: string;
   isMobile: boolean;
+  batterySaver?: boolean;
 };
 
 type Viewport = {
   width: number;
   height: number;
 };
-
 
 // =====================================================
 // HOOK
@@ -54,16 +53,18 @@ export function useGameEngine({
   userId,
   playerName,
   isMobile,
+  batterySaver = false,
 }: UseGameEngineOptions) {
 
   // =====================================
   // VIEWPORT
   // =====================================
 
-  const [viewport, setViewport] = useState<Viewport>({
-    width: 0,
-    height: 0,
-  });
+  const [viewport, setViewport] =
+    useState<Viewport>({
+      width: 0,
+      height: 0,
+    });
 
   // =====================================
   // GAME STATE
@@ -79,24 +80,32 @@ export function useGameEngine({
   // REFERENCES
   // =====================================
 
-  const stateRef = useRef<GameState | null>(null);
+  const stateRef =
+    useRef<GameState | null>(null);
 
-  const inputRef = useRef<GameInput>({
-    direction: null,
-    boosting: false,
-  });
+  const inputRef =
+    useRef<GameInput>({
+      direction: null,
+      boosting: false,
+    });
 
-  const frameRef = useRef<number | null>(null);
+  const frameRef =
+    useRef<number | null>(null);
 
-  const lastTimeRef = useRef(0);
+  const lastTimeRef =
+    useRef(0);
 
-  const lastRenderRef = useRef(0);
+  const lastRenderRef =
+    useRef(0);
 
-  const mountedRef = useRef(false);
+  const mountedRef =
+    useRef(false);
 
-  const startedRef = useRef(false);
+  const startedRef =
+    useRef(false);
 
-  const resizeTimerRef = useRef<number | null>(null);
+  const resizeTimerRef =
+    useRef<number | null>(null);
 
   // =====================================
   // PERFORMANCE SETTINGS
@@ -114,32 +123,26 @@ export function useGameEngine({
   const PIXEL_RATIO_LIMIT =
     GAME_CONFIG.performance.pixelRatioLimit;
 
-  // React state rendering frequency.
-  // Gameplay calculations continue independently.
-
-  const RENDER_INTERVAL = 1000 / 30;
+  // React rendering limit.
+  const NORMAL_RENDER_FPS = 30;
 
   // =====================================
-  // VIEWPORT SIZE
+  // VIEWPORT MANAGEMENT
   // =====================================
 
   useEffect(() => {
-
     mountedRef.current = true;
 
     function updateViewport() {
-
       if (!mountedRef.current) return;
 
       setViewport({
         width: window.innerWidth,
         height: window.innerHeight,
       });
-
     }
 
     function handleResize() {
-
       if (resizeTimerRef.current !== null) {
         window.clearTimeout(
           resizeTimerRef.current
@@ -149,8 +152,7 @@ export function useGameEngine({
       resizeTimerRef.current =
         window.setTimeout(() => {
           updateViewport();
-        }, 80);
-
+        }, 100);
     }
 
     updateViewport();
@@ -168,6 +170,7 @@ export function useGameEngine({
     );
 
     return () => {
+      mountedRef.current = false;
 
       window.removeEventListener(
         "resize",
@@ -183,10 +186,10 @@ export function useGameEngine({
         window.clearTimeout(
           resizeTimerRef.current
         );
+
+        resizeTimerRef.current = null;
       }
-
     };
-
   }, []);
 
   // =====================================
@@ -194,7 +197,6 @@ export function useGameEngine({
   // =====================================
 
   const getPixelRatio = useCallback(() => {
-
     if (typeof window === "undefined") {
       return 1;
     }
@@ -203,31 +205,36 @@ export function useGameEngine({
       window.devicePixelRatio || 1,
       PIXEL_RATIO_LIMIT
     );
-
   }, [PIXEL_RATIO_LIMIT]);
+
+  // =====================================
+  // CLEAR INPUT
+  // =====================================
+
+  const clearInput = useCallback(() => {
+    inputRef.current = {
+      direction: null,
+      boosting: false,
+    };
+  }, []);
 
   // =====================================
   // INITIALIZE GAME
   // =====================================
 
   const startGame = useCallback(() => {
-
     if (
+      !mountedRef.current ||
       viewport.width <= 0 ||
       viewport.height <= 0
     ) {
       return;
     }
 
-    // Reset controls.
+    // Reset input.
+    clearInput();
 
-    inputRef.current = {
-      direction: null,
-      boosting: false,
-    };
-
-    // Create new game.
-
+    // Create new game state.
     const initialState = createGameState(
       userId,
       playerName,
@@ -236,23 +243,22 @@ export function useGameEngine({
       isMobile
     );
 
-    // Store latest state.
-
+    // Save state.
     stateRef.current = initialState;
 
     setGameState(initialState);
 
-    // Reset frame timing.
-
+    // Reset timing.
     lastTimeRef.current = 0;
 
     lastRenderRef.current = 0;
 
     startedRef.current = true;
 
-    // Trigger a fresh game loop session.
-
-    setGameSession((previous) => previous + 1);
+    // Start a new animation session.
+    setGameSession(
+      previous => previous + 1
+    );
 
   }, [
     userId,
@@ -260,6 +266,7 @@ export function useGameEngine({
     viewport.width,
     viewport.height,
     isMobile,
+    clearInput,
   ]);
 
   // =====================================
@@ -268,7 +275,6 @@ export function useGameEngine({
 
   const setDirection = useCallback(
     (angle: number | null) => {
-
       const current = stateRef.current;
 
       if (
@@ -286,7 +292,6 @@ export function useGameEngine({
       }
 
       inputRef.current.direction = angle;
-
     },
     []
   );
@@ -297,7 +302,6 @@ export function useGameEngine({
 
   const setBoosting = useCallback(
     (boosting: boolean) => {
-
       const current = stateRef.current;
 
       if (
@@ -309,31 +313,17 @@ export function useGameEngine({
       }
 
       inputRef.current.boosting =
-        GAME_CONFIG.boost.enabled && boosting;
-
+        GAME_CONFIG.boost.enabled &&
+        boosting;
     },
     []
   );
-
-  // =====================================
-  // CLEAR INPUT
-  // =====================================
-
-  const clearInput = useCallback(() => {
-
-    inputRef.current = {
-      direction: null,
-      boosting: false,
-    };
-
-  }, []);
 
   // =====================================
   // PAUSE GAME
   // =====================================
 
   const pause = useCallback(() => {
-
     const current = stateRef.current;
 
     if (
@@ -352,7 +342,7 @@ export function useGameEngine({
     setGameState(next);
 
     lastTimeRef.current = 0;
-
+    lastRenderRef.current = 0;
   }, [clearInput]);
 
   // =====================================
@@ -360,7 +350,6 @@ export function useGameEngine({
   // =====================================
 
   const resume = useCallback(() => {
-
     const current = stateRef.current;
 
     if (
@@ -377,45 +366,38 @@ export function useGameEngine({
     setGameState(next);
 
     lastTimeRef.current = 0;
-
     lastRenderRef.current = 0;
-
   }, []);
 
   // =====================================
-  // TAB VISIBILITY
+  // VISIBILITY MANAGEMENT
   // =====================================
 
   useEffect(() => {
-
     function handleVisibilityChange() {
-
       if (document.hidden) {
-
         clearInput();
 
         const current = stateRef.current;
 
         if (current?.status === "playing") {
-
           const next = pauseGame(current);
 
           stateRef.current = next;
 
-          setGameState(next);
-
+          if (mountedRef.current) {
+            setGameState(next);
+          }
         }
 
         lastTimeRef.current = 0;
-
-      } else {
-
-        lastTimeRef.current = 0;
-
         lastRenderRef.current = 0;
-
+      } else {
+        // Do not automatically resume.
+        // Player must manually resume.
+        lastTimeRef.current = 0;
+        lastRenderRef.current = 0;
       }
-
     }
 
     document.addEventListener(
@@ -424,14 +406,11 @@ export function useGameEngine({
     );
 
     return () => {
-
       document.removeEventListener(
         "visibilitychange",
         handleVisibilityChange
       );
-
     };
-
   }, [clearInput]);
 
   // =====================================
@@ -439,7 +418,6 @@ export function useGameEngine({
   // =====================================
 
   useEffect(() => {
-
     if (
       !startedRef.current ||
       gameSession === 0 ||
@@ -453,9 +431,15 @@ export function useGameEngine({
 
     let animationFrameId: number | null = null;
 
-    function loop(time: number) {
+    // ===================================
+    // FRAME LOOP
+    // ===================================
 
-      if (!active || !mountedRef.current) {
+    function loop(time: number) {
+      if (
+        !active ||
+        !mountedRef.current
+      ) {
         return;
       }
 
@@ -466,13 +450,17 @@ export function useGameEngine({
       }
 
       // =================================
-      // PAUSED / GAME OVER
+      // STOP GAME UPDATES WHEN INACTIVE
       // =================================
 
-      if (current.status !== "playing") {
-
+      if (
+        current.status !== "playing" ||
+        current.gameOver
+      ) {
         lastTimeRef.current = 0;
 
+        // Keep lightweight RAF polling so
+        // manual resume can continue the game.
         animationFrameId =
           requestAnimationFrame(loop);
 
@@ -486,7 +474,6 @@ export function useGameEngine({
       // =================================
 
       if (lastTimeRef.current === 0) {
-
         lastTimeRef.current = time;
 
         animationFrameId =
@@ -512,7 +499,7 @@ export function useGameEngine({
       lastTimeRef.current = time;
 
       // =================================
-      // UPDATE GAME ENGINE
+      // UPDATE ENGINE
       // =================================
 
       const next = updateGame(
@@ -534,43 +521,35 @@ export function useGameEngine({
         next.status !== "playing" ||
         next.gameOver
       ) {
-
         clearInput();
-
       }
 
       // =================================
-      // REACT RENDER OPTIMIZATION
+      // RENDER FREQUENCY
       // =================================
 
-      const batterySaverEnabled =
-        GAME_CONFIG.performance.enableMobileOptimization &&
-        isMobile &&
-        typeof navigator !== "undefined" &&
-        navigator.getBattery === undefined
-          ? false
-          : false;
+      const selectedFPS =
+        batterySaver && isMobile
+          ? BATTERY_SAVER_FPS
+          : TARGET_FPS;
 
-      const targetFPS = batterySaverEnabled
-        ? BATTERY_SAVER_FPS
-        : TARGET_FPS;
-
-      const renderInterval = Math.max(
-        RENDER_INTERVAL,
-        1000 / targetFPS
+      const renderFPS = Math.min(
+        NORMAL_RENDER_FPS,
+        Math.max(1, selectedFPS)
       );
+
+      const renderInterval =
+        1000 / renderFPS;
 
       if (
         time - lastRenderRef.current >=
         renderInterval
       ) {
-
         lastRenderRef.current = time;
 
         if (mountedRef.current) {
           setGameState(next);
         }
-
       }
 
       // =================================
@@ -581,8 +560,11 @@ export function useGameEngine({
         requestAnimationFrame(loop);
 
       frameRef.current = animationFrameId;
-
     }
+
+    // =====================================
+    // START LOOP
+    // =====================================
 
     animationFrameId =
       requestAnimationFrame(loop);
@@ -594,19 +576,21 @@ export function useGameEngine({
     // =====================================
 
     return () => {
-
       active = false;
 
       if (animationFrameId !== null) {
-        cancelAnimationFrame(animationFrameId);
+        cancelAnimationFrame(
+          animationFrameId
+        );
       }
 
       if (frameRef.current !== null) {
-        cancelAnimationFrame(frameRef.current);
+        cancelAnimationFrame(
+          frameRef.current
+        );
       }
 
       frameRef.current = null;
-
     };
 
   }, [
@@ -614,47 +598,43 @@ export function useGameEngine({
     viewport.width,
     viewport.height,
     isMobile,
+    batterySaver,
     MAX_DELTA_TIME,
     TARGET_FPS,
     BATTERY_SAVER_FPS,
-    RENDER_INTERVAL,
     clearInput,
   ]);
 
   // =====================================
-  // COMPONENT CLEANUP
+  // FINAL CLEANUP
   // =====================================
 
   useEffect(() => {
-
     return () => {
-
-      mountedRef.current = false;
-
       startedRef.current = false;
 
-      if (frameRef.current !== null) {
+      clearInput();
 
+      if (frameRef.current !== null) {
         cancelAnimationFrame(
           frameRef.current
         );
-
       }
 
       frameRef.current = null;
 
       stateRef.current = null;
 
+      lastTimeRef.current = 0;
+      lastRenderRef.current = 0;
     };
-
-  }, []);
+  }, [clearInput]);
 
   // =====================================
-  // RETURN GAME CONTROLS
+  // RETURN
   // =====================================
 
   return {
-
     gameState,
 
     viewport,
@@ -672,11 +652,9 @@ export function useGameEngine({
     resume,
 
     getPixelRatio,
-
   };
-
 }
 
 // =====================================================
-// END OF GAME ENGINE HOOK
+// END OF THRONES GAME ENGINE HOOK
 // =====================================================
