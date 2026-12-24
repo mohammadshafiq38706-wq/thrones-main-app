@@ -20,6 +20,8 @@ import GameOver from "./components/GameOver";
 import MultiplayerLobby from "./components/MultiplayerLobby";
 import WaitingRoom from "./components/WaitingRoom";
 
+import { supabase } from "../../../lib/supabase";
+
 import {
   createRoom,
   joinRoom,
@@ -30,7 +32,7 @@ import {
   subscribeToRoom,
 } from "./multiplayer/roomService";
 
-import {
+import type {
   WormRoom,
   WormRoomPlayer,
 } from "./multiplayer/multiplayerTypes";
@@ -55,7 +57,9 @@ export default function SnakeArenaPage() {
 
   const [score, setScore] = useState(0);
   const [length, setLength] = useState(18);
+
   const [boosting, setBoosting] = useState(false);
+
   const [direction, setDirection] =
     useState<number | null>(null);
 
@@ -69,6 +73,8 @@ export default function SnakeArenaPage() {
 
   const [currentUserId, setCurrentUserId] =
     useState("");
+
+  const multiplayer = Boolean(room);
 
   const startGame = useCallback(() => {
     setScore(0);
@@ -85,7 +91,9 @@ export default function SnakeArenaPage() {
   const togglePause = useCallback(() => {
     setStatus((current) => {
       if (current === "playing") return "paused";
+
       if (current === "paused") return "playing";
+
       return current;
     });
   }, []);
@@ -96,13 +104,9 @@ export default function SnakeArenaPage() {
         await document.documentElement.requestFullscreen();
 
         try {
-          const orientation = window.screen.orientation as ScreenOrientation & {
-  lock?: (value: string) => Promise<void>;
-};
-
-          await orientation.lock?.("landscape");
+          await window.screen.orientation.lock("landscape");
         } catch {
-          // Not supported by every browser.
+          // Browser may not support orientation lock.
         }
       } else {
         await document.exitFullscreen();
@@ -112,9 +116,7 @@ export default function SnakeArenaPage() {
     }
   }, []);
 
-  // =====================================
   // CREATE ROOM
-  // =====================================
 
   const handleCreateRoom = async () => {
     setLoading(true);
@@ -127,9 +129,7 @@ export default function SnakeArenaPage() {
       setCurrentUserId(user.id);
       setRoom(newRoom);
 
-      const roomPlayers = await getRoomPlayers(
-        newRoom.id
-      );
+      const roomPlayers = await getRoomPlayers(newRoom.id);
 
       setPlayers(roomPlayers);
       setScreen("waiting");
@@ -144,9 +144,7 @@ export default function SnakeArenaPage() {
     }
   };
 
-  // =====================================
   // JOIN ROOM
-  // =====================================
 
   const handleJoinRoom = async (code: string) => {
     setLoading(true);
@@ -159,9 +157,7 @@ export default function SnakeArenaPage() {
       setCurrentUserId(user.id);
       setRoom(joinedRoom);
 
-      const roomPlayers = await getRoomPlayers(
-        joinedRoom.id
-      );
+      const roomPlayers = await getRoomPlayers(joinedRoom.id);
 
       setPlayers(roomPlayers);
       setScreen("waiting");
@@ -176,39 +172,26 @@ export default function SnakeArenaPage() {
     }
   };
 
-  // =====================================
   // REFRESH ROOM
-  // =====================================
 
   const refreshRoom = useCallback(async () => {
     if (!room) return;
 
-    const [roomResult, playerResult] =
-      await Promise.all([
-        (async () => {
-          const { data, error } = await (
-            await import("../../../lib/supabase")
-          ).supabase
-            .from("worm_rooms")
-            .select("*")
-            .eq("id", room.id)
-            .single();
+    const { data, error } = await supabase
+      .from("worm_rooms")
+      .select("*")
+      .eq("id", room.id)
+      .single();
 
-          if (error) throw error;
+    if (error) throw error;
 
-          return data as WormRoom;
-        })(),
+    const roomPlayers = await getRoomPlayers(room.id);
 
-        getRoomPlayers(room.id),
-      ]);
-
-    setRoom(roomResult);
-    setPlayers(playerResult);
+    setRoom(data as WormRoom);
+    setPlayers(roomPlayers);
   }, [room]);
 
-  // =====================================
-  // REALTIME ROOM UPDATES
-  // =====================================
+  // REALTIME
 
   useEffect(() => {
     if (!room?.id) return;
@@ -216,16 +199,32 @@ export default function SnakeArenaPage() {
     const unsubscribe = subscribeToRoom(
       room.id,
       () => {
-        void refreshRoom();
+        void refreshRoom().catch(console.error);
       }
     );
 
     return unsubscribe;
   }, [room?.id, refreshRoom]);
 
-  // =====================================
+  // AUTO START WHEN BACKEND STARTS ROOM
+
+  useEffect(() => {
+    if (!room || screen !== "waiting") return;
+
+    const startedStatuses = [
+      "active",
+      "playing",
+      "started",
+      "in_progress",
+    ];
+
+    if (startedStatuses.includes(room.status.toLowerCase())) {
+      setScreen("game");
+      startGame();
+    }
+  }, [room, screen, startGame]);
+
   // READY
-  // =====================================
 
   const handleReady = async () => {
     if (!room) return;
@@ -247,9 +246,7 @@ export default function SnakeArenaPage() {
     }
   };
 
-  // =====================================
   // LEAVE ROOM
-  // =====================================
 
   const handleLeaveRoom = async () => {
     if (!room) return;
@@ -261,6 +258,8 @@ export default function SnakeArenaPage() {
 
       setRoom(null);
       setPlayers([]);
+      setCurrentUserId("");
+
       setScreen("game");
       setStatus("menu");
     } catch (error) {
@@ -274,9 +273,7 @@ export default function SnakeArenaPage() {
     }
   };
 
-  // =====================================
   // KEYBOARD CONTROLS
-  // =====================================
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -379,6 +376,9 @@ export default function SnakeArenaPage() {
             boosting={boosting}
             onGameOver={handleGameOver}
             onScoreChange={handleScoreChange}
+            roomId={room?.id ?? null}
+            userId={currentUserId || null}
+            multiplayer={multiplayer}
           />
 
           <FullscreenButton
@@ -446,7 +446,9 @@ export default function SnakeArenaPage() {
             <GameOver
               score={score}
               onRestart={restartGame}
-              onExit={() => setStatus("menu")}
+              onExit={() => {
+                setStatus("menu");
+              }}
             />
           )}
         </>
