@@ -501,3 +501,75 @@
   color: #98a5bc;
   font-size: 9px;
 }
+.worm-ready-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 15px 0;
+  padding: 15px;
+  border: 1px solid rgba(139, 124, 255, 0.2);
+  border-radius: 14px;
+  background: rgba(21, 31, 49, 0.65);
+}
+
+.worm-ready-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.worm-ready-summary span {
+  color: #98A5BC;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.worm-ready-summary strong {
+  color: #63E6BE;
+  font-size: 20px;
+}
+
+.worm-player-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 55px;
+}
+
+.worm-player-stats strong {
+  color: #63E6BE;
+  font-size: 14px;
+}
+
+.worm-player-stats small {
+  color: #98A5BC;
+  font-size: 9px;
+}
+
+.worm-player-rank {
+  color: #8B7CFF;
+  font-size: 13px;
+  font-weight: 800;
+  min-width: 30px;
+  text-align: center;
+}
+
+.worm-player-row {
+  gap: 10px;
+}
+
+@media (max-width: 480px) {
+  .worm-player-row {
+    gap: 6px;
+    padding: 10px 7px;
+  }
+
+  .worm-player-stats {
+    min-width: 42px;
+  }
+
+  .worm-player-ready,
+  .worm-player-not-ready {
+    font-size: 9px;
+  }
+}
