@@ -7,6 +7,7 @@ import {
 } from "react";
 
 import { supabase } from "../../../lib/supabase";
+
 import { useMultiplayerSync } from "./hooks/useMultiplayerSync";
 import { useGameEngine } from "./hooks/useGameEngine";
 import { useGameControls } from "./hooks/useGameControls";
@@ -100,6 +101,18 @@ export default function WormsArenaPage() {
     isMobile,
   });
 
+  // MULTIPLAYER POSITION SYNCHRONIZATION
+
+  const {
+    remotePositions,
+    syncError,
+    refreshPositions,
+  } = useMultiplayerSync({
+    roomId: activeRoom?.id || null,
+    gameState,
+    enabled: Boolean(activeRoom && !showMultiplayer),
+  });
+
   // AUTOMATIC SOLO GAME START
 
   useEffect(() => {
@@ -173,7 +186,7 @@ export default function WormsArenaPage() {
       setShowMultiplayer(false);
 
       setMultiplayerNotice(
-        `Room ${room.room_code} started. Multiplayer gameplay synchronization is the next integration step.`
+        `Room ${room.room_code} started. Position synchronization is enabled.`
       );
     },
     []
@@ -202,7 +215,7 @@ export default function WormsArenaPage() {
 
       <OrientationGuard />
 
-      {/* SOLO GAME ARENA */}
+      {/* GAME ARENA */}
 
       <div className="worms-arena-wrapper">
         <GameArena
@@ -233,6 +246,36 @@ export default function WormsArenaPage() {
         </button>
       )}
 
+      {/* POSITION SYNC STATUS */}
+
+      {activeRoom && !showMultiplayer && (
+        <div className="worms-sync-status">
+          <span className="worms-sync-dot" />
+
+          POSITION SYNC
+
+          <small>
+            {remotePositions.length + 1} PLAYERS
+          </small>
+        </div>
+      )}
+
+      {/* SYNC ERROR */}
+
+      {syncError && activeRoom && (
+        <div className="worms-sync-error">
+          Sync Error: {syncError}
+        </div>
+      )}
+
+      {/* ROOM INFORMATION */}
+
+      {activeRoom && !showMultiplayer && (
+        <div className="worms-active-room">
+          ROOM: {activeRoom.room_code}
+        </div>
+      )}
+
       {/* MULTIPLAYER ROOM START NOTICE */}
 
       {multiplayerNotice && !showMultiplayer && (
@@ -244,19 +287,10 @@ export default function WormsArenaPage() {
           <button
             onClick={() => {
               setMultiplayerNotice("");
-              setActiveRoom(null);
             }}
           >
             CLOSE
           </button>
-        </div>
-      )}
-
-      {/* ACTIVE ROOM INFORMATION */}
-
-      {activeRoom && !showMultiplayer && (
-        <div className="worms-active-room">
-          ROOM: {activeRoom.room_code}
         </div>
       )}
 
