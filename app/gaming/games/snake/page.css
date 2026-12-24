@@ -251,3 +251,43 @@
     font-size: 27px;
   }
 }
+.worm-canvas-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.worm-game-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.worm-remote-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.worm-online-count {
+  position: fixed;
+  top: 75px;
+  right: 18px;
+  z-index: 20;
+  padding: 9px 15px;
+  border: 1px solid rgba(99, 230, 190, 0.35);
+  border-radius: 12px;
+  background: rgba(9, 13, 24, 0.85);
+  color: #63E6BE;
+  font-size: 12px;
+  font-weight: 800;
+  backdrop-filter: blur(12px);
+}
