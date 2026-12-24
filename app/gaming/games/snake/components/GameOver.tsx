@@ -1,46 +1,63 @@
 "use client";
 
-type Props = {
+type GameOverProps = {
   score: number;
+  length: number;
   onRestart: () => void;
   onExit: () => void;
 };
 
 export default function GameOver({
   score,
+  length,
   onRestart,
   onExit,
-}: Props) {
+}: GameOverProps) {
   return (
-    <div className="worm-overlay">
-      <div className="worm-menu-card worm-small-card">
-        <div className="worm-gameover-icon">💀</div>
+    <div className="game-overlay">
 
-        <div className="worm-menu-logo">
-          GAME OVER
-        </div>
+      <div className="game-menu-card">
 
-        <p>Your arena run has ended.</p>
+        <span className="menu-crown">♛</span>
 
-        <div className="worm-final-score">
-          <span>YOUR SCORE</span>
-          <strong>{score}</strong>
+        <h2>GAME OVER</h2>
+
+        <p>Your journey in the arena has ended.</p>
+
+        <div className="gameover-stats">
+
+          <div>
+            <small>FINAL SCORE</small>
+
+            <strong>
+              {score.toLocaleString()}
+            </strong>
+          </div>
+
+          <div>
+            <small>WORM LENGTH</small>
+
+            <strong>{length}</strong>
+          </div>
+
         </div>
 
         <button
-          className="worm-primary-button"
+          className="primary-game-button"
           onClick={onRestart}
         >
           PLAY AGAIN
         </button>
 
         <button
-          className="worm-secondary-button"
+          className="text-game-button"
           onClick={onExit}
         >
-          MAIN MENU
+          BACK TO GAMES
         </button>
+
       </div>
+
     </div>
   );
 }
