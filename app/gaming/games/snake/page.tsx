@@ -2271,64 +2271,54 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
           
 
+{/* MOBILE CONTROLS */}
 
-          {/* MOBILE CONTROLS */}
+{status === "playing" && (
 
-          {status === "playing" && (
+  <div className="mt-6 flex items-center justify-between gap-5">
 
-            <div className="mt-6 flex items-center justify-between gap-5">
+    {/* JOYSTICK */}
 
-            
+    <div
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        handleJoystickMove(event);
+      }}
+      onPointerMove={handleJoystickMove}
+      onPointerUp={handleJoystickEnd}
+      onPointerCancel={handleJoystickEnd}
+      className="relative h-32 w-32 shrink-0 touch-none rounded-full border-2 border-[#8B7CFF]/50 bg-[#151F31]"
+    >
+
+      <div
+        className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full bg-[#8B7CFF] shadow-lg"
+        style={{
+          transform: `translate(calc(-50% + ${joystickPosition.x}px), calc(-50% + ${joystickPosition.y}px))`,
+        }}
+      />
+
+    </div>
 
 
-            {/* PAUSE BUTTON */}
+    {/* BOOST */}
 
-            {status === "playing" && (
+    <button
+      type="button"
+      onPointerDown={(event) => {
+        event.preventDefault();
+        handleBoostStart();
+      }}
+      onPointerUp={handleBoostEnd}
+      onPointerLeave={handleBoostEnd}
+      onPointerCancel={handleBoostEnd}
+      className="h-24 w-24 touch-none rounded-full border-4 border-[#63E6BE]/50 bg-[#63E6BE] text-lg font-black text-[#090D18] shadow-xl"
+    >
+      BOOST
+    </button>
 
-              <button
-                onClick={handlePause}
-                className="absolute right-3 top-3 rounded-xl bg-black/60 px-4 py-2 font-bold text-white backdrop-blur"
-              >
-                Ⅱ
-              </button>
+  </div>
 
-            )}
-
-
-            {/* PAUSED OVERLAY */}
-
-            {status === "paused" && (
-
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#090D18]/90 p-5 text-center backdrop-blur">
-
-                <h2 className="text-4xl font-black text-[#63E6BE]">
-                  PAUSED
-                </h2>
-
-                <button
-                  onClick={handleResume}
-                  className="mt-6 w-full max-w-xs rounded-xl bg-[#63E6BE] p-4 font-black text-[#090D18]"
-                >
-                  ▶ RESUME
-                </button>
-
-                <button
-                  onClick={handleRestart}
-                  className="mt-3 w-full max-w-xs rounded-xl bg-[#8B7CFF] p-4 font-bold text-white"
-                >
-                  ↻ RESTART
-                </button>
-
-                <button
-                  onClick={handleMainMenu}
-                  className="mt-3 w-full max-w-xs rounded-xl border border-white/20 p-4 font-bold"
-                >
-                  MAIN MENU
-                </button>
-
-              </div>
-
-            )}
+)}
 
 
             {/* GAME OVER OVERLAY */}
