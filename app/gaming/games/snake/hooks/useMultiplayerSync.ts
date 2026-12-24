@@ -7,6 +7,8 @@ import {
   useState,
 } from "react";
 
+import { supabase } from "../../../../lib/supabase";
+
 import {
   WormPlayerPosition,
 } from "../multiplayer/multiplayerTypes";
@@ -36,24 +38,88 @@ export function useMultiplayerSync({
   const [remotePositions, setRemotePositions] =
     useState<WormPlayerPosition[]>([]);
 
-  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncError, setSyncError] =
+    useState<string | null>(null);
 
-  const lastSentRef = useRef(0);
+  const [currentUserId, setCurrentUserId] =
+    useState<string | null>(null);
+
+  const gameStateRef = useRef<GameState | null>(gameState);
 
   const sendingRef = useRef(false);
 
-  const currentUserIdRef = useRef<string | null>(null);
+  const lastSentRef = useRef(0);
 
+  const mountedRef = useRef(true);
+
+  // Keep latest game state without recreating the interval.
+  useEffect(() => {
+    gameStateRef.current = gameState;
+  }, [gameState]);
+
+  // Component mounted state.
+  useEffect(() => {
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  // LOAD AUTHENTICATED USER
+  useEffect(() => {
+    let active = true;
+
+    async function loadUser() {
+      try {
+        const {
+          data: { user },
+          error,
+        } = await supabase.auth.getUser();
+
+        if (error) throw error;
+
+        if (active) {
+          setCurrentUserId(user?.id ?? null);
+        }
+      } catch (error) {
+        console.error("Multiplayer auth error:", error);
+      }
+    }
+
+    void loadUser();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        if (active) {
+          setCurrentUserId(session?.user?.id ?? null);
+        }
+      }
+    );
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // FETCH REMOTE PLAYER POSITIONS
   const refreshPositions = useCallback(async () => {
     if (!roomId || !enabled) return;
 
     try {
       const positions = await fetchPlayerPositions(roomId);
 
+      if (!mountedRef.current) return;
+
       setRemotePositions(positions);
       setSyncError(null);
     } catch (error) {
       console.error("Position fetch error:", error);
+
+      if (!mountedRef.current) return;
 
       setSyncError(
         error instanceof Error
@@ -63,34 +129,7 @@ export function useMultiplayerSync({
     }
   }, [roomId, enabled]);
 
-  // LOAD CURRENT USER
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadUser() {
-      const { supabase } = await import(
-        "../../../lib/supabase"
-      );
-
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (active) {
-        currentUserIdRef.current = user?.id || null;
-      }
-    }
-
-    void loadUser();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // SUBSCRIBE TO REMOTE PLAYER UPDATES
-
+  // REALTIME SUBSCRIPTION
   useEffect(() => {
     if (!roomId || !enabled) {
       setRemotePositions([]);
@@ -112,28 +151,32 @@ export function useMultiplayerSync({
   }, [roomId, enabled, refreshPositions]);
 
   // SEND LOCAL PLAYER POSITION
-
   useEffect(() => {
-    if (
-      !roomId ||
-      !enabled ||
-      !gameState ||
-      gameState.status !== "playing"
-    ) {
+    if (!roomId || !enabled) {
       return;
     }
 
     const interval = window.setInterval(async () => {
       if (sendingRef.current) return;
 
+      const state = gameStateRef.current;
+
+      if (!state || state.status !== "playing") {
+        return;
+      }
+
+      const player = state.player;
+
+      if (!player || !player.alive) {
+        return;
+      }
+
       const now = Date.now();
 
-      // Limit position updates to approximately 10 per second.
-      if (now - lastSentRef.current < 100) return;
-
-      const player = gameState.player;
-
-      if (!player) return;
+      // Maximum approximately 10 updates per second.
+      if (now - lastSentRef.current < 100) {
+        return;
+      }
 
       sendingRef.current = true;
       lastSentRef.current = now;
@@ -148,15 +191,19 @@ export function useMultiplayerSync({
           player.alive
         );
 
-        setSyncError(null);
+        if (mountedRef.current) {
+          setSyncError(null);
+        }
       } catch (error) {
         console.error("Position send error:", error);
 
-        setSyncError(
-          error instanceof Error
-            ? error.message
-            : "Player position send नहीं हो पाई।"
-        );
+        if (mountedRef.current) {
+          setSyncError(
+            error instanceof Error
+              ? error.message
+              : "Player position send नहीं हो पाई।"
+          );
+        }
       } finally {
         sendingRef.current = false;
       }
@@ -165,13 +212,11 @@ export function useMultiplayerSync({
     return () => {
       window.clearInterval(interval);
     };
-  }, [roomId, enabled, gameState]);
+  }, [roomId, enabled]);
 
-  // REMOVE LOCAL PLAYER FROM REMOTE LIST
-
+  // HIDE CURRENT USER FROM REMOTE PLAYERS
   const visibleRemotePlayers = remotePositions.filter(
-    (position) =>
-      position.user_id !== currentUserIdRef.current
+    (position) => position.user_id !== currentUserId
   );
 
   return {
