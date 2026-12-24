@@ -15,7 +15,6 @@ import type {
 } from "../multiplayer/multiplayerTypes";
 
 import { drawWorm } from "./WormRenderer";
-
 import { drawFoods } from "./FoodRenderer";
 
 type GameArenaProps = {
@@ -25,6 +24,17 @@ type GameArenaProps = {
   remotePositions?: WormPlayerPosition[];
 };
 
+type SmoothPlayer = {
+  x: number;
+  y: number;
+  angle: number;
+  targetX: number;
+  targetY: number;
+  targetAngle: number;
+  alive: boolean;
+  updatedAt: number;
+};
+
 export default function GameArena({
   gameState,
   width,
@@ -32,6 +42,22 @@ export default function GameArena({
   remotePositions = [],
 }: GameArenaProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const gameStateRef = useRef(gameState);
+  const remotePositionsRef = useRef(remotePositions);
+
+  const smoothPlayersRef = useRef(
+    new Map<string, SmoothPlayer>()
+  );
+
+  // Keep latest game data without restarting animation
+  useEffect(() => {
+    gameStateRef.current = gameState;
+  }, [gameState]);
+
+  useEffect(() => {
+    remotePositionsRef.current = remotePositions;
+  }, [remotePositions]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -66,169 +92,259 @@ export default function GameArena({
       0
     );
 
-    // Background
-    ctx.fillStyle = "#090D18";
-    ctx.fillRect(0, 0, width, height);
+    let animationFrame = 0;
+    let previousTime = 0;
 
-    const camera = gameState.camera;
+    const draw = (time: number) => {
+      const deltaTime = previousTime
+        ? Math.min(time - previousTime, 50)
+        : 16;
 
-    const gridSize = 100 * camera.zoom;
+      previousTime = time;
 
-    // Arena grid
-    ctx.save();
+      const state = gameStateRef.current;
 
-    ctx.beginPath();
+      if (!state) {
+        animationFrame = requestAnimationFrame(draw);
+        return;
+      }
 
-    ctx.strokeStyle = "rgba(139,124,255,0.09)";
-    ctx.lineWidth = 1;
+      const camera = state.camera;
 
-    const offsetX =
-      ((-camera.x * camera.zoom + width / 2) %
-        gridSize + gridSize) % gridSize;
+      // Background
+      ctx.fillStyle = "#090D18";
+      ctx.fillRect(0, 0, width, height);
 
-    const offsetY =
-      ((-camera.y * camera.zoom + height / 2) %
-        gridSize + gridSize) % gridSize;
+      // Arena grid
+      const gridSize = 100 * camera.zoom;
 
-    for (
-      let x = offsetX;
-      x < width;
-      x += gridSize
-    ) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
-    }
+      if (gridSize > 0) {
+        const offsetX =
+          ((-camera.x * camera.zoom + width / 2) %
+            gridSize + gridSize) % gridSize;
 
-    for (
-      let y = offsetY;
-      y < height;
-      y += gridSize
-    ) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-    }
+        const offsetY =
+          ((-camera.y * camera.zoom + height / 2) %
+            gridSize + gridSize) % gridSize;
 
-    ctx.stroke();
-    ctx.restore();
+        ctx.save();
 
-    // Arena boundary
-    const left =
-      (0 - camera.x) * camera.zoom + width / 2;
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(139,124,255,0.09)";
+        ctx.lineWidth = 1;
 
-    const top =
-      (0 - camera.y) * camera.zoom + height / 2;
+        for (
+          let x = offsetX;
+          x < width;
+          x += gridSize
+        ) {
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+        }
 
-    const right =
-      (gameState.arena.width - camera.x) *
-        camera.zoom + width / 2;
+        for (
+          let y = offsetY;
+          y < height;
+          y += gridSize
+        ) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+        }
 
-    const bottom =
-      (gameState.arena.height - camera.y) *
-        camera.zoom + height / 2;
+        ctx.stroke();
+        ctx.restore();
+      }
 
-    ctx.save();
+      // Arena boundary
+      const left =
+        (0 - camera.x) * camera.zoom + width / 2;
 
-    ctx.strokeStyle = "#8B7CFF";
-    ctx.lineWidth = 5;
-    ctx.shadowColor = "#8B7CFF";
-    ctx.shadowBlur = 12;
+      const top =
+        (0 - camera.y) * camera.zoom + height / 2;
 
-    ctx.strokeRect(
-      left,
-      top,
-      right - left,
-      bottom - top
-    );
+      const right =
+        (state.arena.width - camera.x) *
+          camera.zoom + width / 2;
 
-    ctx.restore();
+      const bottom =
+        (state.arena.height - camera.y) *
+          camera.zoom + height / 2;
 
-    // Food
-    drawFoods(
-      ctx,
-      gameState.foods,
-      camera,
-      width,
-      height
-    );
+      ctx.save();
 
-    // Remote human players
-    const remoteWorms: Worm[] = remotePositions
-      .filter((position) => position.alive)
-      .map((position, index) => {
-        const angle = Math.atan2(
+      ctx.strokeStyle = "#8B7CFF";
+      ctx.lineWidth = 5;
+      ctx.shadowColor = "#8B7CFF";
+      ctx.shadowBlur = 12;
+
+      ctx.strokeRect(
+        left,
+        top,
+        right - left,
+        bottom - top
+      );
+
+      ctx.restore();
+
+      // Food
+      drawFoods(
+        ctx,
+        state.foods,
+        camera,
+        width,
+        height
+      );
+
+      // Get current remote positions
+      const incomingPlayers = remotePositionsRef.current;
+
+      const activeIds = new Set<string>();
+
+      const smoothing = 1 - Math.exp(
+        -deltaTime / 75
+      );
+
+      for (const position of incomingPlayers) {
+        if (!position.user_id || !position.alive) {
+          continue;
+        }
+
+        const id = position.user_id;
+
+        activeIds.add(id);
+
+        const targetAngle = Math.atan2(
           position.direction_y,
           position.direction_x
         );
 
-        const template = gameState.player;
+        let smooth = smoothPlayersRef.current.get(id);
+
+        if (!smooth) {
+          smooth = {
+            x: position.x,
+            y: position.y,
+            angle: targetAngle,
+
+            targetX: position.x,
+            targetY: position.y,
+            targetAngle,
+
+            alive: position.alive,
+            updatedAt: Date.now(),
+          };
+
+          smoothPlayersRef.current.set(id, smooth);
+        } else {
+          smooth.targetX = position.x;
+          smooth.targetY = position.y;
+          smooth.targetAngle = targetAngle;
+          smooth.alive = position.alive;
+          smooth.updatedAt = Date.now();
+        }
+
+        // Smooth position interpolation
+        smooth.x +=
+          (smooth.targetX - smooth.x) * smoothing;
+
+        smooth.y +=
+          (smooth.targetY - smooth.y) * smoothing;
+
+        // Smooth angle interpolation
+        let angleDifference =
+          smooth.targetAngle - smooth.angle;
+
+        while (angleDifference > Math.PI) {
+          angleDifference -= Math.PI * 2;
+        }
+
+        while (angleDifference < -Math.PI) {
+          angleDifference += Math.PI * 2;
+        }
+
+        smooth.angle += angleDifference * smoothing;
+      }
+
+      // Remove disconnected or missing players
+      for (const id of smoothPlayersRef.current.keys()) {
+        if (!activeIds.has(id)) {
+          smoothPlayersRef.current.delete(id);
+        }
+      }
+
+      // Build and draw remote Worms
+      const template = state.player;
+
+      for (const [id, smooth] of smoothPlayersRef.current) {
+        if (!smooth.alive) continue;
 
         const segments = template.segments.map(
-          (segment, segmentIndex) => {
-            const distance =
-              segmentIndex * 11;
+          (segment, index) => {
+            const distance = index * 11;
 
             return {
               ...segment,
+
               x:
-                position.x -
-                Math.cos(angle) * distance,
+                smooth.x -
+                Math.cos(smooth.angle) * distance,
+
               y:
-                position.y -
-                Math.sin(angle) * distance,
+                smooth.y -
+                Math.sin(smooth.angle) * distance,
             };
           }
         );
 
-        return {
+        const remoteWorm: Worm = {
           ...template,
 
-          id: position.user_id,
-          userId: position.user_id,
+          id,
+          userId: id,
+          name: `Player ${id.slice(0, 5)}`,
 
-          name: `Player ${index + 1}`,
+          x: smooth.x,
+          y: smooth.y,
 
-          x: position.x,
-          y: position.y,
-
-          angle,
-          targetAngle: angle,
+          angle: smooth.angle,
+          targetAngle: smooth.targetAngle,
 
           segments,
 
-          alive: position.alive,
+          alive: true,
           boosting: false,
 
           score: 0,
           kills: 0,
         };
-      });
 
-    // Draw remote players
-    for (const remoteWorm of remoteWorms) {
+        drawWorm(
+          ctx,
+          remoteWorm,
+          camera,
+          width,
+          height
+        );
+      }
+
+      // Local Worm
       drawWorm(
         ctx,
-        remoteWorm,
+        state.player,
         camera,
         width,
         height
       );
-    }
 
-    // Local player
-    drawWorm(
-      ctx,
-      gameState.player,
-      camera,
-      width,
-      height
-    );
+      animationFrame = requestAnimationFrame(draw);
+    };
 
-  }, [
-    gameState,
-    remotePositions,
-    width,
-    height,
-  ]);
+    animationFrame = requestAnimationFrame(draw);
+
+    return () => {
+      cancelAnimationFrame(animationFrame);
+    };
+  }, [width, height]);
 
   return (
     <canvas
