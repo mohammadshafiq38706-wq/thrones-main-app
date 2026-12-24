@@ -2415,7 +2415,7 @@ const remotePlayersRef = useRef<any[]>([]);
 
 useEffect(() => {
 
-  if (!currentRoom || !user) return;
+  if (!currentRoom || !currentUserId) return;
 
   const roomId = currentRoom.id;
 
