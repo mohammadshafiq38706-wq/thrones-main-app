@@ -1573,8 +1573,6 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
       ) {
 
         setPlayerDirection(
-
-
   // ===================================================
   // GAME CLEANUP
   // ===================================================
@@ -1584,24 +1582,21 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
     return () => {
 
       if (animationRef.current) {
-
         cancelAnimationFrame(
           animationRef.current
         );
-
       }
 
       if (boostIntervalRef.current) {
-
         clearInterval(
           boostIntervalRef.current
         );
-
       }
 
     };
 
   }, []);
+
 
   // ===================================================
   // KEYBOARD CONTROLS
@@ -1619,7 +1614,6 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
       const key = event.key.toLowerCase();
 
-      // Prevent browser scrolling
       if (
         [
           "arrowup",
@@ -1645,7 +1639,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
       }
 
       // DOWN
-      if (
+      else if (
         key === "arrowdown" ||
         key === "s"
       ) {
@@ -1657,7 +1651,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
       }
 
       // LEFT
-      if (
+      else if (
         key === "arrowleft" ||
         key === "a"
       ) {
@@ -1669,7 +1663,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
       }
 
       // RIGHT
-      if (
+      else if (
         key === "arrowright" ||
         key === "d"
       ) {
@@ -1680,7 +1674,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
         );
       }
 
-      // SPACE = PAUSE / RESUME
+      // SPACE
       if (key === " ") {
 
         if (status === "playing") {
@@ -1691,13 +1685,12 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
       }
 
-      // ESCAPE = PAUSE
-      if (key === "escape") {
-
-        if (status === "playing") {
-          handlePause();
-        }
-
+      // ESCAPE
+      if (
+        key === "escape" &&
+        status === "playing"
+      ) {
+        handlePause();
       }
 
     };
@@ -1731,18 +1724,23 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
     if (status !== "playing") return;
 
-    const timer = setInterval(() => {
+    const timer = window.setInterval(() => {
 
-      setElapsed((previous) => previous + 1);
+      setElapsed(
+        previous => previous + 1
+      );
 
     }, 1000);
 
     return () => {
-      clearInterval(timer);
+      window.clearInterval(timer);
     };
 
   }, [status]);
-  // ===================================================
+
+    
+      
+  ===================================================
   // TIME FORMAT
   // ===================================================
 
