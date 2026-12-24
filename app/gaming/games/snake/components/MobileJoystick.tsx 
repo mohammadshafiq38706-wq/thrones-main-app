@@ -1,0 +1,72 @@
+"use client";
+
+import { useRef, useState } from "react";
+
+type Props = {
+  onMove: (angle: number | null) => void;
+};
+
+export default function MobileJoystick({
+  onMove,
+}: Props) {
+  const stickRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState({
+    x: 0,
+    y: 0,
+  });
+
+  function handleMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (!stickRef.current) return;
+
+    const rect = stickRef.current.getBoundingClientRect();
+
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+
+    const dx = e.clientX - rect.left - centerX;
+    const dy = e.clientY - rect.top - centerY;
+
+    const maxDistance = 35;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    const scale =
+      distance > maxDistance
+        ? maxDistance / distance
+        : 1;
+
+    const x = dx * scale;
+    const y = dy * scale;
+
+    setPosition({ x, y });
+
+    onMove(Math.atan2(y, x));
+  }
+
+  function reset() {
+    setPosition({ x: 0, y: 0 });
+    onMove(null);
+  }
+
+  return (
+    <div
+      ref={stickRef}
+      className="worm-joystick"
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        handleMove(e);
+      }}
+      onPointerMove={(e) => {
+        if (e.buttons === 1) handleMove(e);
+      }}
+      onPointerUp={reset}
+      onPointerCancel={reset}
+    >
+      <div
+        className="worm-joystick-stick"
+        style={{
+          transform: `translate(${position.x}px, ${position.y}px)`,
+        }}
+      />
+    </div>
+  );
+}
