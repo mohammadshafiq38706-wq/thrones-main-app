@@ -40,6 +40,12 @@ export default function WormsArenaPage() {
 
   const [isMobile, setIsMobile] = useState(false);
 
+// MULTIPLAYER HUB STATES
+
+const [showMultiplayer, setShowMultiplayer] = useState(false);
+
+const [activeRoom, setActiveRoom] = useState<WormRoom | null>(null);
+
   useEffect(() => {
     const mobile = window.matchMedia(
       "(max-width: 900px), (pointer: coarse)"
