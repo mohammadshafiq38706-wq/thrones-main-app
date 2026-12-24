@@ -2277,14 +2277,8 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
           {status === "playing" && (
 
             <div className="mt-6 flex items-center justify-between gap-5">
-ref={containerRef}
-            className="relative overflow-hidden rounded-2xl border border-[#63E6BE]/30 bg-black shadow-2xl"
-          >
 
-            <canvas
-              ref={canvasRef}
-              className="block h-auto w-full touch-none"
-            />
+            
 
 
             {/* PAUSE BUTTON */}
