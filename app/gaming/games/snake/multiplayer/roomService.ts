@@ -5,6 +5,11 @@ import {
   WormRoomPlayer,
   WormPlayerPosition,
 } from "./multiplayerTypes";
+
+// ==========================================
+// TYPES
+// ==========================================
+
 export interface WormPlayerProfile {
   id: string;
   username: string | null;
@@ -12,20 +17,17 @@ export interface WormPlayerProfile {
   avatar_url: string | null;
 }
 
-export async function getRoomPlayerProfiles(
-  userIds: string[]
-): Promise<WormPlayerProfile[]> {
-  if (userIds.length === 0) return [];
-
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, username, display_name, avatar_url")
-    .in("id", userIds);
-
-  if (error) throw error;
-
-  return (data || []) as WormPlayerProfile[];
+interface CreateRoomResponse {
+  success?: boolean;
+  room_id?: string;
+  room_code?: string;
+  ai_bots_enabled?: boolean;
+  status?: string;
 }
+
+// ==========================================
+// CURRENT USER
+// ==========================================
 
 export async function getCurrentUser() {
   const {
@@ -36,82 +38,161 @@ export async function getCurrentUser() {
   if (error) throw error;
 
   if (!user) {
-    throw new Error("Multiplayer खेलने के लिए पहले Login करें।");
+    throw new Error(
+      "Multiplayer खेलने के लिए पहले Login करें।"
+    );
   }
 
   return user;
 }
 
-// CREATE ROOM
-export async function createRoom(): Promise<WormRoom> {
-  const user = await getCurrentUser();
+// ==========================================
+// PLAYER PROFILES
+// ==========================================
 
-  const { error } = await supabase.rpc("worm_create_room", {
-    p_game_mode: "multiplayer",
-    p_min_players: 2,
-    p_max_players: 10,
-  });
+export async function getRoomPlayerProfiles(
+  userIds: string[]
+): Promise<WormPlayerProfile[]> {
+  const uniqueIds = [...new Set(userIds)];
+
+  if (uniqueIds.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select(
+      "id, username, display_name, avatar_url"
+    )
+    .in("id", uniqueIds);
 
   if (error) throw error;
 
-  const { data, error: roomError } = await supabase
-    .from("worm_rooms")
-    .select("*")
-    .eq("host_id", user.id)
-    .eq("status", "waiting")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  return (data || []) as WormPlayerProfile[];
+}
+
+// ==========================================
+// CREATE ROOM
+// ==========================================
+
+export async function createRoom(): Promise<WormRoom> {
+  await getCurrentUser();
+
+  const { data, error } = await supabase.rpc(
+    "worm_create_room",
+    {
+      // Existing RPC accepts classic, arena, survival.
+      p_game_mode: "classic",
+      p_min_players: 2,
+      p_max_players: 10,
+    }
+  );
+
+  if (error) throw error;
+
+  const result = data as CreateRoomResponse | null;
+
+  if (!result?.success || !result.room_id) {
+    throw new Error(
+      "Room Creation सफल नहीं हुआ। Backend Response सही नहीं है।"
+    );
+  }
+
+  if (result.ai_bots_enabled !== false) {
+    throw new Error(
+      "AI Bots enabled हैं। Human-only Room स्वीकार नहीं किया जा सकता।"
+    );
+  }
+
+  const { data: room, error: roomError } =
+    await supabase
+      .from("worm_rooms")
+      .select("*")
+      .eq("id", result.room_id)
+      .single();
 
   if (roomError) throw roomError;
 
-  if (!data) {
-    throw new Error("Room बना है, लेकिन उसकी जानकारी नहीं मिली।");
+  if (!room) {
+    throw new Error(
+      "Room बना है, लेकिन उसकी जानकारी नहीं मिली।"
+    );
   }
 
-  if (data.ai_bots_enabled) {
-    throw new Error("इस Room में AI Bots disabled होने चाहिए।");
+  if (room.ai_bots_enabled !== false) {
+    throw new Error(
+      "यह Room Human-only नहीं है।"
+    );
   }
 
-  return data as WormRoom;
+  return room as WormRoom;
 }
 
+// ==========================================
 // JOIN ROOM
+// ==========================================
+
 export async function joinRoom(
   roomCode: string
 ): Promise<WormRoom> {
+  const user = await getCurrentUser();
+
   const cleanCode = roomCode.trim().toUpperCase();
 
   if (!cleanCode) {
     throw new Error("Room Code डालें।");
   }
 
-  const { error } = await supabase.rpc("worm_join_room", {
-    p_room_code: cleanCode,
-  });
+  const { error } = await supabase.rpc(
+    "worm_join_room",
+    {
+      p_room_code: cleanCode,
+    }
+  );
 
   if (error) throw error;
 
-  const { data, error: roomError } = await supabase
-    .from("worm_rooms")
-    .select("*")
-    .eq("room_code", cleanCode)
-    .maybeSingle();
+  const { data: room, error: roomError } =
+    await supabase
+      .from("worm_rooms")
+      .select("*")
+      .eq("room_code", cleanCode)
+      .single();
 
   if (roomError) throw roomError;
 
-  if (!data) {
+  if (!room) {
     throw new Error("Room नहीं मिला।");
   }
 
-  if (data.ai_bots_enabled) {
-    throw new Error("AI Bots वाला Room स्वीकार नहीं किया जा सकता।");
+  if (room.ai_bots_enabled !== false) {
+    throw new Error(
+      "AI Bots वाला Room स्वीकार नहीं किया जा सकता।"
+    );
   }
 
-  return data as WormRoom;
+  // Confirm that the current user joined this room.
+  const { data: participant, error: participantError } =
+    await supabase
+      .from("worm_room_players")
+      .select("id, player_status")
+      .eq("room_id", room.id)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+  if (participantError) throw participantError;
+
+  if (!participant) {
+    throw new Error(
+      "Room Join हुआ, लेकिन Player Registration नहीं मिला।"
+    );
+  }
+
+  return room as WormRoom;
 }
 
+// ==========================================
 // GET ROOM
+// ==========================================
+
 export async function getRoom(
   roomId: string
 ): Promise<WormRoom> {
@@ -126,7 +207,10 @@ export async function getRoom(
   return data as WormRoom;
 }
 
-// GET PLAYERS
+// ==========================================
+// GET ROOM PLAYERS
+// ==========================================
+
 export async function getRoomPlayers(
   roomId: string
 ): Promise<WormRoomPlayer[]> {
@@ -134,14 +218,20 @@ export async function getRoomPlayers(
     .from("worm_room_players")
     .select("*")
     .eq("room_id", roomId)
-    .order("joined_at", { ascending: true });
+    .neq("player_status", "left")
+    .order("joined_at", {
+      ascending: true,
+    });
 
   if (error) throw error;
 
   return (data || []) as WormRoomPlayer[];
 }
 
+// ==========================================
 // GET PLAYER POSITIONS
+// ==========================================
+
 export async function getRoomPositions(
   roomId: string
 ): Promise<WormPlayerPosition[]> {
@@ -155,10 +245,13 @@ export async function getRoomPositions(
   return (data || []) as WormPlayerPosition[];
 }
 
+// ==========================================
 // PLAYER READY
+// ==========================================
+
 export async function setPlayerReady(
   roomId: string
-) {
+): Promise<void> {
   const { error } = await supabase.rpc(
     "worm_set_player_ready",
     {
@@ -169,10 +262,13 @@ export async function setPlayerReady(
   if (error) throw error;
 }
 
+// ==========================================
 // LEAVE ROOM
+// ==========================================
+
 export async function leaveRoom(
   roomId: string
-) {
+): Promise<void> {
   const { error } = await supabase.rpc(
     "worm_leave_room",
     {
@@ -183,13 +279,17 @@ export async function leaveRoom(
   if (error) throw error;
 }
 
+// ==========================================
 // REALTIME ROOM SUBSCRIPTION
+// ==========================================
+
 export function subscribeToRoom(
   roomId: string,
   onUpdate: () => void
 ) {
   const channel = supabase
     .channel(`worm-room-${roomId}`)
+
     .on(
       "postgres_changes",
       {
@@ -200,6 +300,7 @@ export function subscribeToRoom(
       },
       onUpdate
     )
+
     .on(
       "postgres_changes",
       {
@@ -210,6 +311,7 @@ export function subscribeToRoom(
       },
       onUpdate
     )
+
     .on(
       "postgres_changes",
       {
@@ -220,6 +322,7 @@ export function subscribeToRoom(
       },
       onUpdate
     )
+
     .subscribe();
 
   return () => {
