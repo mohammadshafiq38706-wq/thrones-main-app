@@ -30,6 +30,9 @@ export default function WormsArenaPage() {
 
   const [boost, setBoost] = useState(false);
 
+  const [gameOver, setGameOver] = useState(false);
+  const [finalScore, setFinalScore] = useState(0);
+
   const enterFullscreen = useCallback(async () => {
     try {
       const element = document.documentElement as HTMLElement & {
@@ -78,6 +81,9 @@ export default function WormsArenaPage() {
     setDirection({ x: 0, y: 0 });
     setBoost(false);
 
+    setGameOver(false);
+    setFinalScore(0);
+
     setIsPaused(false);
     setIsPlaying(true);
   };
@@ -86,6 +92,7 @@ export default function WormsArenaPage() {
     setIsPlaying(false);
     setIsPaused(false);
     setBoost(false);
+    setGameOver(false);
 
     if (document.fullscreenElement) {
       try {
@@ -128,7 +135,7 @@ export default function WormsArenaPage() {
 
   useEffect(() => {
     const keyDown = (event: KeyboardEvent) => {
-      if (!isPlaying || isPaused) return;
+      if (!isPlaying || isPaused || gameOver) return;
 
       const key = event.key.toLowerCase();
 
@@ -201,7 +208,7 @@ export default function WormsArenaPage() {
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);
     };
-  }, [isPlaying, isPaused]);
+  }, [isPlaying, isPaused, gameOver]);
 
   return (
     <main className="worms-arena">
@@ -227,7 +234,7 @@ export default function WormsArenaPage() {
             ⛶
           </button>
 
-          {isPlaying && (
+          {isPlaying && !gameOver && (
             <button
               className="worms-icon-button"
               onClick={() => setIsPaused(true)}
@@ -267,6 +274,11 @@ export default function WormsArenaPage() {
               setScore(newScore);
               setLength(newLength);
             }}
+            onGameOver={(final) => {
+              setFinalScore(final);
+              setGameOver(true);
+              setBoost(false);
+            }}
           />
         )}
 
@@ -293,7 +305,7 @@ export default function WormsArenaPage() {
 
       </section>
 
-      {isPlaying && !isPaused && (
+      {isPlaying && !isPaused && !gameOver && (
         <div className="worms-mobile-controls">
 
           <div
@@ -349,6 +361,34 @@ export default function WormsArenaPage() {
               onClick={exitGame}
             >
               EXIT GAME
+            </button>
+          </div>
+        </div>
+      )}
+
+      {gameOver && (
+        <div className="worms-overlay">
+          <div className="worms-modal">
+            <h2>GAME OVER</h2>
+
+            <p>YOUR SCORE</p>
+
+            <h1 style={{ color: "#63E6BE" }}>
+              {finalScore}
+            </h1>
+
+            <button
+              className="worms-play-button"
+              onClick={startGame}
+            >
+              PLAY AGAIN
+            </button>
+
+            <button
+              className="worms-secondary-button"
+              onClick={exitGame}
+            >
+              EXIT ARENA
             </button>
           </div>
         </div>
