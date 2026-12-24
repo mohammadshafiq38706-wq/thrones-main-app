@@ -2237,7 +2237,22 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
           {/* CANVAS */}
 
           <div
-            ref={containerRef}
+                              MAIN MENU
+                </button>
+
+              </div>
+
+            )}
+
+          </div>
+
+
+          {/* MOBILE CONTROLS */}
+
+          {status === "playing" && (
+
+            <div className="mt-6 flex items-center justify-between gap-5">
+ref={containerRef}
             className="relative overflow-hidden rounded-2xl border border-[#63E6BE]/30 bg-black shadow-2xl"
           >
 
@@ -2330,21 +2345,6 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
                   onClick={handleMainMenu}
                   className="mt-3 w-full max-w-xs rounded-xl border border-white/20 p-4 font-bold"
                 >
-                  MAIN MENU
-                </button>
-
-              </div>
-
-            )}
-
-          </div>
-
-
-          {/* MOBILE CONTROLS */}
-
-          {status === "playing" && (
-
-            <div className="mt-6 flex items-center justify-between gap-5">
 
               {/* JOYSTICK */}
 
@@ -2418,7 +2418,13 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 // ============================================
 // LIVE MULTIPLAYER SYNC
 // ============================================
+// ============================================
+// CURRENT MULTIPLAYER ROOM
+// ============================================
 
+const [currentRoom, setCurrentRoom] = useState<{
+  id: string;
+} | null>(null);
 const [remotePlayers, setRemotePlayers] =
   useState<any[]>([]);
 
