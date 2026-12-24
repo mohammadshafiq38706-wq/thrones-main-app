@@ -2234,26 +2234,42 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
           </div>
 
 
-          {/* CANVAS */}
+          
+
+          
+            {/* CANVAS */}
 
           <div
-                              MAIN MENU
-            <button
-  type="button"
-  onClick={() => {
-    setStatus("menu");
-  }}
-  className="rounded-xl bg-[#8B7CFF] px-6 py-3 font-bold text-white transition hover:opacity-90"
->
-  MAIN MENU
-</button>
-                
+            ref={containerRef}
+            className="relative overflow-hidden rounded-2xl border border-[#63E6BE]/30 bg-black shadow-2xl"
+          >
+            <canvas
+              ref={canvasRef}
+              className="block h-auto w-full touch-none"
+            />
 
-        </div>
+            {/* GAME OVER / MAIN MENU */}
+            {status === "gameover" && (
+              <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-5 bg-black/80 p-6">
+                <h2 className="text-3xl font-black text-white">
+                  GAME OVER
+                </h2>
 
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatus("menu");
+                  }}
+                  className="rounded-xl bg-[#8B7CFF] px-6 py-3 font-bold text-white transition hover:opacity-90"
+                >
+                  MAIN MENU
+                </button>
+              </div>
             )}
-
           </div>
+
+
+          
 
 
           {/* MOBILE CONTROLS */}
