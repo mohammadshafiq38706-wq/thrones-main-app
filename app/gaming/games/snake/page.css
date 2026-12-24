@@ -694,3 +694,39 @@ body {
     padding: 20px;
   }
 }
+.worms-sync-status {
+  position: fixed;
+  z-index: 75;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 10px 16px;
+
+  border: 1px solid rgba(99,230,190,.3);
+  border-radius: 30px;
+
+  background: rgba(9,13,24,.9);
+  color: #63e6be;
+
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.worms-sync-status small {
+  color: #98a5bc;
+  margin-left: 5px;
+}
+
+.worms-sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #63e6be;
+  box-shadow: 0 0 10px #63e6be;
+}
