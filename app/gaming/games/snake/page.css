@@ -1,395 +1,253 @@
-@import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap");
-
 .worm-game-page {
-  --worm-bg: #090d18;
-  --worm-purple: #8b7cff;
-  --worm-mint: #63e6be;
-  --worm-white: #f4f7ff;
-  --worm-grey: #98a5bc;
-
   position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100dvh;
   overflow: hidden;
-  background: var(--worm-bg);
-  color: var(--worm-white);
-  font-family: "Inter", sans-serif;
-  isolation: isolate;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  z-index: 9999;
+  background: #090d18;
+  color: #f4f7ff;
+  font-family: Arial, sans-serif;
 }
 
-.worm-game-page * {
-  box-sizing: border-box;
-}
+/* MULTIPLAYER OPEN BUTTON */
 
-.worm-game-canvas {
+.worm-mp-open-button {
   position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  touch-action: none;
-}
-
-.worm-fullscreen-button,
-.worm-pause-button {
-  position: absolute;
-  z-index: 20;
-  border: 1px solid rgba(255,255,255,.15);
-  background: rgba(15,23,40,.82);
-  color: white;
-  backdrop-filter: blur(14px);
+  left: 50%;
+  bottom: 9%;
+  transform: translateX(-50%);
+  z-index: 50;
+  padding: 16px 30px;
+  border: 1px solid rgba(99, 230, 190, 0.5);
+  border-radius: 15px;
+  background: linear-gradient(
+    135deg,
+    #151f31,
+    #252044
+  );
+  color: #63e6be;
+  font-weight: 900;
+  letter-spacing: 1px;
   cursor: pointer;
 }
 
-.worm-fullscreen-button {
-  top: 16px;
-  right: 16px;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  font-size: 25px;
-}
+/* MULTIPLAYER OVERLAY */
 
-.worm-pause-button {
-  top: 16px;
-  right: 68px;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  font-size: 19px;
-}
-
-.worm-hud {
+.worm-multiplayer-overlay {
   position: absolute;
-  z-index: 10;
-  top: 16px;
-  left: 16px;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 12px 16px;
-  border: 1px solid rgba(139,124,255,.2);
-  border-radius: 15px;
-  background: rgba(9,13,24,.8);
-  backdrop-filter: blur(18px);
-}
-
-.worm-hud-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: "Orbitron",sans-serif;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1px;
-}
-
-.worm-brand-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--worm-mint);
-  box-shadow: 0 0 12px var(--worm-mint);
-}
-
-.worm-hud-stats {
-  display: flex;
-  gap: 18px;
-}
-
-.worm-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.worm-stat span,
-.worm-final-score span {
-  font-size: 9px;
-  letter-spacing: 1px;
-  color: var(--worm-grey);
-}
-
-.worm-stat strong {
-  font-family: "Orbitron",sans-serif;
-  font-size: 15px;
-  color: var(--worm-mint);
-}
-
-.worm-overlay {
-  position: absolute;
-  z-index: 30;
   inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(4,7,15,.58);
-  backdrop-filter: blur(8px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow-y: auto;
+  background:
+    radial-gradient(
+      circle at top,
+      rgba(139, 124, 255, 0.16),
+      transparent 45%
+    ),
+    #090d18;
 }
 
-.worm-menu-card {
-  width: min(420px,92vw);
-  padding: 35px 28px;
-  border: 1px solid rgba(139,124,255,.35);
-  border-radius: 25px;
-  background: linear-gradient(145deg,rgba(25,35,57,.97),rgba(9,13,24,.98));
-  box-shadow: 0 25px 80px rgba(0,0,0,.5),0 0 35px rgba(139,124,255,.1);
+.worm-multiplayer-card {
+  width: min(100%, 440px);
+  padding: 30px 24px;
+  border: 1px solid rgba(139, 124, 255, 0.35);
+  border-radius: 24px;
+  background: rgba(21, 31, 49, 0.95);
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.45);
   text-align: center;
 }
 
-.worm-menu-logo {
-  font-family: "Orbitron",sans-serif;
-  font-size: 29px;
+.worm-mp-brand {
+  color: #63e6be;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 5px;
+}
+
+.worm-multiplayer-card h1 {
+  margin: 15px 0 8px;
+  color: #f4f7ff;
+  font-size: 25px;
+  font-weight: 900;
+}
+
+.worm-multiplayer-card p {
+  color: #98a5bc;
+  font-size: 13px;
+}
+
+.worm-mp-primary,
+.worm-mp-secondary {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 16px;
+  border: none;
+  border-radius: 13px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.worm-mp-primary {
+  background: linear-gradient(
+    135deg,
+    #63e6be,
+    #35bd9b
+  );
+  color: #090d18;
+}
+
+.worm-mp-secondary {
+  border: 1px solid #8b7cff;
+  background: #252044;
+  color: #f4f7ff;
+}
+
+.worm-mp-primary:disabled,
+.worm-mp-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.worm-multiplayer-card input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 52px;
+  margin-top: 10px;
+  padding: 0 15px;
+  border: 1px solid rgba(139, 124, 255, 0.4);
+  border-radius: 12px;
+  outline: none;
+  background: #090d18;
+  color: #63e6be;
+  font-size: 17px;
   font-weight: 900;
   letter-spacing: 3px;
+  text-align: center;
 }
 
-.worm-menu-subtitle {
-  margin-top: 8px;
-  font-family: "Orbitron",sans-serif;
+.worm-mp-divider {
+  margin: 25px 0 12px;
+  color: #98a5bc;
   font-size: 11px;
-  letter-spacing: 6px;
-  color: var(--worm-purple);
+  font-weight: 900;
+  letter-spacing: 2px;
 }
 
-.worm-menu-orb {
-  display: grid;
-  place-items: center;
-  width: 90px;
-  height: 90px;
-  margin: 25px auto;
-  border: 1px solid rgba(99,230,190,.4);
-  border-radius: 50%;
-  background: rgba(99,230,190,.08);
-  box-shadow: 0 0 35px rgba(99,230,190,.15);
-  font-size: 42px;
-}
-
-.worm-menu-card h1 {
-  font-family: "Orbitron",sans-serif;
-  font-size: 16px;
-}
-
-.worm-menu-card p {
-  margin: 14px 0 25px;
-  color: var(--worm-grey);
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-.worm-primary-button,
-.worm-secondary-button {
-  width: 100%;
-  min-height: 50px;
-  margin-top: 10px;
-  border-radius: 12px;
-  font-family: "Orbitron",sans-serif;
-  font-size: 12px;
+.worm-mp-back {
+  margin-top: 22px;
+  padding: 10px 20px;
+  border: none;
+  background: transparent;
+  color: #98a5bc;
   font-weight: 800;
   cursor: pointer;
 }
 
-.worm-primary-button {
-  border: 0;
-  background: linear-gradient(100deg,#63e6be,#8b7cff);
-  color: #090d18;
+.worm-mp-error {
+  margin-top: 15px;
+  padding: 12px;
+  border: 1px solid rgba(255, 100, 100, 0.3);
+  border-radius: 10px;
+  background: rgba(255, 70, 70, 0.1);
+  color: #ff9999;
+  font-size: 13px;
 }
 
-.worm-secondary-button {
-  border: 1px solid rgba(139,124,255,.35);
-  background: rgba(139,124,255,.08);
-  color: white;
-}
+/* WAITING ROOM */
 
-.worm-menu-footer {
-  margin-top: 24px;
-  font-size: 9px;
-  letter-spacing: 2px;
-  color: var(--worm-grey);
-}
-
-.worm-small-card {
-  width: min(350px,92vw);
-}
-
-.worm-final-score {
+.worm-room-code {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin: 20px 0;
+  margin: 24px 0;
+  color: #98a5bc;
+  font-size: 12px;
+  letter-spacing: 2px;
 }
 
-.worm-final-score strong {
-  font-family: "Orbitron",sans-serif;
-  font-size: 36px;
-  color: var(--worm-mint);
+.worm-room-code strong {
+  color: #63e6be;
+  font-size: 32px;
+  letter-spacing: 5px;
 }
 
-.worm-gameover-icon {
+.worm-player-count {
   margin-bottom: 15px;
-  font-size: 38px;
+  color: #8b7cff;
+  font-weight: 900;
 }
 
-.worm-mobile-controls {
-  position: absolute;
-  z-index: 15;
-  inset: auto 0 25px;
+.worm-player-list {
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(9, 13, 24, 0.8);
+}
+
+.worm-player-row {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  padding: 0 28px;
-  pointer-events: none;
-}
-
-.worm-joystick {
-  position: relative;
-  width: 112px;
-  height: 112px;
-  border: 1px solid rgba(255,255,255,.2);
-  border-radius: 50%;
-  background: rgba(139,124,255,.13);
-  touch-action: none;
-  pointer-events: auto;
-}
-
-.worm-joystick-stick {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 48px;
-  height: 48px;
-  margin: -24px;
-  border: 1px solid rgba(99,230,190,.7);
-  border-radius: 50%;
-  background: linear-gradient(145deg,#63e6be,#8b7cff);
-  box-shadow: 0 0 20px rgba(99,230,190,.35);
-  pointer-events: none;
-}
-
-.worm-boost-button {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
   align-items: center;
-  gap: 5px;
-  width: 82px;
-  height: 82px;
-  border: 1px solid rgba(255,180,80,.5);
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 8px;
+  border-bottom: 1px solid rgba(139, 124, 255, 0.12);
+  font-size: 12px;
+}
+
+.worm-player-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 9px;
   border-radius: 50%;
-  background: rgba(255,150,50,.16);
-  color: #ffbd68;
-  font-size: 10px;
-  pointer-events: auto;
-  touch-action: none;
+  background: #252044;
+  color: #63e6be;
 }
 
-.worm-boost-button span {
-  font-size: 25px;
+.worm-player-id {
+  color: #f4f7ff;
+  font-weight: 900;
 }
 
-.worm-boost-button.boost-active {
-  background: rgba(255,160,50,.4);
-  box-shadow: 0 0 30px rgba(255,160,50,.35);
-}
-
-.worm-desktop-hint {
-  position: absolute;
-  z-index: 10;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 20px;
-  color: rgba(244,247,255,.5);
+.worm-host-badge {
+  margin-left: 7px;
+  color: #8b7cff;
   font-size: 9px;
-  letter-spacing: 1px;
-  white-space: nowrap;
+  font-weight: 900;
 }
 
-@media (min-width:900px) {
-  .worm-mobile-controls {
-    display: none;
-  }
+.worm-ready {
+  color: #63e6be;
+  font-weight: 900;
 }
 
-@media (max-width:899px) {
-  .worm-desktop-hint {
-    display: none;
-  }
-
-  .worm-hud {
-    top: 12px;
-    left: 12px;
-    gap: 12px;
-    padding: 9px 11px;
-  }
-
-  .worm-hud-brand {
-    font-size: 9px;
-  }
-
-  .worm-hud-stats {
-    gap: 10px;
-  }
-
-  .worm-stat strong {
-    font-size: 12px;
-  }
-
-  .worm-stat span {
-    font-size: 8px;
-  }
-
-  .worm-fullscreen-button,
-  .worm-pause-button {
-    top: 12px;
-    width: 36px;
-    height: 36px;
-  }
-
-  .worm-fullscreen-button {
-    right: 12px;
-  }
-
-  .worm-pause-button {
-    right: 56px;
-  }
+.worm-not-ready {
+  color: #98a5bc;
+  font-weight: 900;
 }
 
-@media (max-height:500px) {
-  .worm-mobile-controls {
-    bottom: 12px;
+.worm-waiting-message {
+  margin-top: 18px;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .worm-multiplayer-card {
+    padding: 25px 18px;
   }
 
-  .worm-joystick {
-    width: 90px;
-    height: 90px;
+  .worm-multiplayer-card h1 {
+    font-size: 21px;
   }
 
-  .worm-joystick-stick {
-    width: 40px;
-    height: 40px;
-    margin: -20px;
-  }
-
-  .worm-boost-button {
-    width: 68px;
-    height: 68px;
-  }
-
-  .worm-menu-card {
-    padding: 20px;
-  }
-
-  .worm-menu-orb {
-    width: 55px;
-    height: 55px;
-    margin: 12px auto;
-    font-size: 28px;
+  .worm-room-code strong {
+    font-size: 27px;
   }
 }
