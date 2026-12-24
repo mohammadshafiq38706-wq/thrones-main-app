@@ -1,27 +1,47 @@
 "use client";
 
+import useGameEngine from "../hooks/useGameEngine";
+
 type Props = {
   running: boolean;
+  direction: number | null;
+  boosting: boolean;
+  onGameOver: () => void;
+  onScoreChange: (score: number, length: number) => void;
 };
 
-export default function GameCanvas({ running }: Props) {
+export default function GameCanvas({
+  running,
+  direction,
+  boosting,
+  onGameOver,
+  onScoreChange,
+}: Props) {
+  const {
+    canvasRef,
+    score,
+    length,
+    gameOver,
+  } = useGameEngine(
+    running,
+    direction,
+    boosting
+  );
+
+  React.useEffect(() => {
+    onScoreChange(score, length);
+  }, [score, length, onScoreChange]);
+
+  React.useEffect(() => {
+    if (gameOver) onGameOver();
+  }, [gameOver, onGameOver]);
+
   return (
-    <div className="worm-arena">
-      <div className="worm-arena-grid" />
-
-      <div className="worm-arena-glow" />
-
-      <div className="worm-arena-center">
-        {!running && (
-          <div className="worm-arena-watermark">
-            THRONES
-          </div>
-        )}
-      </div>
-
-      <div className="worm-arena-status">
-        {running ? "ARENA ACTIVE" : "ARENA READY"}
-      </div>
-    </div>
+    <canvas
+      ref={canvasRef}
+      className="worm-game-canvas"
+    />
   );
 }
+
+import React from "react";
