@@ -968,8 +968,7 @@ export default function WormsArenaPage() {
   // JOIN MULTIPLAYER ROOM
   // ===================================================
 
-  const joinMultiplayerRoom = useCallback(
-    async () => {
+  const joinMultiplayerRoom = useCallback(async (roomId?: string) => {
 
       if (!currentUserId) {
 
