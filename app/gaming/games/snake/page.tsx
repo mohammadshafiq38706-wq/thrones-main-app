@@ -106,7 +106,6 @@ export default function WormsArenaPage() {
   const {
     remotePositions,
     syncError,
-    refreshPositions,
   } = useMultiplayerSync({
     roomId: activeRoom?.id || null,
     gameState,
@@ -178,7 +177,7 @@ export default function WormsArenaPage() {
     }
   }, [gameState, resume]);
 
-  // BACKEND CONFIRMED ROOM START
+  // MULTIPLAYER ROOM START
 
   const handleMultiplayerStart = useCallback(
     (room: WormRoom) => {
@@ -215,13 +214,14 @@ export default function WormsArenaPage() {
 
       <OrientationGuard />
 
-      {/* GAME ARENA */}
+      {/* GAME ARENA + REMOTE PLAYERS */}
 
       <div className="worms-arena-wrapper">
         <GameArena
           gameState={gameState}
           width={viewport.width}
           height={viewport.height}
+          remotePositions={remotePositions}
         />
       </div>
 
@@ -233,7 +233,9 @@ export default function WormsArenaPage() {
           className="worms-open-multiplayer"
           onClick={openMultiplayer}
         >
-          <span className="worms-multiplayer-icon">🌐</span>
+          <span className="worms-multiplayer-icon">
+            🌐
+          </span>
 
           <span className="worms-multiplayer-text">
             MULTIPLAYER
@@ -276,7 +278,7 @@ export default function WormsArenaPage() {
         </div>
       )}
 
-      {/* MULTIPLAYER ROOM START NOTICE */}
+      {/* MULTIPLAYER NOTICE */}
 
       {multiplayerNotice && !showMultiplayer && (
         <div className="worms-multiplayer-notice">
@@ -285,9 +287,8 @@ export default function WormsArenaPage() {
           <p>{multiplayerNotice}</p>
 
           <button
-            onClick={() => {
-              setMultiplayerNotice("");
-            }}
+            type="button"
+            onClick={() => setMultiplayerNotice("")}
           >
             CLOSE
           </button>
