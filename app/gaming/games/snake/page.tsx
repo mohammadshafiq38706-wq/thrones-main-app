@@ -363,7 +363,7 @@ export default function WormsArenaPage() {
         setIsFullscreen(true);
 
         try {
-          await screen.orientation?.lock("landscape");
+          await (screen.orientation as any)?.lock?.("landscape");
         } catch {
           // Orientation lock is not supported everywhere.
         }
