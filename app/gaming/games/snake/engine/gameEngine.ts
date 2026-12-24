@@ -32,12 +32,18 @@ import {
 } from "./camera";
 
 // =====================================
-// CONSTANTS
+// CONFIGURATION
 // =====================================
 
-const FOOD_RESPAWN_INTERVAL = 500;
-const MAX_FOOD_DROPS_PER_EVENT = 100;
-const BOOST_MINIMUM_LENGTH = 10;
+const FOOD_RESPAWN_INTERVAL =
+  GAME_CONFIG.food.spawnInterval;
+
+const MAX_FOOD_DROPS =
+  GAME_CONFIG.food.maxDroppedFood;
+
+const BOOST_MINIMUM_LENGTH =
+  GAME_CONFIG.boost.minBoostLength ??
+  GAME_CONFIG.worm.minimumLength;
 
 // =====================================
 // CREATE INITIAL GAME
@@ -70,6 +76,7 @@ export function createGameState(
 
   return {
     status: "playing",
+
     mode: "solo",
 
     arena,
@@ -97,6 +104,30 @@ export function createGameState(
 }
 
 // =====================================
+// CREATE DEATH FOOD
+// =====================================
+
+function dropPlayerFood(
+  player: Worm,
+  foods: GameState["foods"]
+) {
+  const dropCount = Math.min(
+    Math.max(0, player.length),
+    MAX_FOOD_DROPS
+  );
+
+  const dropped = createDroppedFood(
+    player,
+    dropCount
+  );
+
+  return [
+    ...foods,
+    ...dropped,
+  ];
+}
+
+// =====================================
 // UPDATE GAME
 // =====================================
 
@@ -108,6 +139,7 @@ export function updateGame(
   viewportHeight: number,
   isMobile: boolean
 ): GameState {
+  // Stop updates when game is not active.
   if (
     state.status !== "playing" ||
     state.gameOver ||
@@ -116,12 +148,18 @@ export function updateGame(
     return state;
   }
 
+  // Prevent large frame jumps.
   const dt = Math.min(
     Math.max(0, deltaTime),
     GAME_CONFIG.performance.maximumDeltaTime
   );
 
-  if (dt === 0) return state;
+  if (dt <= 0) {
+    return state;
+  }
+
+  const nextElapsedTime =
+    state.elapsedTime + dt;
 
   let player = updateWormMovement(
     state.player,
@@ -142,9 +180,6 @@ export function updateGame(
   // =====================================
 
   if (player.boosting) {
-    const nextElapsed =
-      state.elapsedTime + dt;
-
     const interval =
       GAME_CONFIG.boost.lengthLossInterval;
 
@@ -153,14 +188,30 @@ export function updateGame(
     );
 
     const currentTick = Math.floor(
-      nextElapsed / interval
+      nextElapsedTime / interval
     );
 
-    if (currentTick > previousTick) {
-      if (
-        player.length > BOOST_MINIMUM_LENGTH
+    const crossedTick =
+      currentTick - previousTick;
+
+    if (
+      crossedTick > 0 &&
+      player.length > BOOST_MINIMUM_LENGTH
+    ) {
+      // Handle multiple crossed ticks safely.
+      for (
+        let tick = 0;
+        tick < crossedTick;
+        tick++
       ) {
-        const previousLength = player.length;
+        if (
+          player.length <= BOOST_MINIMUM_LENGTH
+        ) {
+          break;
+        }
+
+        const previousLength =
+          player.length;
 
         player = applyBoostLengthLoss(
           player,
@@ -173,7 +224,10 @@ export function updateGame(
         if (lostLength > 0) {
           const dropped = createDroppedFood(
             player,
-            lostLength
+            Math.min(
+              lostLength,
+              MAX_FOOD_DROPS
+            )
           );
 
           foods = [
@@ -208,15 +262,16 @@ export function updateGame(
   );
 
   // =====================================
-  // TIMED FOOD RESPAWN
+  // FOOD RESPAWN
   // =====================================
 
   const previousRespawnTick = Math.floor(
-    state.elapsedTime / FOOD_RESPAWN_INTERVAL
+    state.elapsedTime /
+      FOOD_RESPAWN_INTERVAL
   );
 
   const currentRespawnTick = Math.floor(
-    (state.elapsedTime + dt) /
+    nextElapsedTime /
       FOOD_RESPAWN_INTERVAL
   );
 
@@ -239,70 +294,56 @@ export function updateGame(
   if (checkSelfCollision(player)) {
     player = killWorm(player);
 
-    const dropped = createDroppedFood(
+    foods = dropPlayerFood(
       player,
-      Math.min(
-        player.length,
-        MAX_FOOD_DROPS_PER_EVENT
-      )
+      foods
     );
-
-    foods = [
-      ...foods,
-      ...dropped,
-    ];
   }
 
   // =====================================
-  // REMOTE WORM COLLISION
+  // REMOTE PLAYER COLLISION
   // =====================================
 
-  if (player.alive && remotePlayers.length > 0) {
+  if (
+    player.alive &&
+    remotePlayers.length > 0
+  ) {
     const collision = getWormCollision(
       player,
       remotePlayers
     );
 
-    if (collision.collided) {
-      if (
-        collision.victim?.id === player.id
-      ) {
-        player = killWorm(player);
+    if (
+      collision.collided &&
+      collision.victim?.id === player.id
+    ) {
+      // Local player collision.
+      player = killWorm(player);
 
-        const dropped = createDroppedFood(
-          player,
-          Math.min(
-            player.length,
-            MAX_FOOD_DROPS_PER_EVENT
-          )
-        );
-
-        foods = [
-          ...foods,
-          ...dropped,
-        ];
-
-        // Do not award a client-side
-        // authoritative kill or reward.
-      } else if (collision.victim) {
-        remotePlayers = remotePlayers.map(
-          remote =>
-            remote.id === collision.victim?.id
-              ? killWorm(remote)
-              : remote
-        );
-
-        if (
-          collision.killer?.id === player.id
-        ) {
-          kills += 1;
-          player = {
-            ...player,
-            kills: player.kills + 1,
-          };
-        }
-      }
+      foods = dropPlayerFood(
+        player,
+        foods
+      );
     }
+
+    /*
+      IMPORTANT:
+
+      Remote player death and kill rewards
+      must be decided by the authoritative
+      multiplayer/server system.
+
+      This client-side engine must NOT:
+
+      - Kill remote players locally.
+      - Award verified kills.
+      - Award contest points.
+      - Approve match scores.
+      - Generate wallet rewards.
+
+      Remote player state comes from the
+      multiplayer synchronization layer.
+    */
   }
 
   // =====================================
@@ -340,8 +381,7 @@ export function updateGame(
 
     totalScore: player.score,
 
-    elapsedTime:
-      state.elapsedTime + dt,
+    elapsedTime: nextElapsedTime,
 
     kills,
 
@@ -365,6 +405,7 @@ export function pauseGame(
 
   return {
     ...state,
+
     status: "paused",
   };
 }
@@ -382,6 +423,7 @@ export function resumeGame(
 
   return {
     ...state,
+
     status: "playing",
   };
 }
