@@ -25,14 +25,10 @@ type GameStatus =
 
 export default function SnakeArenaPage() {
   const [status, setStatus] = useState<GameStatus>("menu");
-
   const [score, setScore] = useState(0);
   const [length, setLength] = useState(18);
-
   const [boosting, setBoosting] = useState(false);
   const [direction, setDirection] = useState<number | null>(null);
-
-  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const startGame = useCallback(() => {
     setScore(0);
@@ -66,7 +62,7 @@ export default function SnakeArenaPage() {
 
           await orientation.lock?.("landscape");
         } catch {
-          // Browser may not support orientation locking.
+          // Orientation lock may not be supported.
         }
       } else {
         await document.exitFullscreen();
@@ -77,46 +73,65 @@ export default function SnakeArenaPage() {
   }, []);
 
   useEffect(() => {
-    const updateFullscreen = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (status !== "playing") {
+        if (e.code === "Enter" && status === "menu") {
+          startGame();
+        }
+        return;
+      }
+
+      switch (e.code) {
+        case "ArrowUp":
+        case "KeyW":
+          e.preventDefault();
+          setDirection(-Math.PI / 2);
+          break;
+
+        case "ArrowDown":
+        case "KeyS":
+          e.preventDefault();
+          setDirection(Math.PI / 2);
+          break;
+
+        case "ArrowLeft":
+        case "KeyA":
+          e.preventDefault();
+          setDirection(Math.PI);
+          break;
+
+        case "ArrowRight":
+        case "KeyD":
+          e.preventDefault();
+          setDirection(0);
+          break;
+
+        case "Space":
+          e.preventDefault();
+          setBoosting(true);
+          break;
+
+        case "Escape":
+          togglePause();
+          break;
+      }
     };
 
-    document.addEventListener(
-      "fullscreenchange",
-      updateFullscreen
-    );
-
-    return () => {
-      document.removeEventListener(
-        "fullscreenchange",
-        updateFullscreen
-      );
-    };
-  }, []);
-
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.repeat) return;
-
-      if (e.code === "Escape" && status === "playing") {
-        togglePause();
-      }
-
-      if (e.code === "Space" && status === "playing") {
-        e.preventDefault();
-        setBoosting(true);
-      }
-
-      if (e.code === "Enter" && status === "menu") {
-        startGame();
-      }
-    }
-
-    function handleKeyUp(e: KeyboardEvent) {
+    const handleKeyUp = (e: KeyboardEvent) => {
       if (e.code === "Space") {
         setBoosting(false);
       }
-    }
+
+      if (
+        [
+          "ArrowUp", "ArrowDown",
+          "ArrowLeft", "ArrowRight",
+          "KeyW", "KeyA", "KeyS", "KeyD",
+        ].includes(e.code)
+      ) {
+        setDirection(null);
+      }
+    };
 
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
@@ -125,7 +140,7 @@ export default function SnakeArenaPage() {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [status, togglePause, startGame]);
+  }, [status, startGame, togglePause]);
 
   const handleScoreChange = useCallback(
     (newScore: number, newLength: number) => {
@@ -149,9 +164,7 @@ export default function SnakeArenaPage() {
         onScoreChange={handleScoreChange}
       />
 
-      <FullscreenButton
-        onFullscreen={toggleFullscreen}
-      />
+      <FullscreenButton onFullscreen={toggleFullscreen} />
 
       {status === "playing" && (
         <>
@@ -169,9 +182,7 @@ export default function SnakeArenaPage() {
           </button>
 
           <div className="worm-mobile-controls">
-            <MobileJoystick
-              onMove={setDirection}
-            />
+            <MobileJoystick onMove={setDirection} />
 
             <BoostButton
               boosting={boosting}
@@ -180,7 +191,7 @@ export default function SnakeArenaPage() {
           </div>
 
           <div className="worm-desktop-hint">
-            MOVE: MOUSE
+            MOVE: WASD / ARROW KEYS
             <span>BOOST: SPACE</span>
             <span>PAUSE: ESC</span>
           </div>
