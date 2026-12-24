@@ -1,293 +1,591 @@
-.worm-game-page {
+/* =========================================
+   THRONES WORMS ARENA
+   MIDNIGHT ROYAL DESIGN
+========================================= */
+
+:root {
+  --worms-bg: #090D18;
+  --worms-purple: #8B7CFF;
+  --worms-mint: #63E6BE;
+  --worms-white: #F4F7FF;
+  --worms-navy: #151F31;
+  --worms-grey: #98A5BC;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--worms-bg);
+}
+
+/* =========================================
+   MAIN PAGE
+========================================= */
+
+.thrones-worms-page {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  background: #090d18;
-  color: #f4f7ff;
+  background: var(--worms-bg);
+  color: var(--worms-white);
   font-family: Arial, sans-serif;
+  isolation: isolate;
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* MULTIPLAYER OPEN BUTTON */
-
-.worm-mp-open-button {
-  position: absolute;
-  left: 50%;
-  bottom: 9%;
-  transform: translateX(-50%);
-  z-index: 50;
-  padding: 16px 30px;
-  border: 1px solid rgba(99, 230, 190, 0.5);
-  border-radius: 15px;
-  background: linear-gradient(
-    135deg,
-    #151f31,
-    #252044
-  );
-  color: #63e6be;
-  font-weight: 900;
-  letter-spacing: 1px;
-  cursor: pointer;
-}
-
-/* MULTIPLAYER OVERLAY */
-
-.worm-multiplayer-overlay {
+.worms-arena-wrapper {
   position: absolute;
   inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-  overflow-y: auto;
-  background:
-    radial-gradient(
-      circle at top,
-      rgba(139, 124, 255, 0.16),
-      transparent 45%
-    ),
-    #090d18;
+  overflow: hidden;
+  background: var(--worms-bg);
 }
 
-.worm-multiplayer-card {
-  width: min(100%, 440px);
-  padding: 30px 24px;
-  border: 1px solid rgba(139, 124, 255, 0.35);
-  border-radius: 24px;
-  background: rgba(21, 31, 49, 0.95);
-  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.45);
-  text-align: center;
-}
-
-.worm-mp-brand {
-  color: #63e6be;
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 5px;
-}
-
-.worm-multiplayer-card h1 {
-  margin: 15px 0 8px;
-  color: #f4f7ff;
-  font-size: 25px;
-  font-weight: 900;
-}
-
-.worm-multiplayer-card p {
-  color: #98a5bc;
-  font-size: 13px;
-}
-
-.worm-mp-primary,
-.worm-mp-secondary {
+.thrones-game-canvas {
+  display: block;
   width: 100%;
-  min-height: 52px;
-  margin-top: 16px;
-  border: none;
-  border-radius: 13px;
-  font-weight: 900;
-  letter-spacing: 1px;
-  cursor: pointer;
+  height: 100%;
+  touch-action: none;
 }
 
-.worm-mp-primary {
-  background: linear-gradient(
-    135deg,
-    #63e6be,
-    #35bd9b
-  );
-  color: #090d18;
-}
+/* =========================================
+   LOADING
+========================================= */
 
-.worm-mp-secondary {
-  border: 1px solid #8b7cff;
-  background: #252044;
-  color: #f4f7ff;
-}
-
-.worm-mp-primary:disabled,
-.worm-mp-secondary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.worm-multiplayer-card input {
-  box-sizing: border-box;
-  width: 100%;
-  height: 52px;
-  margin-top: 10px;
-  padding: 0 15px;
-  border: 1px solid rgba(139, 124, 255, 0.4);
-  border-radius: 12px;
-  outline: none;
-  background: #090d18;
-  color: #63e6be;
-  font-size: 17px;
-  font-weight: 900;
-  letter-spacing: 3px;
-  text-align: center;
-}
-
-.worm-mp-divider {
-  margin: 25px 0 12px;
-  color: #98a5bc;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 2px;
-}
-
-.worm-mp-back {
-  margin-top: 22px;
-  padding: 10px 20px;
-  border: none;
-  background: transparent;
-  color: #98a5bc;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.worm-mp-error {
-  margin-top: 15px;
-  padding: 12px;
-  border: 1px solid rgba(255, 100, 100, 0.3);
-  border-radius: 10px;
-  background: rgba(255, 70, 70, 0.1);
-  color: #ff9999;
-  font-size: 13px;
-}
-
-/* WAITING ROOM */
-
-.worm-room-code {
+.worms-loading {
+  position: fixed;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin: 24px 0;
-  color: #98a5bc;
-  font-size: 12px;
-  letter-spacing: 2px;
+  justify-content: center;
+  align-items: center;
+  background: var(--worms-bg);
+  color: var(--worms-white);
 }
 
-.worm-room-code strong {
-  color: #63e6be;
-  font-size: 32px;
+.worms-loading-logo {
+  font-size: 65px;
+  color: var(--worms-purple);
+  text-shadow: 0 0 30px var(--worms-purple);
+}
+
+.worms-loading h1 {
+  margin: 12px 0 5px;
   letter-spacing: 5px;
 }
 
-.worm-player-count {
-  margin-bottom: 15px;
-  color: #8b7cff;
-  font-weight: 900;
+.worms-loading p {
+  color: var(--worms-grey);
 }
 
-.worm-player-list {
-  max-height: 260px;
-  overflow-y: auto;
-  padding: 10px;
-  border-radius: 14px;
-  background: rgba(9, 13, 24, 0.8);
+.worms-loading-bar {
+  width: 180px;
+  height: 5px;
+  margin-top: 20px;
+  border-radius: 20px;
+  background: var(--worms-navy);
+  overflow: hidden;
 }
 
-.worm-player-row {
+.worms-loading-bar span {
+  display: block;
+  width: 45%;
+  height: 100%;
+  background: var(--worms-mint);
+  animation: wormsLoading 1.2s infinite ease-in-out;
+}
+
+@keyframes wormsLoading {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(230%);
+  }
+}
+
+/* =========================================
+   GAME HUD
+========================================= */
+
+.thrones-game-hud {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 20px;
+}
+
+.hud-brand {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  padding: 13px 8px;
-  border-bottom: 1px solid rgba(139, 124, 255, 0.12);
-  font-size: 12px;
+  padding: 9px 14px;
+  border: 1px solid rgba(139, 124, 255, 0.3);
+  border-radius: 14px;
+  background: rgba(9, 13, 24, 0.82);
+  backdrop-filter: blur(14px);
 }
 
-.worm-player-number {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  margin-right: 9px;
-  border-radius: 50%;
-  background: #252044;
-  color: #63e6be;
+.hud-brand-icon {
+  font-size: 30px;
+  color: var(--worms-purple);
 }
 
-.worm-player-id {
-  color: #f4f7ff;
-  font-weight: 900;
-}
-
-.worm-host-badge {
-  margin-left: 7px;
-  color: #8b7cff;
-  font-size: 9px;
-  font-weight: 900;
-}
-
-.worm-ready {
-  color: #63e6be;
-  font-weight: 900;
-}
-
-.worm-not-ready {
-  color: #98a5bc;
-  font-weight: 900;
-}
-
-.worm-waiting-message {
-  margin-top: 18px;
-}
-
-/* MOBILE */
-
-@media (max-width: 600px) {
-  .worm-multiplayer-card {
-    padding: 25px 18px;
-  }
-
-  .worm-multiplayer-card h1 {
-    font-size: 21px;
-  }
-
-  .worm-room-code strong {
-    font-size: 27px;
-  }
-}
-.worm-canvas-container {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-
-.worm-game-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.hud-brand strong {
   display: block;
+  font-size: 14px;
+  letter-spacing: 2px;
 }
 
-.worm-remote-layer {
+.hud-brand small {
+  display: block;
+  margin-top: 3px;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--worms-mint);
+}
+
+.hud-pause-button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 13px;
+  background: rgba(9,13,24,0.85);
+  color: white;
+  font-size: 20px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* =========================================
+   SCORE STATS
+========================================= */
+
+.hud-stats {
   position: absolute;
-  inset: 0;
+  top: 85px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+}
+
+.hud-stat {
+  min-width: 75px;
+  padding: 9px 13px;
+  text-align: center;
+  border: 1px solid rgba(139,124,255,0.22);
+  border-radius: 12px;
+  background: rgba(9,13,24,0.82);
+  backdrop-filter: blur(12px);
+}
+
+.hud-stat small {
+  display: block;
+  font-size: 9px;
+  color: var(--worms-grey);
+  letter-spacing: 1px;
+}
+
+.hud-stat strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 17px;
+  color: var(--worms-mint);
+}
+
+.hud-bottom {
+  position: absolute;
+  top: 150px;
+  right: 20px;
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--worms-grey);
+}
+
+.hud-live {
+  color: var(--worms-mint);
+}
+
+/* =========================================
+   MOBILE CONTROLS
+========================================= */
+
+.mobile-controls {
+  position: absolute;
+  inset: auto 0 0;
+  height: 190px;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.mobile-joystick {
+  position: absolute;
+  bottom: 25px;
+  width: 125px;
+  height: 125px;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.joystick-left {
+  left: 25px;
+}
+
+.joystick-right {
+  right: 25px;
+}
+
+.joystick-ring {
+  position: relative;
   width: 100%;
   height: 100%;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 2;
+  border: 2px solid rgba(139,124,255,0.5);
+  border-radius: 50%;
+  background: rgba(21,31,49,0.55);
+  box-shadow:
+    0 0 20px rgba(139,124,255,0.12),
+    inset 0 0 20px rgba(139,124,255,0.1);
 }
 
-.worm-online-count {
-  position: fixed;
+.joystick-stick {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px;
+  border: 2px solid rgba(255,255,255,0.5);
+  border-radius: 50%;
+  background: var(--worms-purple);
+  box-shadow: 0 0 18px rgba(139,124,255,0.5);
+  pointer-events: none;
+}
+
+/* =========================================
+   BOOST BUTTON
+========================================= */
+
+.boost-button {
+  position: absolute;
+  right: 35px;
+  bottom: 170px;
+  width: 78px;
+  height: 78px;
+  border: 2px solid rgba(99,230,190,0.65);
+  border-radius: 50%;
+  background: rgba(21,31,49,0.9);
+  color: var(--worms-mint);
+  font-weight: bold;
+  font-size: 11px;
+  box-shadow: 0 0 20px rgba(99,230,190,0.18);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.boost-button span {
+  display: block;
+  font-size: 27px;
+  margin-bottom: 3px;
+}
+
+.boost-active {
+  background: rgba(99,230,190,0.25);
+  box-shadow: 0 0 30px rgba(99,230,190,0.55);
+}
+
+/* =========================================
+   FULLSCREEN
+========================================= */
+
+.fullscreen-button {
+  position: absolute;
+  right: 20px;
   top: 75px;
-  right: 18px;
   z-index: 20;
-  padding: 9px 15px;
-  border: 1px solid rgba(99, 230, 190, 0.35);
-  border-radius: 12px;
-  background: rgba(9, 13, 24, 0.85);
-  color: #63E6BE;
-  font-size: 12px;
-  font-weight: 800;
+  padding: 10px 14px;
+  border: 1px solid rgba(139,124,255,0.35);
+  border-radius: 10px;
+  background: rgba(9,13,24,0.85);
+  color: white;
+  font-size: 11px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* =========================================
+   PAUSE / GAME OVER
+========================================= */
+
+.game-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(4,7,15,0.78);
   backdrop-filter: blur(12px);
+}
+
+.game-menu-card {
+  width: min(360px, 100%);
+  padding: 30px 25px;
+  text-align: center;
+  border: 1px solid rgba(139,124,255,0.35);
+  border-radius: 24px;
+  background: linear-gradient(
+    145deg,
+    #151F31,
+    #090D18
+  );
+  box-shadow: 0 20px 80px rgba(0,0,0,0.5);
+}
+
+.menu-crown {
+  font-size: 45px;
+  color: var(--worms-purple);
+}
+
+.game-menu-card h2 {
+  margin: 12px 0;
+  letter-spacing: 2px;
+}
+
+.game-menu-card p {
+  color: var(--worms-grey);
+  font-size: 13px;
+}
+
+.primary-game-button,
+.secondary-game-button,
+.text-game-button {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+  border-radius: 12px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.primary-game-button {
+  border: none;
+  background: var(--worms-mint);
+  color: #090D18;
+}
+
+.secondary-game-button {
+  border: 1px solid var(--worms-purple);
+  background: transparent;
+  color: white;
+}
+
+.text-game-button {
+  border: none;
+  background: transparent;
+  color: var(--worms-grey);
+}
+
+.gameover-stats {
+  display: flex;
+  justify-content: center;
+  gap: 35px;
+  margin: 25px 0;
+}
+
+.gameover-stats small {
+  display: block;
+  font-size: 10px;
+  color: var(--worms-grey);
+}
+
+.gameover-stats strong {
+  display: block;
+  margin-top: 7px;
+  font-size: 25px;
+  color: var(--worms-mint);
+}
+
+/* =========================================
+   LANDSCAPE OVERLAY
+========================================= */
+
+.orientation-guard {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #090D18;
+  text-align: center;
+}
+
+.orientation-content {
+  max-width: 320px;
+  padding: 25px;
+}
+
+.orientation-icon {
+  display: block;
+  font-size: 60px;
+  transform: rotate(-90deg);
+}
+
+.orientation-content h2 {
+  color: var(--worms-white);
+}
+
+.orientation-content p {
+  color: var(--worms-grey);
+  line-height: 1.6;
+}
+
+.orientation-content strong {
+  display: inline-block;
+  margin-top: 15px;
+  color: var(--worms-mint);
+  letter-spacing: 2px;
+}
+
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
+
+@media (max-width: 900px) {
+  .hud-top {
+    padding: 8px 12px;
+  }
+
+  .hud-brand {
+    padding: 6px 9px;
+  }
+
+  .hud-brand-icon {
+    font-size: 23px;
+  }
+
+  .hud-brand strong {
+    font-size: 11px;
+  }
+
+  .hud-brand small {
+    font-size: 8px;
+  }
+
+  .hud-pause-button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .hud-stats {
+    top: 60px;
+    gap: 5px;
+  }
+
+  .hud-stat {
+    min-width: 53px;
+    padding: 6px 8px;
+  }
+
+  .hud-stat small {
+    font-size: 8px;
+  }
+
+  .hud-stat strong {
+    font-size: 13px;
+  }
+
+  .hud-bottom {
+    top: 105px;
+    right: 12px;
+    font-size: 9px;
+  }
+
+  .fullscreen-button {
+    top: auto;
+    right: 12px;
+    bottom: 15px;
+    font-size: 9px;
+    padding: 8px;
+  }
+
+  .mobile-joystick {
+    width: 105px;
+    height: 105px;
+    bottom: 15px;
+  }
+
+  .joystick-left {
+    left: 15px;
+  }
+
+  .joystick-right {
+    right: 15px;
+  }
+
+  .boost-button {
+    width: 65px;
+    height: 65px;
+    right: 25px;
+    bottom: 135px;
+    font-size: 9px;
+  }
+
+  .boost-button span {
+    font-size: 22px;
+  }
+}
+
+/* =========================================
+   SMALL LANDSCAPE PHONES
+========================================= */
+
+@media (max-height: 450px) and (orientation: landscape) {
+  .mobile-controls {
+    height: 135px;
+  }
+
+  .mobile-joystick {
+    width: 88px;
+    height: 88px;
+    bottom: 10px;
+  }
+
+  .joystick-stick {
+    width: 36px;
+    height: 36px;
+    margin: -18px;
+  }
+
+  .boost-button {
+    width: 58px;
+    height: 58px;
+    bottom: 105px;
+  }
+
+  .hud-stats {
+    top: 52px;
+  }
+
+  .hud-bottom {
+    top: 96px;
+  }
 }
