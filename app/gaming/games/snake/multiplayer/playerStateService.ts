@@ -1,30 +1,9 @@
 import { supabase } from "../../../../lib/supabase";
 
-export interface WormPlayerState {
-  room_id: string;
-  user_id: string;
-  x: number;
-  y: number;
-  direction_x: number;
-  direction_y: number;
-  alive: boolean;
-  updated_at: string;
-}
+import { WormPlayerPosition } from "./multiplayerTypes";
 
-export async function getRoomPlayerStates(
-  roomId: string
-): Promise<WormPlayerState[]> {
-  const { data, error } = await supabase
-    .from("worm_room_player_states")
-    .select("*")
-    .eq("room_id", roomId);
-
-  if (error) throw error;
-
-  return (data || []) as WormPlayerState[];
-}
-
-export async function updateMyPlayerPosition(
+// SEND PLAYER POSITION
+export async function sendPlayerPosition(
   roomId: string,
   x: number,
   y: number,
@@ -44,5 +23,21 @@ export async function updateMyPlayerPosition(
     }
   );
 
+  if (error) {
+    throw error;
+  }
+}
+
+// GET ALL PLAYER POSITIONS
+export async function fetchPlayerPositions(
+  roomId: string
+): Promise<WormPlayerPosition[]> {
+  const { data, error } = await supabase
+    .from("worm_room_player_states")
+    .select("*")
+    .eq("room_id", roomId);
+
   if (error) throw error;
+
+  return (data || []) as WormPlayerPosition[];
 }
