@@ -1,7 +1,26 @@
+"use client";
+
 import type {
   Food,
   Camera,
 } from "../config/gameTypes";
+
+import { GAME_CONFIG } from "../config/gameConfig";
+
+const FOOD_EMOJIS: Record<string, string> = {
+  burger: "🍔",
+  pizza: "🍕",
+  hotdog: "🌭",
+  donut: "🍩",
+  cake: "🍰",
+  strawberry: "🍓",
+  orange: "🍊",
+  watermelon: "🍉",
+  grapes: "🍇",
+  candy: "🍬",
+  lollipop: "🍭",
+  pellet: "●",
+};
 
 export function drawFoods(
   ctx: CanvasRenderingContext2D,
@@ -10,44 +29,41 @@ export function drawFoods(
   viewportWidth: number,
   viewportHeight: number
 ) {
-  const emojis: Record<string, string> = {
-    burger: "🍔",
-    pizza: "🍕",
-    hotdog: "🌭",
-    donut: "🍩",
-    cake: "🍰",
-    strawberry: "🍓",
-    orange: "🍊",
-    watermelon: "🍉",
-    grapes: "🍇",
-    candy: "🍬",
-    lollipop: "🍭",
-    pellet: "●",
-  };
+  const zoom = Math.max(0.1, camera.zoom);
+
+  const pixelPadding = 60;
 
   for (const food of foods) {
     const x =
-      (food.x - camera.x) * camera.zoom +
+      (food.x - camera.x) * zoom +
       viewportWidth / 2;
 
     const y =
-      (food.y - camera.y) * camera.zoom +
+      (food.y - camera.y) * zoom +
       viewportHeight / 2;
 
-    const radius = food.radius * camera.zoom;
+    const radius = Math.max(
+      2,
+      food.radius * zoom
+    );
 
-    // Don't draw food outside visible viewport.
+    // Skip foods outside visible screen.
     if (
-      x < -40 ||
-      y < -40 ||
-      x > viewportWidth + 40 ||
-      y > viewportHeight + 40
+      x < -pixelPadding ||
+      y < -pixelPadding ||
+      x > viewportWidth + pixelPadding ||
+      y > viewportHeight + pixelPadding
     ) {
       continue;
     }
 
     const pulse =
-      1 + Math.sin(food.pulse) * 0.08;
+      GAME_CONFIG.food.pulse
+        ? 1 + Math.sin(food.pulse) * 0.08
+        : 1;
+
+    const emoji =
+      FOOD_EMOJIS[food.type] || "🍬";
 
     ctx.save();
 
@@ -57,22 +73,58 @@ export function drawFoods(
 
     ctx.scale(pulse, pulse);
 
-    // Food glow
+    // Food glow.
     ctx.shadowColor = food.color;
-    ctx.shadowBlur = 8 * camera.zoom;
+
+    ctx.shadowBlur = Math.min(
+      18,
+      8 * zoom
+    );
 
     if (food.type === "pellet") {
+      // Pellet outer glow.
       ctx.beginPath();
 
       ctx.arc(
         0,
         0,
-        Math.max(2, radius),
+        radius * 1.25,
+        0,
+        Math.PI * 2
+      );
+
+      ctx.fillStyle = `${food.color}44`;
+
+      ctx.fill();
+
+      // Pellet center.
+      ctx.beginPath();
+
+      ctx.arc(
+        0,
+        0,
+        radius,
         0,
         Math.PI * 2
       );
 
       ctx.fillStyle = food.color;
+
+      ctx.fill();
+
+      // Small highlight.
+      ctx.beginPath();
+
+      ctx.arc(
+        -radius * 0.3,
+        -radius * 0.3,
+        Math.max(1, radius * 0.25),
+        0,
+        Math.PI * 2
+      );
+
+      ctx.fillStyle = "#FFFFFF";
+
       ctx.fill();
 
       ctx.restore();
@@ -80,17 +132,22 @@ export function drawFoods(
       continue;
     }
 
-    // Emoji food
-    ctx.font = `${Math.max(
+    // Emoji rendering.
+    const fontSize = Math.max(
       10,
-      radius * 2.2
-    )}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+      Math.min(48, radius * 2.2)
+    );
+
+    ctx.font =
+      ` ${fontSize}px "Apple Color Emoji", ` +
+      `"Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
 
     ctx.textAlign = "center";
+
     ctx.textBaseline = "middle";
 
     ctx.fillText(
-      emojis[food.type] || "🍬",
+      emoji,
       0,
       0
     );
