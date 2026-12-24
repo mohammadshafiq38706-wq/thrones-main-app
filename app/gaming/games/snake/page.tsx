@@ -7,7 +7,7 @@ import {
 } from "react";
 
 import { supabase } from "../../../lib/supabase";
-
+import { useMultiplayerSync } from "./hooks/useMultiplayerSync";
 import { useGameEngine } from "./hooks/useGameEngine";
 import { useGameControls } from "./hooks/useGameControls";
 
