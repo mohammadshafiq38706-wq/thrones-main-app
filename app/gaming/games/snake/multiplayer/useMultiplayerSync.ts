@@ -9,135 +9,177 @@ import {
 
 import { supabase } from "../../../../lib/supabase";
 
-import {
-  getRoomPlayerStates,
-  updateMyPlayerPosition,
-  WormPlayerState,
-} from "./playerStateService";
+import { GameState } from "../config/gameTypes";
 
-interface Position {
-  x: number;
-  y: number;
-  directionX: number;
-  directionY: number;
-  alive: boolean;
-}
+import { WormPlayerPosition } from "../multiplayer/multiplayerTypes";
+
+import { subscribeToRoom } from "../multiplayer/roomService";
+
+import {
+  fetchPlayerPositions,
+  sendPlayerPosition,
+} from "../multiplayer/playerStateService";
 
 interface Props {
   roomId: string | null;
-  userId: string | null;
+  gameState: GameState | null;
   enabled: boolean;
-  position: Position;
 }
 
-export default function useMultiplayerSync({
+export function useMultiplayerSync({
   roomId,
-  userId,
+  gameState,
   enabled,
-  position,
 }: Props) {
-  const [remotePlayers, setRemotePlayers] =
-    useState<WormPlayerState[]>([]);
+  const [remotePositions, setRemotePositions] = useState<
+    WormPlayerPosition[]
+  >([]);
 
-  const positionRef = useRef(position);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
-  const syncingRef = useRef(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(
+    null
+  );
 
+  const gameStateRef = useRef<GameState | null>(gameState);
+
+  const sendingRef = useRef(false);
+
+  const mountedRef = useRef(true);
+
+  // Always keep latest game state
   useEffect(() => {
-    positionRef.current = position;
-  }, [position]);
+    gameStateRef.current = gameState;
+  }, [gameState]);
 
-  const refreshPlayers = useCallback(async () => {
-    if (!roomId || !userId) return;
+  // Get logged-in user
+  useEffect(() => {
+    mountedRef.current = true;
+
+    const loadUser = async () => {
+      const {
+        data: { user },
+        error,
+      } = await supabase.auth.getUser();
+
+      if (!mountedRef.current) return;
+
+      if (error) {
+        setSyncError(error.message);
+        return;
+      }
+
+      setCurrentUserId(user?.id ?? null);
+    };
+
+    void loadUser();
+
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  // Fetch latest multiplayer positions
+  const refreshPositions = useCallback(async () => {
+    if (!roomId || !enabled) return;
 
     try {
-      const states = await getRoomPlayerStates(roomId);
+      const positions = await fetchPlayerPositions(roomId);
 
-      setRemotePlayers(
-        states.filter(
-          (player) => player.user_id !== userId
-        )
-      );
+      if (!mountedRef.current) return;
+
+      setRemotePositions(positions);
+      setSyncError(null);
     } catch (error) {
-      console.error(
-        "Multiplayer state refresh error:",
-        error
+      if (!mountedRef.current) return;
+
+      setSyncError(
+        error instanceof Error
+          ? error.message
+          : "Unable to fetch multiplayer positions"
       );
     }
-  }, [roomId, userId]);
+  }, [roomId, enabled]);
 
+  // Subscribe to room updates
   useEffect(() => {
-    if (!enabled || !roomId || !userId) {
-      setRemotePlayers([]);
+    if (!roomId || !enabled) {
+      setRemotePositions([]);
       return;
     }
 
-    void refreshPlayers();
+    void refreshPositions();
 
-    const channel = supabase
-      .channel(`worm-player-states-${roomId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "worm_room_player_states",
-          filter: `room_id=eq.${roomId}`,
-        },
-        () => {
-          void refreshPlayers();
-        }
-      )
-      .subscribe();
+    const unsubscribe = subscribeToRoom(
+      roomId,
+      () => {
+        void refreshPositions();
+      }
+    );
 
     return () => {
-      void supabase.removeChannel(channel);
+      unsubscribe();
     };
-  }, [
-    enabled,
-    roomId,
-    userId,
-    refreshPlayers,
-  ]);
+  }, [roomId, enabled, refreshPositions]);
 
-  // Send local player position.
-
+  // Send local player position
   useEffect(() => {
-    if (!enabled || !roomId || !userId) return;
+    if (!roomId || !enabled) return;
 
     const interval = window.setInterval(async () => {
-      if (syncingRef.current) return;
+      if (sendingRef.current) return;
 
-      syncingRef.current = true;
+      const latestGameState = gameStateRef.current;
 
-      const current = positionRef.current;
+      if (!latestGameState) return;
+
+      if (latestGameState.status !== "playing") return;
+
+      const player = latestGameState.player;
+
+      if (!player) return;
+
+      sendingRef.current = true;
 
       try {
-        await updateMyPlayerPosition(
+        await sendPlayerPosition(
           roomId,
-          current.x,
-          current.y,
-          current.directionX,
-          current.directionY,
-          current.alive
+          player.x,
+          player.y,
+          Math.cos(player.angle),
+          Math.sin(player.angle),
+          player.alive
         );
+
+        if (mountedRef.current) {
+          setSyncError(null);
+        }
       } catch (error) {
-        console.error(
-          "Player position update failed:",
-          error
-        );
+        if (mountedRef.current) {
+          setSyncError(
+            error instanceof Error
+              ? error.message
+              : "Multiplayer position sync failed"
+          );
+        }
       } finally {
-        syncingRef.current = false;
+        sendingRef.current = false;
       }
     }, 100);
 
     return () => {
       window.clearInterval(interval);
     };
-  }, [enabled, roomId, userId]);
+  }, [roomId, enabled]);
+
+  // Remove current user's own position
+  const visibleRemotePlayers = remotePositions.filter(
+    (position) => position.user_id !== currentUserId
+  );
 
   return {
-    remotePlayers,
-    refreshPlayers,
+    remotePositions: visibleRemotePlayers,
+    syncError,
+    refreshPositions,
   };
 }
