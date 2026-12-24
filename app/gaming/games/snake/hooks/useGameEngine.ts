@@ -12,7 +12,17 @@ import {
   updateGame,
 } from "../engine/gameEngine";
 
-import { GameState } from "../config/gameTypes";
+import type { GameState } from "../config/gameTypes";
+
+export interface LocalPlayerPosition {
+  x: number;
+  y: number;
+  directionX: number;
+  directionY: number;
+  alive: boolean;
+  cameraX: number;
+  cameraY: number;
+}
 
 export default function useGameEngine(
   running: boolean,
@@ -20,7 +30,6 @@ export default function useGameEngine(
   boosting: boolean
 ) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-
   const gameRef = useRef<GameState | null>(null);
 
   const directionRef = useRef(direction);
@@ -29,6 +38,17 @@ export default function useGameEngine(
   const [score, setScore] = useState(0);
   const [length, setLength] = useState(18);
   const [gameOver, setGameOver] = useState(false);
+
+  const [position, setPosition] =
+    useState<LocalPlayerPosition>({
+      x: 2500,
+      y: 2500,
+      directionX: 1,
+      directionY: 0,
+      alive: true,
+      cameraX: 2500,
+      cameraY: 2500,
+    });
 
   useEffect(() => {
     directionRef.current = direction;
@@ -44,14 +64,27 @@ export default function useGameEngine(
     setScore(0);
     setLength(18);
     setGameOver(false);
+
+    setPosition({
+      x: 2500,
+      y: 2500,
+      directionX: 1,
+      directionY: 0,
+      alive: true,
+      cameraX: 2500,
+      cameraY: 2500,
+    });
   }, []);
 
   useEffect(() => {
     if (!running) return;
 
-    if (!gameRef.current) {
-      reset();
-    }
+    // हर नए गेम पर नई GameState.
+    gameRef.current = createGameState();
+
+    setScore(0);
+    setLength(18);
+    setGameOver(false);
 
     let animationId = 0;
     let lastTime = 0;
@@ -114,8 +147,6 @@ export default function useGameEngine(
       context!.fillStyle = "#090D18";
       context!.fillRect(0, 0, width, height);
 
-      // Camera coordinates
-
       const cameraX = state.camera.x - width / 2;
       const cameraY = state.camera.y - height / 2;
 
@@ -135,7 +166,7 @@ export default function useGameEngine(
         5000
       );
 
-      // Background dots
+      // Background
 
       const startX = Math.floor(cameraX / 80) * 80;
       const startY = Math.floor(cameraY / 80) * 80;
@@ -177,10 +208,11 @@ export default function useGameEngine(
         );
 
         context!.fill();
+
         context!.shadowBlur = 0;
       }
 
-      // Worm body
+      // Local Worm body
 
       const segments = state.worm.segments;
 
@@ -189,7 +221,10 @@ export default function useGameEngine(
 
         const radius =
           state.worm.radius *
-          (1 - Math.min(i / segments.length, 0.2) * 0.3);
+          (
+            1 -
+            Math.min(i / segments.length, 0.2) * 0.3
+          );
 
         context!.beginPath();
 
@@ -212,7 +247,7 @@ export default function useGameEngine(
 
       context!.shadowBlur = 0;
 
-      // Worm head
+      // Local Worm head
 
       const worm = state.worm;
 
@@ -224,10 +259,14 @@ export default function useGameEngine(
       context!.fillStyle = "#8B7CFF";
 
       context!.beginPath();
-      context!.arc(0, 0, worm.radius + 2, 0, Math.PI * 2);
+      context!.arc(
+        0,
+        0,
+        worm.radius + 2,
+        0,
+        Math.PI * 2
+      );
       context!.fill();
-
-      // Eyes
 
       context!.fillStyle = "#FFFFFF";
 
@@ -244,17 +283,33 @@ export default function useGameEngine(
       context!.fill();
 
       context!.restore();
-
       context!.restore();
 
       if (timestamp - lastStatsUpdate > 150) {
         setScore(state.score);
         setLength(state.worm.length);
+
+        setPosition({
+          x: worm.x,
+          y: worm.y,
+          directionX: Math.cos(worm.angle),
+          directionY: Math.sin(worm.angle),
+          alive: !state.gameOver,
+          cameraX,
+          cameraY,
+        });
+
         lastStatsUpdate = timestamp;
       }
 
       if (state.gameOver) {
         setGameOver(true);
+
+        setPosition((previous) => ({
+          ...previous,
+          alive: false,
+        }));
+
         return;
       }
 
@@ -267,13 +322,14 @@ export default function useGameEngine(
       cancelAnimationFrame(animationId);
       window.removeEventListener("resize", resize);
     };
-  }, [running, reset]);
+  }, [running]);
 
   return {
     canvasRef,
     score,
     length,
     gameOver,
+    position,
     reset,
   };
 }
