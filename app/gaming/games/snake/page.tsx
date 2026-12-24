@@ -1,6 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 
 import "./page.css";
 
@@ -23,8 +27,7 @@ export default function SnakeArenaPage() {
   const [status, setStatus] = useState<GameStatus>("menu");
 
   const [score, setScore] = useState(0);
-  const [length, setLength] = useState(10);
-  const [level] = useState(1);
+  const [length, setLength] = useState(18);
 
   const [boosting, setBoosting] = useState(false);
   const [direction, setDirection] = useState<number | null>(null);
@@ -33,7 +36,7 @@ export default function SnakeArenaPage() {
 
   const startGame = useCallback(() => {
     setScore(0);
-    setLength(10);
+    setLength(18);
     setBoosting(false);
     setDirection(null);
     setStatus("playing");
@@ -55,7 +58,6 @@ export default function SnakeArenaPage() {
     try {
       if (!document.fullscreenElement) {
         await document.documentElement.requestFullscreen();
-        setIsFullscreen(true);
 
         try {
           const orientation = screen.orientation as ScreenOrientation & {
@@ -64,11 +66,10 @@ export default function SnakeArenaPage() {
 
           await orientation.lock?.("landscape");
         } catch {
-          // Orientation locking is not supported everywhere.
+          // Browser may not support orientation locking.
         }
       } else {
         await document.exitFullscreen();
-        setIsFullscreen(false);
       }
     } catch (error) {
       console.error("Fullscreen error:", error);
@@ -97,17 +98,11 @@ export default function SnakeArenaPage() {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.repeat) return;
 
-      if (
-        e.code === "Escape" &&
-        status === "playing"
-      ) {
+      if (e.code === "Escape" && status === "playing") {
         togglePause();
       }
 
-      if (
-        e.code === "Space" &&
-        status === "playing"
-      ) {
+      if (e.code === "Space" && status === "playing") {
         e.preventDefault();
         setBoosting(true);
       }
@@ -132,18 +127,38 @@ export default function SnakeArenaPage() {
     };
   }, [status, togglePause, startGame]);
 
+  const handleScoreChange = useCallback(
+    (newScore: number, newLength: number) => {
+      setScore(newScore);
+      setLength(newLength);
+    },
+    []
+  );
+
+  const handleGameOver = useCallback(() => {
+    setStatus("gameover");
+  }, []);
+
   return (
     <main className="worm-game-page">
-      <GameCanvas running={status === "playing"} />
+      <GameCanvas
+        running={status === "playing"}
+        direction={direction}
+        boosting={boosting}
+        onGameOver={handleGameOver}
+        onScoreChange={handleScoreChange}
+      />
 
-      <FullscreenButton onFullscreen={toggleFullscreen} />
+      <FullscreenButton
+        onFullscreen={toggleFullscreen}
+      />
 
       {status === "playing" && (
         <>
           <GameHUD
             score={score}
             length={length}
-            level={level}
+            level={1}
           />
 
           <button
@@ -165,7 +180,7 @@ export default function SnakeArenaPage() {
           </div>
 
           <div className="worm-desktop-hint">
-            MOVE: MOUSE / JOYSTICK
+            MOVE: MOUSE
             <span>BOOST: SPACE</span>
             <span>PAUSE: ESC</span>
           </div>
