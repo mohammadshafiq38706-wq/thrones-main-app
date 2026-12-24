@@ -1535,45 +1535,7 @@ const boostIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
 
   
-  // ===================================================
-  // KEYBOARD CONTROLS
-  // ===================================================
-
-  useEffect(() => {
-
-    const handleKeyDown = (
-      event: KeyboardEvent
-    ) => {
-
-      const game = gameRef.current;
-
-      if (!game) return;
-
-      const key = event.key.toLowerCase();
-
-      // Prevent browser scrolling
-      if (
-        [
-          "arrowup",
-          "arrowdown",
-          "arrowleft",
-          "arrowright",
-          " ",
-        ].includes(key)
-      ) {
-
-        event.preventDefault();
-
-      }
-
-      // UP
-      if (
-        key === "arrowup" ||
-        key === "w"
-      ) {
-
-        setPlayerDirection(
-  // ===================================================
+ ===================================================
   // GAME CLEANUP
   // ===================================================
 
