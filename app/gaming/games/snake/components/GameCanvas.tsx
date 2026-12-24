@@ -56,15 +56,56 @@ export default function GameCanvas({
     position,
   });
 
+  // Score update
+
   useEffect(() => {
     onScoreChange(score, length);
   }, [score, length, onScoreChange]);
+
+  // Game over
 
   useEffect(() => {
     if (gameOver) {
       onGameOver();
     }
   }, [gameOver, onGameOver]);
+
+  // Multiplayer collision detection
+
+  useEffect(() => {
+    if (!multiplayer || !running || gameOver) return;
+
+    const collisionRadius = 27;
+
+    const interval = window.setInterval(() => {
+      for (const player of remotePlayers) {
+        if (!player.alive) continue;
+
+        const dx = position.x - player.x;
+        const dy = position.y - player.y;
+
+        const distance = Math.sqrt(
+          dx * dx + dy * dy
+        );
+
+        if (distance < collisionRadius) {
+          onGameOver();
+          return;
+        }
+      }
+    }, 50);
+
+    return () => {
+      window.clearInterval(interval);
+    };
+  }, [
+    multiplayer,
+    running,
+    gameOver,
+    remotePlayers,
+    position,
+    onGameOver,
+  ]);
 
   return (
     <div className="worm-canvas-container">
@@ -77,7 +118,7 @@ export default function GameCanvas({
       {multiplayer && running && (
         <svg
           className="worm-remote-layer"
-          viewBox={`0 0 ${window.innerWidth} ${window.innerHeight}`}
+          viewBox={`0 0 ${position.cameraX + window.innerWidth / 2} ${position.cameraY + window.innerHeight / 2}`}
           preserveAspectRatio="none"
         >
           {remotePlayers.map((player) => (
