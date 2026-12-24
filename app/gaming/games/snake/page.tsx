@@ -96,9 +96,9 @@ export default function SnakeArenaPage() {
         await document.documentElement.requestFullscreen();
 
         try {
-          const orientation = screen.orientation as ScreenOrientation & {
-            lock?: (value: string) => Promise<void>;
-          };
+          const orientation = window.screen.orientation as ScreenOrientation & {
+  lock?: (value: string) => Promise<void>;
+};
 
           await orientation.lock?.("landscape");
         } catch {
