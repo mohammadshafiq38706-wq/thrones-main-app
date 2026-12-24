@@ -15,9 +15,11 @@ import {
   getCurrentUser,
   getRoom,
   getRoomPlayers,
+  getRoomPlayerProfiles,
   leaveRoom,
   setPlayerReady,
   subscribeToRoom,
+  WormPlayerProfile,
 } from "../multiplayer/roomService";
 
 import "./MultiplayerLobby.css";
@@ -32,6 +34,10 @@ export default function WaitingRoom({
   onLeave,
 }: Props) {
   const [players, setPlayers] = useState<WormRoomPlayer[]>([]);
+  const [profiles, setProfiles] = useState<
+    Record<string, WormPlayerProfile>
+  >({});
+
   const [currentUserId, setCurrentUserId] = useState("");
   const [currentRoom, setCurrentRoom] = useState(room);
 
@@ -49,8 +55,19 @@ export default function WaitingRoom({
         getRoomPlayers(room.id),
       ]);
 
+      const profileData = await getRoomPlayerProfiles(
+        playerData.map((player) => player.user_id)
+      );
+
+      const profileMap: Record<string, WormPlayerProfile> = {};
+
+      profileData.forEach((profile) => {
+        profileMap[profile.id] = profile;
+      });
+
       setCurrentRoom(roomData);
       setPlayers(playerData);
+      setProfiles(profileMap);
 
       setError("");
     } catch (err) {
@@ -110,7 +127,6 @@ export default function WaitingRoom({
       setError("");
 
       await setPlayerReady(room.id);
-
       await refreshRoom();
     } catch (err) {
       setError(
@@ -129,7 +145,6 @@ export default function WaitingRoom({
       setError("");
 
       await leaveRoom(room.id);
-
       onLeave();
     } catch (err) {
       setError(
@@ -149,7 +164,6 @@ export default function WaitingRoom({
       );
 
       setCopied(true);
-      setError("");
 
       window.setTimeout(() => {
         setCopied(false);
@@ -174,12 +188,9 @@ export default function WaitingRoom({
       player.player_status?.toLowerCase() === "ready"
   ).length;
 
-  const roomStatus = currentRoom.status.toUpperCase();
-
   return (
     <main className="worm-lobby">
 
-      {/* HEADER */}
       <div className="worm-lobby-header">
         <div className="worm-brand">
           <span>THRONES</span>
@@ -187,13 +198,12 @@ export default function WaitingRoom({
         </div>
 
         <div className="worm-online-badge">
-          {roomStatus}
+          {currentRoom.status.toUpperCase()}
         </div>
       </div>
 
       <section className="worm-waiting-content">
 
-        {/* TITLE */}
         <div className="worm-waiting-title">
           <span className="worm-title-label">
             MULTIPLAYER ROOM
@@ -210,21 +220,16 @@ export default function WaitingRoom({
           </p>
         </div>
 
-        {/* ROOM CODE */}
         <div className="worm-room-code-card">
           <span>YOUR ROOM CODE</span>
 
           <strong>{currentRoom.room_code}</strong>
 
-          <button
-            onClick={() => void copyRoomCode()}
-            disabled={leaving}
-          >
+          <button onClick={() => void copyRoomCode()}>
             {copied ? "COPIED ✓" : "COPY CODE"}
           </button>
         </div>
 
-        {/* PLAYER PANEL */}
         <div className="worm-player-panel">
 
           <div className="worm-panel-heading">
@@ -235,7 +240,6 @@ export default function WaitingRoom({
             </span>
           </div>
 
-          {/* READY PROGRESS */}
           <div className="worm-ready-summary">
             <div>
               <span>READY PLAYERS</span>
@@ -259,74 +263,86 @@ export default function WaitingRoom({
           ) : (
             <div className="worm-player-list">
 
-              {players
-                .slice()
-                .sort((a, b) => {
-                  if (a.user_id === currentRoom.host_id) return -1;
-                  if (b.user_id === currentRoom.host_id) return 1;
+              {players.map((player, index) => {
+                const profile = profiles[player.user_id];
 
-                  return a.joined_at.localeCompare(b.joined_at);
-                })
-                .map((player, index) => {
-                  const ready =
-                    player.player_status?.toLowerCase() === "ready";
+                const ready =
+                  player.player_status?.toLowerCase() === "ready";
 
-                  const host =
-                    player.user_id === currentRoom.host_id;
+                const host =
+                  player.user_id === currentRoom.host_id;
 
-                  const mine =
-                    player.user_id === currentUserId;
+                const mine =
+                  player.user_id === currentUserId;
 
-                  return (
-                    <div
-                      className="worm-player-row"
-                      key={player.id}
-                    >
+                const displayName =
+                  profile?.display_name ||
+                  profile?.username ||
+                  `Player ${index + 1}`;
 
-                      <div className="worm-player-avatar">
-                        {host ? "👑" : index + 1}
-                      </div>
+                return (
+                  <div
+                    className="worm-player-row"
+                    key={player.id}
+                  >
 
-                      <div className="worm-player-details">
-                        <strong>
-                          {mine
-                            ? "You"
-                            : `Player ${index + 1}`}
-                        </strong>
-
-                        <small>
-                          {host ? "ROOM HOST" : "PLAYER"}
-                          {mine ? " • YOU" : ""}
-                        </small>
-                      </div>
-
-                      <div className="worm-player-stats">
-                        <strong>
-                          {Number(player.score || 0).toLocaleString()}
-                        </strong>
-
-                        <small>SCORE</small>
-                      </div>
-
-                      <div className="worm-player-rank">
-                        {player.player_rank
-                          ? `#${player.player_rank}`
-                          : "—"}
-                      </div>
-
-                      <div
-                        className={
-                          ready
-                            ? "worm-player-ready"
-                            : "worm-player-not-ready"
-                        }
-                      >
-                        {ready ? "READY ✓" : "WAITING"}
-                      </div>
-
+                    <div className="worm-player-avatar">
+                      {profile?.avatar_url ? (
+                        <img
+                          src={profile.avatar_url}
+                          alt={displayName}
+                          className="worm-profile-avatar"
+                        />
+                      ) : (
+                        <span>
+                          {displayName.charAt(0).toUpperCase()}
+                        </span>
+                      )}
                     </div>
-                  );
-                })}
+
+                    <div className="worm-player-details">
+                      <strong>
+                        {displayName}
+                        {mine ? " (You)" : ""}
+                        {host ? " 👑" : ""}
+                      </strong>
+
+                      <small>
+                        {profile?.username
+                          ? `@${profile.username}`
+                          : host
+                            ? "ROOM HOST"
+                            : "PLAYER"}
+                      </small>
+                    </div>
+
+                    <div className="worm-player-stats">
+                      <strong>
+                        {Number(player.score || 0).toLocaleString()}
+                      </strong>
+
+                      <small>SCORE</small>
+                    </div>
+
+                    <div className="worm-player-rank">
+                      {player.player_rank
+                        ? `#${player.player_rank}`
+                        : "—"}
+                    </div>
+
+                    <div
+                      className={
+                        ready
+                          ? "worm-player-ready"
+                          : "worm-player-not-ready"
+                      }
+                    >
+                      {ready ? "READY ✓" : "WAITING"}
+                    </div>
+
+                  </div>
+                );
+              })}
 
               {players.length === 0 && (
                 <div className="worm-loading">
@@ -338,12 +354,12 @@ export default function WaitingRoom({
           )}
         </div>
 
-        {/* ROOM INFORMATION */}
         <div className="worm-room-status">
-
           <div>
             <span>ROOM STATUS</span>
-            <strong>{roomStatus}</strong>
+            <strong>
+              {currentRoom.status.toUpperCase()}
+            </strong>
           </div>
 
           <div>
@@ -357,7 +373,6 @@ export default function WaitingRoom({
             <span>AI BOTS</span>
             <strong>DISABLED</strong>
           </div>
-
         </div>
 
         {error && (
@@ -366,7 +381,6 @@ export default function WaitingRoom({
           </div>
         )}
 
-        {/* ACTIONS */}
         <div className="worm-waiting-actions">
 
           <button
