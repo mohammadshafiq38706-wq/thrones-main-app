@@ -142,12 +142,15 @@ export default function GameArena({
       return;
     }
 
-    const ctx = activeCanvas.getContext("2d", {
+    const context = activeCanvas.getContext("2d", {
   alpha: false,
   desynchronized: true,
-}) as CanvasRenderingContext2D | null;
+});
 
-if (!ctx) return;
+if (!context) return;
+
+const ctx: CanvasRenderingContext2D = context;
+
 
 const drawingContext: CanvasRenderingContext2D = ctx;
 
