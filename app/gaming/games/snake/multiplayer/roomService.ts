@@ -1,14 +1,20 @@
+// =====================================================
+// THRONES WORMS ARENA
+// MULTIPLAYER ROOM SERVICE
+// MIDNIGHT ROYAL EDITION
+// =====================================================
+
 import { supabase } from "../../../../lib/supabase";
 
-import {
+import type {
   WormRoom,
   WormRoomPlayer,
   WormPlayerPosition,
 } from "./multiplayerTypes";
 
-// ==========================================
+// =====================================================
 // TYPES
-// ==========================================
+// =====================================================
 
 export interface WormPlayerProfile {
   id: string;
@@ -25,9 +31,16 @@ interface CreateRoomResponse {
   status?: string;
 }
 
-// ==========================================
+// =====================================================
+// CONSTANTS
+// =====================================================
+
+const MAX_ROOM_PLAYERS = 10;
+const MIN_ROOM_PLAYERS = 2;
+
+// =====================================================
 // CURRENT USER
-// ==========================================
+// =====================================================
 
 export async function getCurrentUser() {
   const {
@@ -46,16 +59,20 @@ export async function getCurrentUser() {
   return user;
 }
 
-// ==========================================
+// =====================================================
 // PLAYER PROFILES
-// ==========================================
+// =====================================================
 
 export async function getRoomPlayerProfiles(
   userIds: string[]
 ): Promise<WormPlayerProfile[]> {
-  const uniqueIds = [...new Set(userIds)];
+  const uniqueIds = [
+    ...new Set(userIds.filter(Boolean)),
+  ];
 
-  if (uniqueIds.length === 0) return [];
+  if (uniqueIds.length === 0) {
+    return [];
+  }
 
   const { data, error } = await supabase
     .from("profiles")
@@ -69,9 +86,9 @@ export async function getRoomPlayerProfiles(
   return (data || []) as WormPlayerProfile[];
 }
 
-// ==========================================
+// =====================================================
 // CREATE ROOM
-// ==========================================
+// =====================================================
 
 export async function createRoom(): Promise<WormRoom> {
   await getCurrentUser();
@@ -79,10 +96,9 @@ export async function createRoom(): Promise<WormRoom> {
   const { data, error } = await supabase.rpc(
     "worm_create_room",
     {
-      // Existing RPC accepts classic, arena, survival.
       p_game_mode: "classic",
-      p_min_players: 2,
-      p_max_players: 10,
+      p_min_players: MIN_ROOM_PLAYERS,
+      p_max_players: MAX_ROOM_PLAYERS,
     }
   );
 
@@ -90,11 +106,17 @@ export async function createRoom(): Promise<WormRoom> {
 
   const result = data as CreateRoomResponse | null;
 
-  if (!result?.success || !result.room_id) {
+  if (
+    !result ||
+    result.success !== true ||
+    !result.room_id
+  ) {
     throw new Error(
-      "Room Creation सफल नहीं हुआ। Backend Response सही नहीं है।"
+      "Room Creation सफल नहीं हुआ।"
     );
   }
+
+  // Human-only room verification.
 
   if (result.ai_bots_enabled !== false) {
     throw new Error(
@@ -113,7 +135,7 @@ export async function createRoom(): Promise<WormRoom> {
 
   if (!room) {
     throw new Error(
-      "Room बना है, लेकिन उसकी जानकारी नहीं मिली।"
+      "Room बनाया गया, लेकिन उसकी जानकारी नहीं मिली।"
     );
   }
 
@@ -126,16 +148,18 @@ export async function createRoom(): Promise<WormRoom> {
   return room as WormRoom;
 }
 
-// ==========================================
+// =====================================================
 // JOIN ROOM
-// ==========================================
+// =====================================================
 
 export async function joinRoom(
   roomCode: string
 ): Promise<WormRoom> {
   const user = await getCurrentUser();
 
-  const cleanCode = roomCode.trim().toUpperCase();
+  const cleanCode = roomCode
+    .trim()
+    .toUpperCase();
 
   if (!cleanCode) {
     throw new Error("Room Code डालें।");
@@ -169,16 +193,21 @@ export async function joinRoom(
     );
   }
 
-  // Confirm that the current user joined this room.
-  const { data: participant, error: participantError } =
-    await supabase
-      .from("worm_room_players")
-      .select("id, player_status")
-      .eq("room_id", room.id)
-      .eq("user_id", user.id)
-      .maybeSingle();
+  // Verify player registration.
 
-  if (participantError) throw participantError;
+  const {
+    data: participant,
+    error: participantError,
+  } = await supabase
+    .from("worm_room_players")
+    .select("id, player_status")
+    .eq("room_id", room.id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (participantError) {
+    throw participantError;
+  }
 
   if (!participant) {
     throw new Error(
@@ -189,13 +218,17 @@ export async function joinRoom(
   return room as WormRoom;
 }
 
-// ==========================================
+// =====================================================
 // GET ROOM
-// ==========================================
+// =====================================================
 
 export async function getRoom(
   roomId: string
 ): Promise<WormRoom> {
+  if (!roomId) {
+    throw new Error("Room ID missing.");
+  }
+
   const { data, error } = await supabase
     .from("worm_rooms")
     .select("*")
@@ -204,16 +237,24 @@ export async function getRoom(
 
   if (error) throw error;
 
+  if (!data) {
+    throw new Error("Room नहीं मिला।");
+  }
+
   return data as WormRoom;
 }
 
-// ==========================================
+// =====================================================
 // GET ROOM PLAYERS
-// ==========================================
+// =====================================================
 
 export async function getRoomPlayers(
   roomId: string
 ): Promise<WormRoomPlayer[]> {
+  if (!roomId) {
+    throw new Error("Room ID missing.");
+  }
+
   const { data, error } = await supabase
     .from("worm_room_players")
     .select("*")
@@ -228,16 +269,22 @@ export async function getRoomPlayers(
   return (data || []) as WormRoomPlayer[];
 }
 
-// ==========================================
-// GET PLAYER POSITIONS
-// ==========================================
+// =====================================================
+// GET ROOM POSITIONS
+// =====================================================
 
 export async function getRoomPositions(
   roomId: string
 ): Promise<WormPlayerPosition[]> {
+  if (!roomId) {
+    throw new Error("Room ID missing.");
+  }
+
   const { data, error } = await supabase
     .from("worm_room_player_states")
-    .select("*")
+    .select(
+      "room_id, user_id, x, y, direction_x, direction_y, alive, updated_at"
+    )
     .eq("room_id", roomId);
 
   if (error) throw error;
@@ -245,13 +292,17 @@ export async function getRoomPositions(
   return (data || []) as WormPlayerPosition[];
 }
 
-// ==========================================
+// =====================================================
 // PLAYER READY
-// ==========================================
+// =====================================================
 
 export async function setPlayerReady(
   roomId: string
 ): Promise<void> {
+  if (!roomId) {
+    throw new Error("Room ID missing.");
+  }
+
   const { error } = await supabase.rpc(
     "worm_set_player_ready",
     {
@@ -262,13 +313,17 @@ export async function setPlayerReady(
   if (error) throw error;
 }
 
-// ==========================================
+// =====================================================
 // LEAVE ROOM
-// ==========================================
+// =====================================================
 
 export async function leaveRoom(
   roomId: string
 ): Promise<void> {
+  if (!roomId) {
+    throw new Error("Room ID missing.");
+  }
+
   const { error } = await supabase.rpc(
     "worm_leave_room",
     {
@@ -279,16 +334,44 @@ export async function leaveRoom(
   if (error) throw error;
 }
 
-// ==========================================
+// =====================================================
 // REALTIME ROOM SUBSCRIPTION
-// ==========================================
+// =====================================================
 
 export function subscribeToRoom(
   roomId: string,
   onUpdate: () => void
-) {
+): () => void {
+  if (!roomId) {
+    return () => {};
+  }
+
+  let active = true;
+
+  let refreshTimer: ReturnType<
+    typeof setTimeout
+  > | null = null;
+
+  // Debounce rapid database events.
+
+  function notifyUpdate() {
+    if (!active) return;
+
+    if (refreshTimer) {
+      clearTimeout(refreshTimer);
+    }
+
+    refreshTimer = setTimeout(() => {
+      if (active) {
+        onUpdate();
+      }
+    }, 100);
+  }
+
   const channel = supabase
     .channel(`worm-room-${roomId}`)
+
+    // ROOM CHANGES
 
     .on(
       "postgres_changes",
@@ -298,8 +381,10 @@ export function subscribeToRoom(
         table: "worm_rooms",
         filter: `id=eq.${roomId}`,
       },
-      onUpdate
+      notifyUpdate
     )
+
+    // PLAYER JOIN / LEAVE / READY
 
     .on(
       "postgres_changes",
@@ -309,8 +394,10 @@ export function subscribeToRoom(
         table: "worm_room_players",
         filter: `room_id=eq.${roomId}`,
       },
-      onUpdate
+      notifyUpdate
     )
+
+    // LIVE PLAYER POSITIONS
 
     .on(
       "postgres_changes",
@@ -320,12 +407,25 @@ export function subscribeToRoom(
         table: "worm_room_player_states",
         filter: `room_id=eq.${roomId}`,
       },
-      onUpdate
+      notifyUpdate
     )
 
     .subscribe();
 
+  // CLEANUP
+
   return () => {
+    active = false;
+
+    if (refreshTimer) {
+      clearTimeout(refreshTimer);
+      refreshTimer = null;
+    }
+
     void supabase.removeChannel(channel);
   };
 }
+
+// =====================================================
+// END ROOM SERVICE
+// =====================================================
