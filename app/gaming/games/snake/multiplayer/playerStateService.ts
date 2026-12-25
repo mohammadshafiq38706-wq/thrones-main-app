@@ -1,17 +1,33 @@
+// =====================================================
+// THRONES WORMS ARENA
+// MULTIPLAYER PLAYER STATE SERVICE
+// MIDNIGHT ROYAL EDITION
+// =====================================================
+
 import { supabase } from "../../../../lib/supabase";
 
-import { WormPlayerPosition } from "./multiplayerTypes";
+import type {
+  WormPlayerPosition,
+} from "./multiplayerTypes";
 
-// ==========================================
+// =====================================================
+// CONFIGURATION
+// =====================================================
+
+const ARENA_LIMIT = 5000;
+
+const MAX_DIRECTION_VALUE = 1.1;
+
+// =====================================================
 // POSITION VALIDATION
-// ==========================================
+// =====================================================
 
 function validatePosition(
   x: number,
   y: number,
   directionX: number,
   directionY: number
-) {
+): void {
   const values = [
     x,
     y,
@@ -26,18 +42,40 @@ function validatePosition(
   }
 
   if (
-    Math.abs(x) > 5000 ||
-    Math.abs(y) > 5000
+    x < 0 ||
+    y < 0 ||
+    x > ARENA_LIMIT ||
+    y > ARENA_LIMIT
   ) {
     throw new Error(
       "Player position is outside the arena."
     );
   }
+
+  if (
+    Math.abs(directionX) > MAX_DIRECTION_VALUE ||
+    Math.abs(directionY) > MAX_DIRECTION_VALUE
+  ) {
+    throw new Error(
+      "Invalid player direction."
+    );
+  }
+
+  const directionLength = Math.sqrt(
+    directionX * directionX +
+    directionY * directionY
+  );
+
+  if (directionLength < 0.5) {
+    throw new Error(
+      "Player direction is invalid."
+    );
+  }
 }
 
-// ==========================================
+// =====================================================
 // SEND PLAYER POSITION
-// ==========================================
+// =====================================================
 
 export async function sendPlayerPosition(
   roomId: string,
@@ -48,7 +86,15 @@ export async function sendPlayerPosition(
   alive: boolean
 ): Promise<void> {
   if (!roomId) {
-    throw new Error("Room ID missing.");
+    throw new Error(
+      "Room ID missing."
+    );
+  }
+
+  if (typeof alive !== "boolean") {
+    throw new Error(
+      "Invalid player status."
+    );
   }
 
   validatePosition(
@@ -57,10 +103,6 @@ export async function sendPlayerPosition(
     directionX,
     directionY
   );
-
-  if (typeof alive !== "boolean") {
-    throw new Error("Invalid player status.");
-  }
 
   const { error } = await supabase.rpc(
     "worm_update_player_position",
@@ -75,31 +117,83 @@ export async function sendPlayerPosition(
   );
 
   if (error) {
+    console.error(
+      "[THRONES] Position synchronization failed:",
+      error.message
+    );
+
     throw error;
   }
 }
 
-// ==========================================
+// =====================================================
 // FETCH PLAYER POSITIONS
-// ==========================================
+// =====================================================
 
 export async function fetchPlayerPositions(
   roomId: string
 ): Promise<WormPlayerPosition[]> {
   if (!roomId) {
-    throw new Error("Room ID missing.");
+    throw new Error(
+      "Room ID missing."
+    );
   }
 
   const { data, error } = await supabase
     .from("worm_room_player_states")
     .select(
-      "room_id, user_id, x, y, direction_x, direction_y, alive, updated_at"
+      `
+        room_id,
+        user_id,
+        x,
+        y,
+        direction_x,
+        direction_y,
+        alive,
+        updated_at
+      `
     )
     .eq("room_id", roomId);
 
   if (error) {
+    console.error(
+      "[THRONES] Fetch player positions failed:",
+      error.message
+    );
+
     throw error;
   }
 
-  return (data || []) as WormPlayerPosition[];
+  const positions = (data || []) as WormPlayerPosition[];
+
+  // ===============================================
+  // VALIDATE RECEIVED DATA
+  // ===============================================
+
+  return positions.filter((player) => {
+    if (
+      !player.user_id ||
+      !player.room_id ||
+      typeof player.alive !== "boolean"
+    ) {
+      return false;
+    }
+
+    try {
+      validatePosition(
+        player.x,
+        player.y,
+        player.direction_x,
+        player.direction_y
+      );
+
+      return true;
+    } catch {
+      return false;
+    }
+  });
 }
+
+// =====================================================
+// END PLAYER STATE SERVICE
+// =====================================================
