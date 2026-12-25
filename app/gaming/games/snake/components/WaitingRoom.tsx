@@ -3,10 +3,11 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
-import {
+import type {
   WormRoom,
   WormRoomPlayer,
 } from "../multiplayer/multiplayerTypes";
@@ -19,7 +20,7 @@ import {
   leaveRoom,
   setPlayerReady,
   subscribeToRoom,
-  WormPlayerProfile,
+  type WormPlayerProfile,
 } from "../multiplayer/roomService";
 
 import "./MultiplayerLobby.css";
@@ -34,11 +35,13 @@ export default function WaitingRoom({
   onLeave,
 }: Props) {
   const [players, setPlayers] = useState<WormRoomPlayer[]>([]);
+
   const [profiles, setProfiles] = useState<
     Record<string, WormPlayerProfile>
   >({});
 
   const [currentUserId, setCurrentUserId] = useState("");
+
   const [currentRoom, setCurrentRoom] = useState(room);
 
   const [loading, setLoading] = useState(true);
@@ -48,16 +51,31 @@ export default function WaitingRoom({
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
 
+  const mountedRef = useRef(false);
+  const refreshingRef = useRef(false);
+  const readyRef = useRef(false);
+  const leavingRef = useRef(false);
+
   const refreshRoom = useCallback(async () => {
+    if (!mountedRef.current || refreshingRef.current) {
+      return;
+    }
+
+    refreshingRef.current = true;
+
     try {
       const [roomData, playerData] = await Promise.all([
         getRoom(room.id),
         getRoomPlayers(room.id),
       ]);
 
+      if (!mountedRef.current) return;
+
       const profileData = await getRoomPlayerProfiles(
         playerData.map((player) => player.user_id)
       );
+
+      if (!mountedRef.current) return;
 
       const profileMap: Record<string, WormPlayerProfile> = {};
 
@@ -68,33 +86,46 @@ export default function WaitingRoom({
       setCurrentRoom(roomData);
       setPlayers(playerData);
       setProfiles(profileMap);
-
       setError("");
     } catch (err) {
+      if (!mountedRef.current) return;
+
       setError(
         err instanceof Error
           ? err.message
           : "Room information load नहीं हो पाई।"
       );
     } finally {
-      setLoading(false);
+      refreshingRef.current = false;
+
+      if (mountedRef.current) {
+        setLoading(false);
+      }
     }
   }, [room.id]);
 
+  // =====================================================
+  // INITIALIZE WAITING ROOM
+  // =====================================================
+
   useEffect(() => {
-    let active = true;
+    mountedRef.current = true;
+
+    let unsubscribe: (() => void) | undefined;
+
+    let intervalId: ReturnType<typeof setInterval> | undefined;
 
     async function initialize() {
       try {
         const user = await getCurrentUser();
 
-        if (!active) return;
+        if (!mountedRef.current) return;
 
         setCurrentUserId(user.id);
 
         await refreshRoom();
       } catch (err) {
-        if (!active) return;
+        if (!mountedRef.current) return;
 
         setError(
           err instanceof Error
@@ -108,25 +139,51 @@ export default function WaitingRoom({
 
     void initialize();
 
-    const unsubscribe = subscribeToRoom(
+    // Realtime updates
+    unsubscribe = subscribeToRoom(
       room.id,
       () => {
         void refreshRoom();
       }
     );
 
+    // Fallback polling in case Realtime disconnects
+    intervalId = setInterval(() => {
+      void refreshRoom();
+    }, 3000);
+
     return () => {
-      active = false;
-      unsubscribe();
+      mountedRef.current = false;
+
+      unsubscribe?.();
+
+      if (intervalId) {
+        clearInterval(intervalId);
+      }
     };
   }, [room.id, refreshRoom]);
 
+  // =====================================================
+  // READY
+  // =====================================================
+
   async function handleReady() {
+    if (
+      readyRef.current ||
+      leavingRef.current ||
+      !currentUserId
+    ) {
+      return;
+    }
+
+    readyRef.current = true;
+
     try {
       setReadyLoading(true);
       setError("");
 
       await setPlayerReady(room.id);
+
       await refreshRoom();
     } catch (err) {
       setError(
@@ -135,18 +192,39 @@ export default function WaitingRoom({
           : "Ready status update नहीं हुआ।"
       );
     } finally {
-      setReadyLoading(false);
+      readyRef.current = false;
+
+      if (mountedRef.current) {
+        setReadyLoading(false);
+      }
     }
   }
 
+  // =====================================================
+  // LEAVE ROOM
+  // =====================================================
+
   async function handleLeave() {
+    if (leavingRef.current || readyRef.current) {
+      return;
+    }
+
+    leavingRef.current = true;
+
     try {
       setLeaving(true);
       setError("");
 
       await leaveRoom(room.id);
-      onLeave();
+
+      if (mountedRef.current) {
+        onLeave();
+      }
     } catch (err) {
+      leavingRef.current = false;
+
+      if (!mountedRef.current) return;
+
       setError(
         err instanceof Error
           ? err.message
@@ -157,21 +235,51 @@ export default function WaitingRoom({
     }
   }
 
+  // =====================================================
+  // COPY ROOM CODE
+  // =====================================================
+
   async function copyRoomCode() {
     try {
-      await navigator.clipboard.writeText(
-        currentRoom.room_code
-      );
+      const code = currentRoom.room_code;
+
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+      } else {
+        const input = document.createElement("textarea");
+
+        input.value = code;
+        input.style.position = "fixed";
+        input.style.opacity = "0";
+
+        document.body.appendChild(input);
+
+        input.select();
+
+        const successful = document.execCommand("copy");
+
+        document.body.removeChild(input);
+
+        if (!successful) {
+          throw new Error("Copy failed");
+        }
+      }
 
       setCopied(true);
 
       window.setTimeout(() => {
-        setCopied(false);
+        if (mountedRef.current) {
+          setCopied(false);
+        }
       }, 2000);
     } catch {
       setError("Room Code copy नहीं हो पाया।");
     }
   }
+
+  // =====================================================
+  // PLAYER INFORMATION
+  // =====================================================
 
   const currentPlayer = players.find(
     (player) => player.user_id === currentUserId
@@ -188,23 +296,50 @@ export default function WaitingRoom({
       player.player_status?.toLowerCase() === "ready"
   ).length;
 
+  const waitingCount = Math.max(
+    0,
+    players.length - readyCount
+  );
+
+  const roomStatus =
+    currentRoom.status?.toUpperCase() || "WAITING";
+
+  const canReady =
+    !loading &&
+    !readyLoading &&
+    !leaving &&
+    !isReady &&
+    !!currentPlayer &&
+    currentRoom.status?.toLowerCase() === "waiting";
+
+  // =====================================================
+  // UI
+  // =====================================================
+
   return (
     <main className="worm-lobby">
 
+      {/* HEADER */}
+
       <div className="worm-lobby-header">
+
         <div className="worm-brand">
           <span>THRONES</span>
           <small>MULTIPLAYER ARENA</small>
         </div>
 
         <div className="worm-online-badge">
-          {currentRoom.status.toUpperCase()}
+          {roomStatus}
         </div>
+
       </div>
 
       <section className="worm-waiting-content">
 
+        {/* TITLE */}
+
         <div className="worm-waiting-title">
+
           <span className="worm-title-label">
             MULTIPLAYER ROOM
           </span>
@@ -218,31 +353,50 @@ export default function WaitingRoom({
           <p>
             Invite your friends and get ready to play.
           </p>
+
         </div>
+
+        {/* ROOM CODE */}
 
         <div className="worm-room-code-card">
+
           <span>YOUR ROOM CODE</span>
 
-          <strong>{currentRoom.room_code}</strong>
+          <strong>
+            {currentRoom.room_code}
+          </strong>
 
-          <button onClick={() => void copyRoomCode()}>
+          <button
+            type="button"
+            onClick={() => void copyRoomCode()}
+            disabled={leaving}
+          >
             {copied ? "COPIED ✓" : "COPY CODE"}
           </button>
+
         </div>
+
+        {/* PLAYER PANEL */}
 
         <div className="worm-player-panel">
 
           <div className="worm-panel-heading">
+
             <h2>Players</h2>
 
             <span>
               {players.length}/{currentRoom.max_players}
             </span>
+
           </div>
 
+          {/* READY SUMMARY */}
+
           <div className="worm-ready-summary">
+
             <div>
               <span>READY PLAYERS</span>
+
               <strong>
                 {readyCount}/{players.length}
               </strong>
@@ -250,11 +404,15 @@ export default function WaitingRoom({
 
             <div>
               <span>WAITING PLAYERS</span>
+
               <strong>
-                {players.length - readyCount}
+                {waitingCount}
               </strong>
             </div>
+
           </div>
+
+          {/* PLAYER LIST */}
 
           {loading ? (
             <div className="worm-loading">
@@ -286,7 +444,10 @@ export default function WaitingRoom({
                     key={player.id}
                   >
 
+                    {/* AVATAR */}
+
                     <div className="worm-player-avatar">
+
                       {profile?.avatar_url ? (
                         <img
                           src={profile.avatar_url}
@@ -295,15 +456,23 @@ export default function WaitingRoom({
                         />
                       ) : (
                         <span>
-                          {displayName.charAt(0).toUpperCase()}
+                          {displayName
+                            .charAt(0)
+                            .toUpperCase()}
                         </span>
                       )}
+
                     </div>
 
+                    {/* PLAYER DETAILS */}
+
                     <div className="worm-player-details">
+
                       <strong>
                         {displayName}
+
                         {mine ? " (You)" : ""}
+
                         {host ? " 👑" : ""}
                       </strong>
 
@@ -314,21 +483,32 @@ export default function WaitingRoom({
                             ? "ROOM HOST"
                             : "PLAYER"}
                       </small>
+
                     </div>
 
+                    {/* SCORE */}
+
                     <div className="worm-player-stats">
+
                       <strong>
-                        {Number(player.score || 0).toLocaleString()}
+                        {Number(
+                          player.score || 0
+                        ).toLocaleString()}
                       </strong>
 
                       <small>SCORE</small>
+
                     </div>
+
+                    {/* RANK */}
 
                     <div className="worm-player-rank">
                       {player.player_rank
                         ? `#${player.player_rank}`
                         : "—"}
                     </div>
+
+                    {/* READY STATUS */}
 
                     <div
                       className={
@@ -352,18 +532,24 @@ export default function WaitingRoom({
 
             </div>
           )}
+
         </div>
 
+        {/* ROOM INFORMATION */}
+
         <div className="worm-room-status">
+
           <div>
             <span>ROOM STATUS</span>
+
             <strong>
-              {currentRoom.status.toUpperCase()}
+              {roomStatus}
             </strong>
           </div>
 
           <div>
             <span>YOUR ROLE</span>
+
             <strong>
               {isHost ? "HOST" : "PLAYER"}
             </strong>
@@ -371,9 +557,13 @@ export default function WaitingRoom({
 
           <div>
             <span>AI BOTS</span>
+
             <strong>DISABLED</strong>
           </div>
+
         </div>
+
+        {/* ERROR */}
 
         {error && (
           <div className="worm-error-message">
@@ -381,41 +571,46 @@ export default function WaitingRoom({
           </div>
         )}
 
+        {/* ACTIONS */}
+
         <div className="worm-waiting-actions">
 
           <button
+            type="button"
             className="worm-primary-button"
-            onClick={handleReady}
-            disabled={
-              loading ||
-              readyLoading ||
-              leaving ||
-              isReady ||
-              !currentPlayer
-            }
+            onClick={() => void handleReady()}
+            disabled={!canReady}
           >
             {readyLoading
               ? "UPDATING..."
               : isReady
                 ? "YOU ARE READY ✓"
-                : "I AM READY"}
+                : currentRoom.status?.toLowerCase() !== "waiting"
+                  ? "ROOM STARTING..."
+                  : "I AM READY"}
           </button>
 
           <button
+            type="button"
             className="worm-leave-button"
-            onClick={handleLeave}
+            onClick={() => void handleLeave()}
             disabled={leaving || readyLoading}
           >
-            {leaving ? "LEAVING..." : "LEAVE ROOM"}
+            {leaving
+              ? "LEAVING..."
+              : "LEAVE ROOM"}
           </button>
 
         </div>
+
+        {/* FOOTER */}
 
         <p className="worm-waiting-note">
           Game start is controlled by the existing backend room workflow.
         </p>
 
       </section>
+
     </main>
   );
 }
