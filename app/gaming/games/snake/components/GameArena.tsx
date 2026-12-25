@@ -120,12 +120,14 @@ export default function GameArena({
   // CANVAS ENGINE
   // ===================================================
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
+   const canvasElement = canvasRef.current;
 
-    if (!canvas || width <= 0 || height <= 0) {
-      return;
-    }
+if (!canvasElement || width <= 0 || height <= 0) {
+  return;
+}
+
+// Guaranteed non-null canvas reference
+const canvas: HTMLCanvasElement = canvasElement;
 
     const ctx = canvas.getContext("2d", {
       alpha: false,
