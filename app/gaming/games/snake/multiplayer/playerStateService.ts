@@ -17,6 +17,7 @@ import type {
 const ARENA_LIMIT = 5000;
 
 const MAX_DIRECTION_VALUE = 1.1;
+const MIN_DIRECTION_LENGTH = 0.5;
 
 // =====================================================
 // POSITION VALIDATION
@@ -61,16 +62,37 @@ function validatePosition(
     );
   }
 
-  const directionLength = Math.sqrt(
-    directionX * directionX +
-    directionY * directionY
+  const directionLength = Math.hypot(
+    directionX,
+    directionY
   );
 
-  if (directionLength < 0.5) {
+  if (
+    directionLength < MIN_DIRECTION_LENGTH
+  ) {
     throw new Error(
       "Player direction is invalid."
     );
   }
+}
+
+// =====================================================
+// AUTHENTICATION
+// =====================================================
+
+async function verifyAuthentication(): Promise<string> {
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user) {
+    throw new Error(
+      "Please login to play multiplayer."
+    );
+  }
+
+  return user.id;
 }
 
 // =====================================================
@@ -85,7 +107,7 @@ export async function sendPlayerPosition(
   directionY: number,
   alive: boolean
 ): Promise<void> {
-  if (!roomId) {
+  if (!roomId || typeof roomId !== "string") {
     throw new Error(
       "Room ID missing."
     );
@@ -103,6 +125,8 @@ export async function sendPlayerPosition(
     directionX,
     directionY
   );
+
+  await verifyAuthentication();
 
   const { error } = await supabase.rpc(
     "worm_update_player_position",
@@ -122,7 +146,10 @@ export async function sendPlayerPosition(
       error.message
     );
 
-    throw error;
+    throw new Error(
+      error.message ||
+      "Player position synchronization failed."
+    );
   }
 }
 
@@ -133,27 +160,30 @@ export async function sendPlayerPosition(
 export async function fetchPlayerPositions(
   roomId: string
 ): Promise<WormPlayerPosition[]> {
-  if (!roomId) {
+  if (!roomId || typeof roomId !== "string") {
     throw new Error(
       "Room ID missing."
     );
   }
 
+  await verifyAuthentication();
+
   const { data, error } = await supabase
     .from("worm_room_player_states")
-    .select(
-      `
-        room_id,
-        user_id,
-        x,
-        y,
-        direction_x,
-        direction_y,
-        alive,
-        updated_at
-      `
-    )
-    .eq("room_id", roomId);
+    .select(`
+      room_id,
+      user_id,
+      x,
+      y,
+      direction_x,
+      direction_y,
+      alive,
+      updated_at
+    `)
+    .eq("room_id", roomId)
+    .order("updated_at", {
+      ascending: true,
+    });
 
   if (error) {
     console.error(
@@ -161,22 +191,31 @@ export async function fetchPlayerPositions(
       error.message
     );
 
-    throw error;
+    throw new Error(
+      error.message ||
+      "Unable to fetch player positions."
+    );
   }
 
-  const positions = (data || []) as WormPlayerPosition[];
+  if (!data || data.length === 0) {
+    return [];
+  }
 
-  // ===============================================
+  // =================================================
   // VALIDATE RECEIVED DATA
-  // ===============================================
+  // =================================================
 
-  return positions.filter((player) => {
+  const validPositions: WormPlayerPosition[] = [];
+
+  for (const player of data) {
     if (
       !player.user_id ||
       !player.room_id ||
-      typeof player.alive !== "boolean"
+      player.room_id !== roomId ||
+      typeof player.alive !== "boolean" ||
+      typeof player.updated_at !== "string"
     ) {
-      return false;
+      continue;
     }
 
     try {
@@ -187,11 +226,24 @@ export async function fetchPlayerPositions(
         player.direction_y
       );
 
-      return true;
+      validPositions.push({
+        room_id: player.room_id,
+        user_id: player.user_id,
+        x: player.x,
+        y: player.y,
+        direction_x: player.direction_x,
+        direction_y: player.direction_y,
+        alive: player.alive,
+        updated_at: player.updated_at,
+      });
+
     } catch {
-      return false;
+      // Ignore invalid player records.
+      continue;
     }
-  });
+  }
+
+  return validPositions;
 }
 
 // =====================================================
