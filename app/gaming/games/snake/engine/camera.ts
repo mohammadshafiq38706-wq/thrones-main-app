@@ -9,18 +9,13 @@ import { GAME_CONFIG } from "../config/gameConfig";
 // CAMERA CONFIGURATION
 // =====================================
 
-const MIN_ZOOM =
-  GAME_CONFIG.camera.minimumZoom;
+const MIN_ZOOM = GAME_CONFIG.camera.minimumZoom;
 
-const MAX_ZOOM =
-  GAME_CONFIG.camera.maximumZoom;
+const MAX_ZOOM = GAME_CONFIG.camera.maximumZoom;
 
-const FOLLOW_SMOOTHNESS =
-  GAME_CONFIG.camera.smoothFollow ??
-  GAME_CONFIG.camera.smoothness;
+const FOLLOW_SMOOTHNESS = GAME_CONFIG.camera.smoothness;
 
-const ZOOM_SMOOTHNESS =
-  GAME_CONFIG.camera.zoomSmoothness;
+const ZOOM_SMOOTHNESS = GAME_CONFIG.camera.zoomSmoothness;
 
 // =====================================
 // HELPERS
@@ -80,6 +75,9 @@ export function updateCamera(
 ): Camera {
   const targetZoom = getTargetZoom(isMobile);
 
+  const followEnabled =
+    GAME_CONFIG.camera.followPlayer;
+
   const smoothness = clamp(
     FOLLOW_SMOOTHNESS,
     0.001,
@@ -92,16 +90,18 @@ export function updateCamera(
     1
   );
 
-  // Smooth follow.
-  const x =
-    camera.x +
-    (player.x - camera.x) * smoothness;
+  // Smooth player follow
+  const x = followEnabled
+    ? camera.x +
+      (player.x - camera.x) * smoothness
+    : camera.x;
 
-  const y =
-    camera.y +
-    (player.y - camera.y) * smoothness;
+  const y = followEnabled
+    ? camera.y +
+      (player.y - camera.y) * smoothness
+    : camera.y;
 
-  // Smooth zoom.
+  // Smooth zoom
   const zoom =
     camera.zoom +
     (targetZoom - camera.zoom) *
