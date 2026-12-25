@@ -1,24 +1,13 @@
 "use client";
 
-// =====================================================
-// THRONES WORMS ARENA
-// ADVANCED CANVAS GAME ARENA
-// MIDNIGHT ROYAL EDITION
-// =====================================================
-
-import {
-  useEffect,
-  useRef,
-} from "react";
+import { useEffect, useRef } from "react";
 
 import type {
   GameState,
   Worm,
 } from "../config/gameTypes";
 
-import {
-  GAME_CONFIG,
-} from "../config/gameConfig";
+import { GAME_CONFIG } from "../config/gameConfig";
 
 import type {
   WormPlayerPosition,
@@ -27,10 +16,6 @@ import type {
 import { drawWorm } from "./WormRenderer";
 import { drawFoods } from "./FoodRenderer";
 
-// =====================================================
-// PROPS
-// =====================================================
-
 type GameArenaProps = {
   gameState: GameState;
   width: number;
@@ -38,36 +23,20 @@ type GameArenaProps = {
   remotePositions?: WormPlayerPosition[];
 };
 
-// =====================================================
-// REMOTE PLAYER INTERPOLATION
-// =====================================================
-
 type SmoothPlayer = {
   x: number;
   y: number;
   angle: number;
-
   targetX: number;
   targetY: number;
   targetAngle: number;
-
   alive: boolean;
   lastSeen: number;
 };
 
-// =====================================================
-// HELPERS
-// =====================================================
-
 function normalizeAngle(angle: number): number {
-  while (angle > Math.PI) {
-    angle -= Math.PI * 2;
-  }
-
-  while (angle < -Math.PI) {
-    angle += Math.PI * 2;
-  }
-
+  while (angle > Math.PI) angle -= Math.PI * 2;
+  while (angle < -Math.PI) angle += Math.PI * 2;
   return angle;
 }
 
@@ -84,10 +53,6 @@ function worldToScreen(
   };
 }
 
-// =====================================================
-// COMPONENT
-// =====================================================
-
 export default function GameArena({
   gameState,
   width,
@@ -97,16 +62,13 @@ export default function GameArena({
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const gameStateRef = useRef(gameState);
-
   const remotePositionsRef = useRef(remotePositions);
 
   const smoothPlayersRef = useRef(
     new Map<string, SmoothPlayer>()
   );
 
-  // ===================================================
   // LATEST STATE
-  // ===================================================
 
   useEffect(() => {
     gameStateRef.current = gameState;
@@ -116,33 +78,28 @@ export default function GameArena({
     remotePositionsRef.current = remotePositions;
   }, [remotePositions]);
 
-  // ===================================================
   // CANVAS ENGINE
-  // ===================================================
 
-   const canvasElement = canvasRef.current;
+  useEffect(() => {
+    const canvasElement = canvasRef.current;
 
-if (!canvasElement || width <= 0 || height <= 0) {
-  return;
-}
+    if (canvasElement === null || width <= 0 || height <= 0) {
+      return;
+    }
 
-// Guaranteed non-null canvas reference
-const canvas: HTMLCanvasElement = canvasElement;
+    // Explicit non-null canvas reference
+    const canvas: HTMLCanvasElement = canvasElement;
 
     const ctx = canvas.getContext("2d", {
       alpha: false,
       desynchronized: true,
     });
 
-    if (!ctx) {
+    if (ctx === null) {
       return;
     }
 
-    // IMPORTANT:
-    // Non-null context alias.
-    // Prevents TypeScript nullable-context errors
-    // inside nested functions and animation loops.
-
+    // Explicit non-null context reference
     const context: CanvasRenderingContext2D = ctx;
 
     let active = true;
@@ -154,9 +111,7 @@ const canvas: HTMLCanvasElement = canvasElement;
       GAME_CONFIG.performance.pixelRatioLimit
     );
 
-    // =================================================
     // CANVAS RESOLUTION
-    // =================================================
 
     function resizeCanvas() {
       if (!active) return;
@@ -179,47 +134,25 @@ const canvas: HTMLCanvasElement = canvasElement;
 
     resizeCanvas();
 
-    // =================================================
     // COLORS
-    // =================================================
 
-    const backgroundColor =
-      GAME_CONFIG.colors.background;
+    const backgroundColor = GAME_CONFIG.colors.background;
+    const boundaryColor = GAME_CONFIG.colors.purple;
+    const gridColor = "rgba(139,124,255,0.09)";
 
-    const boundaryColor =
-      GAME_CONFIG.colors.purple;
-
-    const gridColor =
-      "rgba(139,124,255,0.09)";
-
-    // =================================================
     // BACKGROUND
-    // =================================================
 
     function drawBackground() {
       context.fillStyle = backgroundColor;
-
-      context.fillRect(
-        0,
-        0,
-        width,
-        height
-      );
+      context.fillRect(0, 0, width, height);
     }
 
-    // =================================================
     // GRID
-    // =================================================
 
     function drawGrid(camera: GameState["camera"]) {
-      if (!GAME_CONFIG.rendering.showArenaGrid) {
-        return;
-      }
+      if (!GAME_CONFIG.rendering.showArenaGrid) return;
 
-      const gridSize = Math.max(
-        5,
-        100 * camera.zoom
-      );
+      const gridSize = Math.max(5, 100 * camera.zoom);
 
       const offsetX =
         (-camera.x * camera.zoom + width / 2) % gridSize;
@@ -227,50 +160,33 @@ const canvas: HTMLCanvasElement = canvasElement;
       const offsetY =
         (-camera.y * camera.zoom + height / 2) % gridSize;
 
-      const startX =
-        (offsetX + gridSize) % gridSize;
-
-      const startY =
-        (offsetY + gridSize) % gridSize;
+      const startX = (offsetX + gridSize) % gridSize;
+      const startY = (offsetY + gridSize) % gridSize;
 
       context.save();
-
       context.beginPath();
 
       context.strokeStyle = gridColor;
       context.lineWidth = 1;
 
-      for (
-        let x = startX;
-        x < width;
-        x += gridSize
-      ) {
+      for (let x = startX; x < width; x += gridSize) {
         context.moveTo(x, 0);
         context.lineTo(x, height);
       }
 
-      for (
-        let y = startY;
-        y < height;
-        y += gridSize
-      ) {
+      for (let y = startY; y < height; y += gridSize) {
         context.moveTo(0, y);
         context.lineTo(width, y);
       }
 
       context.stroke();
-
       context.restore();
     }
 
-    // =================================================
     // ARENA BOUNDARY
-    // =================================================
 
     function drawBoundary(state: GameState) {
-      if (!GAME_CONFIG.rendering.showArenaBoundary) {
-        return;
-      }
+      if (!GAME_CONFIG.rendering.showArenaBoundary) return;
 
       const topLeft = worldToScreen(
         0,
@@ -292,7 +208,6 @@ const canvas: HTMLCanvasElement = canvasElement;
 
       context.strokeStyle = boundaryColor;
       context.lineWidth = 4;
-
       context.shadowColor = boundaryColor;
       context.shadowBlur = 12;
 
@@ -306,9 +221,7 @@ const canvas: HTMLCanvasElement = canvasElement;
       context.restore();
     }
 
-    // =================================================
     // REMOTE PLAYER UPDATE
-    // =================================================
 
     function updateRemotePlayers(
       deltaTime: number,
@@ -316,7 +229,6 @@ const canvas: HTMLCanvasElement = canvasElement;
       localPlayerId: string | null
     ) {
       const incoming = remotePositionsRef.current;
-
       const activeIds = new Set<string>();
 
       const smoothing = Math.min(
@@ -335,7 +247,6 @@ const canvas: HTMLCanvasElement = canvasElement;
         }
 
         const id = position.user_id;
-
         activeIds.add(id);
 
         const targetAngle = Math.atan2(
@@ -350,24 +261,20 @@ const canvas: HTMLCanvasElement = canvasElement;
             x: position.x,
             y: position.y,
             angle: targetAngle,
-
             targetX: position.x,
             targetY: position.y,
             targetAngle,
-
             alive: position.alive,
             lastSeen: now,
           };
 
           smoothPlayersRef.current.set(id, player);
-
           continue;
         }
 
         player.targetX = position.x;
         player.targetY = position.y;
         player.targetAngle = targetAngle;
-
         player.alive = position.alive;
         player.lastSeen = now;
 
@@ -401,9 +308,7 @@ const canvas: HTMLCanvasElement = canvasElement;
       }
     }
 
-    // =================================================
     // REMOTE PLAYER RENDERING
-    // =================================================
 
     function drawRemotePlayers(state: GameState) {
       const template = state.player;
@@ -414,9 +319,6 @@ const canvas: HTMLCanvasElement = canvasElement;
       for (const [id, player] of smoothPlayersRef.current) {
         if (!player.alive) continue;
 
-        // Backend currently synchronizes head position only.
-        // Body is visually approximated.
-
         const segments = template.segments.map(
           (_, index) => {
             const distance = index * segmentSpacing;
@@ -425,7 +327,6 @@ const canvas: HTMLCanvasElement = canvasElement;
               x:
                 player.x -
                 Math.cos(player.angle) * distance,
-
               y:
                 player.y -
                 Math.sin(player.angle) * distance,
@@ -435,23 +336,16 @@ const canvas: HTMLCanvasElement = canvasElement;
 
         const remoteWorm: Worm = {
           ...template,
-
           id,
           userId: id,
-
           name: `Player ${id.slice(0, 5)}`,
-
           x: player.x,
           y: player.y,
-
           angle: player.angle,
           targetAngle: player.targetAngle,
-
           segments,
-
           alive: player.alive,
           boosting: false,
-
           score: 0,
           kills: 0,
         };
@@ -466,9 +360,7 @@ const canvas: HTMLCanvasElement = canvasElement;
       }
     }
 
-    // =================================================
     // LOCAL PLAYER
-    // =================================================
 
     function drawLocalPlayer(state: GameState) {
       if (!state.player.alive) return;
@@ -482,9 +374,7 @@ const canvas: HTMLCanvasElement = canvasElement;
       );
     }
 
-    // =================================================
     // MAIN RENDER LOOP
-    // =================================================
 
     function draw(time: number) {
       if (!active) return;
@@ -510,8 +400,6 @@ const canvas: HTMLCanvasElement = canvasElement;
         return;
       }
 
-      // RESET CANVAS TRANSFORM
-
       context.setTransform(
         pixelRatio,
         0,
@@ -521,19 +409,9 @@ const canvas: HTMLCanvasElement = canvasElement;
         0
       );
 
-      // BACKGROUND
-
       drawBackground();
-
-      // GRID
-
       drawGrid(state.camera);
-
-      // ARENA BORDER
-
       drawBoundary(state);
-
-      // FOOD
 
       drawFoods(
         context,
@@ -543,8 +421,6 @@ const canvas: HTMLCanvasElement = canvasElement;
         height
       );
 
-      // REMOTE PLAYERS
-
       updateRemotePlayers(
         deltaTime,
         time,
@@ -552,17 +428,12 @@ const canvas: HTMLCanvasElement = canvasElement;
       );
 
       drawRemotePlayers(state);
-
-      // LOCAL PLAYER
-
       drawLocalPlayer(state);
 
       animationFrame = requestAnimationFrame(draw);
     }
 
-    // =================================================
     // VISIBILITY HANDLING
-    // =================================================
 
     function handleVisibilityChange() {
       if (document.hidden) {
@@ -572,7 +443,6 @@ const canvas: HTMLCanvasElement = canvasElement;
 
         animationFrame = 0;
         previousTime = 0;
-
         return;
       }
 
@@ -587,17 +457,13 @@ const canvas: HTMLCanvasElement = canvasElement;
       handleVisibilityChange
     );
 
-    // =================================================
     // START ENGINE
-    // =================================================
 
     if (!document.hidden) {
       animationFrame = requestAnimationFrame(draw);
     }
 
-    // =================================================
     // CLEANUP
-    // =================================================
 
     return () => {
       active = false;
@@ -617,9 +483,7 @@ const canvas: HTMLCanvasElement = canvasElement;
 
   }, [width, height]);
 
-  // ===================================================
   // CANVAS ELEMENT
-  // ===================================================
 
   return (
     <canvas
