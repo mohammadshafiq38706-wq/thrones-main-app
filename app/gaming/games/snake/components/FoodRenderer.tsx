@@ -58,9 +58,9 @@ export function drawFoods(
     }
 
     const pulse =
-      GAME_CONFIG.food.pulse
-        ? 1 + Math.sin(food.pulse) * 0.08
-        : 1;
+  GAME_CONFIG.food.pulseAnimation
+    ? 1 + Math.sin(food.pulse) * 0.08
+    : 1;
 
     const emoji =
       FOOD_EMOJIS[food.type] || "🍬";
