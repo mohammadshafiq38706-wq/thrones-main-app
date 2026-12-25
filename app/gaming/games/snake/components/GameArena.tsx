@@ -39,13 +39,12 @@ type GameArenaProps = {
 };
 
 // =====================================================
-// REMOTE PLAYER
+// REMOTE PLAYER INTERPOLATION
 // =====================================================
 
 type SmoothPlayer = {
   x: number;
   y: number;
-
   angle: number;
 
   targetX: number;
@@ -53,7 +52,6 @@ type SmoothPlayer = {
   targetAngle: number;
 
   alive: boolean;
-
   lastSeen: number;
 };
 
@@ -81,13 +79,8 @@ function worldToScreen(
   height: number
 ) {
   return {
-    x:
-      (x - camera.x) * camera.zoom +
-      width / 2,
-
-    y:
-      (y - camera.y) * camera.zoom +
-      height / 2,
+    x: (x - camera.x) * camera.zoom + width / 2,
+    y: (y - camera.y) * camera.zoom + height / 2,
   };
 }
 
@@ -112,16 +105,12 @@ export default function GameArena({
   );
 
   // ===================================================
-  // LATEST GAME STATE
+  // KEEP LATEST STATE
   // ===================================================
 
   useEffect(() => {
     gameStateRef.current = gameState;
   }, [gameState]);
-
-  // ===================================================
-  // LATEST REMOTE POSITIONS
-  // ===================================================
 
   useEffect(() => {
     remotePositionsRef.current = remotePositions;
@@ -132,71 +121,52 @@ export default function GameArena({
   // ===================================================
 
   useEffect(() => {
-    const activeCanvas = canvasRef.current;
+    const canvas = canvasRef.current;
 
-    if (
-      !activeCanvas ||
-      width <= 0 ||
-      height <= 0
-    ) {
+    if (!canvas || width <= 0 || height <= 0) {
       return;
     }
 
-    const context = activeCanvas.getContext("2d", {
-  alpha: false,
-  desynchronized: true,
-});
+    const ctx = canvas.getContext("2d", {
+      alpha: false,
+      desynchronized: true,
+    });
 
-if (!context) return;
-
-const ctx: CanvasRenderingContext2D = context;
-
-
-const drawingContext: CanvasRenderingContext2D = ctx;
-
+    if (!ctx) return;
 
     let active = true;
-
     let animationFrame = 0;
-
     let previousTime = 0;
 
     // =================================================
     // CANVAS RESOLUTION
     // =================================================
 
-   function resizeCanvas() {
-  if (!active) return;
+    const pixelRatio = Math.min(
+      window.devicePixelRatio || 1,
+      GAME_CONFIG.performance.pixelRatioLimit
+    );
 
-  const currentCanvas = canvasRef.current;
+    function resizeCanvas() {
+      if (!active) return;
 
-  if (!currentCanvas || !ctx) return;
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
 
-  const pixelRatio = Math.min(
-    window.devicePixelRatio || 1,
-    GAME_CONFIG.performance.pixelRatioLimit
-  );
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
 
-  currentCanvas.width = Math.round(
-    width * pixelRatio
-  );
+      ctx.setTransform(
+        pixelRatio,
+        0,
+        0,
+        pixelRatio,
+        0,
+        0
+      );
+    }
 
-  currentCanvas.height = Math.round(
-    height * pixelRatio
-  );
-
-  currentCanvas.style.width = `${width}px`;
-  currentCanvas.style.height = `${height}px`;
-
-  ctx.setTransform(
-    pixelRatio,
-    0,
-    0,
-    pixelRatio,
-    0,
-    0
-  );
-} 
+    resizeCanvas();
 
     // =================================================
     // COLORS
@@ -218,24 +188,15 @@ const drawingContext: CanvasRenderingContext2D = ctx;
     function drawBackground() {
       ctx.fillStyle = backgroundColor;
 
-      ctx.fillRect(
-        0,
-        0,
-        width,
-        height
-      );
+      ctx.fillRect(0, 0, width, height);
     }
 
     // =================================================
     // GRID
     // =================================================
 
-    function drawGrid(
-      camera: GameState["camera"]
-    ) {
-      if (
-        !GAME_CONFIG.rendering.showArenaGrid
-      ) {
+    function drawGrid(camera: GameState["camera"]) {
+      if (!GAME_CONFIG.rendering.showArenaGrid) {
         return;
       }
 
@@ -245,16 +206,10 @@ const drawingContext: CanvasRenderingContext2D = ctx;
       );
 
       const offsetX =
-        (
-          -camera.x * camera.zoom +
-          width / 2
-        ) % gridSize;
+        (-camera.x * camera.zoom + width / 2) % gridSize;
 
       const offsetY =
-        (
-          -camera.y * camera.zoom +
-          height / 2
-        ) % gridSize;
+        (-camera.y * camera.zoom + height / 2) % gridSize;
 
       const startX =
         (offsetX + gridSize) % gridSize;
@@ -267,7 +222,6 @@ const drawingContext: CanvasRenderingContext2D = ctx;
       ctx.beginPath();
 
       ctx.strokeStyle = gridColor;
-
       ctx.lineWidth = 1;
 
       for (
@@ -297,12 +251,8 @@ const drawingContext: CanvasRenderingContext2D = ctx;
     // ARENA BOUNDARY
     // =================================================
 
-    function drawBoundary(
-      state: GameState
-    ) {
-      if (
-        !GAME_CONFIG.rendering.showArenaBoundary
-      ) {
+    function drawBoundary(state: GameState) {
+      if (!GAME_CONFIG.rendering.showArenaBoundary) {
         return;
       }
 
@@ -325,11 +275,9 @@ const drawingContext: CanvasRenderingContext2D = ctx;
       ctx.save();
 
       ctx.strokeStyle = boundaryColor;
-
       ctx.lineWidth = 4;
 
       ctx.shadowColor = boundaryColor;
-
       ctx.shadowBlur = 12;
 
       ctx.strokeRect(
@@ -343,7 +291,7 @@ const drawingContext: CanvasRenderingContext2D = ctx;
     }
 
     // =================================================
-    // UPDATE REMOTE PLAYERS
+    // REMOTE PLAYER UPDATE
     // =================================================
 
     function updateRemotePlayers(
@@ -351,8 +299,7 @@ const drawingContext: CanvasRenderingContext2D = ctx;
       now: number,
       localPlayerId: string | null
     ) {
-      const incoming =
-        remotePositionsRef.current;
+      const incoming = remotePositionsRef.current;
 
       const activeIds = new Set<string>();
 
@@ -380,89 +327,63 @@ const drawingContext: CanvasRenderingContext2D = ctx;
           position.direction_x
         );
 
-        let smooth =
-          smoothPlayersRef.current.get(id);
+        let player = smoothPlayersRef.current.get(id);
 
-        // -------------------------------------------
         // NEW PLAYER
-        // -------------------------------------------
 
-        if (!smooth) {
-          smooth = {
+        if (!player) {
+          player = {
             x: position.x,
             y: position.y,
-
             angle: targetAngle,
 
             targetX: position.x,
             targetY: position.y,
-
             targetAngle,
 
             alive: position.alive,
-
             lastSeen: now,
           };
 
-          smoothPlayersRef.current.set(
-            id,
-            smooth
-          );
+          smoothPlayersRef.current.set(id, player);
 
           continue;
         }
 
-        // -------------------------------------------
         // UPDATE TARGET
-        // -------------------------------------------
 
-        smooth.targetX = position.x;
+        player.targetX = position.x;
+        player.targetY = position.y;
+        player.targetAngle = targetAngle;
 
-        smooth.targetY = position.y;
+        player.alive = position.alive;
+        player.lastSeen = now;
 
-        smooth.targetAngle = targetAngle;
-
-        smooth.alive = position.alive;
-
-        smooth.lastSeen = now;
-
-        // -------------------------------------------
         // POSITION INTERPOLATION
-        // -------------------------------------------
 
-        smooth.x +=
-          (smooth.targetX - smooth.x) *
-          smoothing;
+        player.x +=
+          (player.targetX - player.x) * smoothing;
 
-        smooth.y +=
-          (smooth.targetY - smooth.y) *
-          smoothing;
+        player.y +=
+          (player.targetY - player.y) * smoothing;
 
-        // -------------------------------------------
         // ANGLE INTERPOLATION
-        // -------------------------------------------
 
         const difference = normalizeAngle(
-          smooth.targetAngle - smooth.angle
+          player.targetAngle - player.angle
         );
 
-        smooth.angle = normalizeAngle(
-          smooth.angle +
-          difference * smoothing
+        player.angle = normalizeAngle(
+          player.angle + difference * smoothing
         );
       }
 
-      // ---------------------------------------------
       // DISCONNECTED PLAYER CLEANUP
-      // ---------------------------------------------
 
       const timeout =
         GAME_CONFIG.multiplayer.disconnectTimeout;
 
-      for (
-        const [id, player]
-        of smoothPlayersRef.current
-      ) {
+      for (const [id, player] of smoothPlayersRef.current) {
         if (
           !activeIds.has(id) &&
           now - player.lastSeen > timeout
@@ -473,48 +394,36 @@ const drawingContext: CanvasRenderingContext2D = ctx;
     }
 
     // =================================================
-    // DRAW REMOTE PLAYERS
+    // REMOTE PLAYER RENDERING
     // =================================================
 
-    function drawRemotePlayers(
-      state: GameState
-    ) {
+    function drawRemotePlayers(state: GameState) {
       const template = state.player;
 
       const segmentSpacing =
         GAME_CONFIG.worm.segmentSpacing;
 
-      for (
-        const [id, smooth]
-        of smoothPlayersRef.current
-      ) {
-        if (!smooth.alive) continue;
+      for (const [id, player] of smoothPlayersRef.current) {
+        if (!player.alive) continue;
 
-        // -------------------------------------------
-        // APPROXIMATE REMOTE BODY
-        // -------------------------------------------
-
-        // Current Supabase position payload contains
-        // head position and direction only.
-        //
-        // Actual remote body segments require
-        // synchronized multiplayer body state.
+        // NOTE:
+        // Current Supabase position payload only contains
+        // head position and direction.
+        // Body is visually approximated until actual
+        // multiplayer body synchronization is implemented.
 
         const segments = template.segments.map(
           (_, index) => {
-            const distance =
-              index * segmentSpacing;
+            const distance = index * segmentSpacing;
 
             return {
               x:
-                smooth.x -
-                Math.cos(smooth.angle) *
-                distance,
+                player.x -
+                Math.cos(player.angle) * distance,
 
               y:
-                smooth.y -
-                Math.sin(smooth.angle) *
-                distance,
+                player.y -
+                Math.sin(player.angle) * distance,
             };
           }
         );
@@ -523,27 +432,22 @@ const drawingContext: CanvasRenderingContext2D = ctx;
           ...template,
 
           id,
-
           userId: id,
 
           name: `Player ${id.slice(0, 5)}`,
 
-          x: smooth.x,
+          x: player.x,
+          y: player.y,
 
-          y: smooth.y,
-
-          angle: smooth.angle,
-
-          targetAngle: smooth.targetAngle,
+          angle: player.angle,
+          targetAngle: player.targetAngle,
 
           segments,
 
-          alive: smooth.alive,
-
+          alive: player.alive,
           boosting: false,
 
           score: 0,
-
           kills: 0,
         };
 
@@ -558,12 +462,10 @@ const drawingContext: CanvasRenderingContext2D = ctx;
     }
 
     // =================================================
-    // DRAW LOCAL PLAYER
+    // LOCAL PLAYER
     // =================================================
 
-    function drawLocalPlayer(
-      state: GameState
-    ) {
+    function drawLocalPlayer(state: GameState) {
       if (!state.player.alive) return;
 
       drawWorm(
@@ -587,10 +489,6 @@ const drawingContext: CanvasRenderingContext2D = ctx;
         return;
       }
 
-      // ---------------------------------------------
-      // DELTA TIME
-      // ---------------------------------------------
-
       const deltaTime = previousTime
         ? Math.min(
             Math.max(0, time - previousTime),
@@ -603,22 +501,11 @@ const drawingContext: CanvasRenderingContext2D = ctx;
       const state = gameStateRef.current;
 
       if (!state) {
-        animationFrame =
-          requestAnimationFrame(draw);
-
+        animationFrame = requestAnimationFrame(draw);
         return;
       }
 
-      // ---------------------------------------------
-      // RESET TRANSFORM
-      // ---------------------------------------------
-
-      const currentCanvas = canvasRef.current;
-
-      if (!currentCanvas) return;
-
-      const pixelRatio =
-        currentCanvas.width / width;
+      // RESET CANVAS TRANSFORM
 
       ctx.setTransform(
         pixelRatio,
@@ -629,27 +516,19 @@ const drawingContext: CanvasRenderingContext2D = ctx;
         0
       );
 
-      // ---------------------------------------------
       // BACKGROUND
-      // ---------------------------------------------
 
       drawBackground();
 
-      // ---------------------------------------------
       // GRID
-      // ---------------------------------------------
 
       drawGrid(state.camera);
 
-      // ---------------------------------------------
-      // BOUNDARY
-      // ---------------------------------------------
+      // ARENA BORDER
 
       drawBoundary(state);
 
-      // ---------------------------------------------
       // FOOD
-      // ---------------------------------------------
 
       drawFoods(
         ctx,
@@ -659,9 +538,7 @@ const drawingContext: CanvasRenderingContext2D = ctx;
         height
       );
 
-      // ---------------------------------------------
       // REMOTE PLAYERS
-      // ---------------------------------------------
 
       updateRemotePlayers(
         deltaTime,
@@ -671,22 +548,17 @@ const drawingContext: CanvasRenderingContext2D = ctx;
 
       drawRemotePlayers(state);
 
-      // ---------------------------------------------
       // LOCAL PLAYER
-      // ---------------------------------------------
 
       drawLocalPlayer(state);
 
-      // ---------------------------------------------
       // NEXT FRAME
-      // ---------------------------------------------
 
-      animationFrame =
-        requestAnimationFrame(draw);
+      animationFrame = requestAnimationFrame(draw);
     }
 
     // =================================================
-    // VISIBILITY
+    // VISIBILITY HANDLING
     // =================================================
 
     function handleVisibilityChange() {
@@ -696,7 +568,6 @@ const drawingContext: CanvasRenderingContext2D = ctx;
         }
 
         animationFrame = 0;
-
         previousTime = 0;
 
         return;
@@ -705,8 +576,7 @@ const drawingContext: CanvasRenderingContext2D = ctx;
       if (active && !animationFrame) {
         previousTime = 0;
 
-        animationFrame =
-          requestAnimationFrame(draw);
+        animationFrame = requestAnimationFrame(draw);
       }
     }
 
@@ -716,11 +586,12 @@ const drawingContext: CanvasRenderingContext2D = ctx;
     );
 
     // =================================================
-    // START
+    // START ENGINE
     // =================================================
 
-    animationFrame =
-      requestAnimationFrame(draw);
+    if (!document.hidden) {
+      animationFrame = requestAnimationFrame(draw);
+    }
 
     // =================================================
     // CLEANUP
@@ -739,14 +610,13 @@ const drawingContext: CanvasRenderingContext2D = ctx;
       }
 
       animationFrame = 0;
-
       previousTime = 0;
     };
 
   }, [width, height]);
 
   // ===================================================
-  // CANVAS
+  // CANVAS ELEMENT
   // ===================================================
 
   return (
@@ -757,17 +627,11 @@ const drawingContext: CanvasRenderingContext2D = ctx;
       role="img"
       style={{
         display: "block",
-
         width,
-
         height,
-
         maxWidth: "100%",
-
         touchAction: "none",
-
         userSelect: "none",
-
         WebkitUserSelect: "none",
       }}
     />
