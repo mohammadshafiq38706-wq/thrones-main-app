@@ -39,11 +39,10 @@ const FOOD_RESPAWN_INTERVAL =
   GAME_CONFIG.food.spawnInterval;
 
 const MAX_FOOD_DROPS =
-  GAME_CONFIG.food.maxDroppedFood;
+  GAME_CONFIG.food.maximumDroppedFood;
 
 const BOOST_MINIMUM_LENGTH =
-  GAME_CONFIG.boost.minBoostLength ??
-  GAME_CONFIG.worm.minimumLength;
+  GAME_CONFIG.boost.minimumBoostLength;
 
 // =====================================
 // CREATE INITIAL GAME
@@ -76,13 +75,9 @@ export function createGameState(
 
   return {
     status: "playing",
-
     mode: "solo",
-
     arena,
-
     player,
-
     remotePlayers: [],
 
     foods: createInitialFoods(
@@ -92,13 +87,9 @@ export function createGameState(
     ),
 
     camera,
-
     totalScore: 0,
-
     elapsedTime: 0,
-
     kills: 0,
-
     gameOver: false,
   };
 }
@@ -139,7 +130,6 @@ export function updateGame(
   viewportHeight: number,
   isMobile: boolean
 ): GameState {
-  // Stop updates when game is not active.
   if (
     state.status !== "playing" ||
     state.gameOver ||
@@ -148,7 +138,6 @@ export function updateGame(
     return state;
   }
 
-  // Prevent large frame jumps.
   const dt = Math.min(
     Math.max(0, deltaTime),
     GAME_CONFIG.performance.maximumDeltaTime
@@ -171,9 +160,9 @@ export function updateGame(
 
   let foods = state.foods;
 
-  let remotePlayers = state.remotePlayers;
+  const remotePlayers = state.remotePlayers;
 
-  let kills = state.kills;
+  const kills = state.kills;
 
   // =====================================
   // BOOST LENGTH LOSS
@@ -198,7 +187,6 @@ export function updateGame(
       crossedTick > 0 &&
       player.length > BOOST_MINIMUM_LENGTH
     ) {
-      // Handle multiple crossed ticks safely.
       for (
         let tick = 0;
         tick < crossedTick;
@@ -317,7 +305,6 @@ export function updateGame(
       collision.collided &&
       collision.victim?.id === player.id
     ) {
-      // Local player collision.
       player = killWorm(player);
 
       foods = dropPlayerFood(
@@ -327,22 +314,12 @@ export function updateGame(
     }
 
     /*
-      IMPORTANT:
+      Remote player deaths, verified kills,
+      contest points and rewards must be
+      handled by an authoritative server.
 
-      Remote player death and kill rewards
-      must be decided by the authoritative
-      multiplayer/server system.
-
-      This client-side engine must NOT:
-
-      - Kill remote players locally.
-      - Award verified kills.
-      - Award contest points.
-      - Approve match scores.
-      - Generate wallet rewards.
-
-      Remote player state comes from the
-      multiplayer synchronization layer.
+      This client engine does not approve
+      match scores or wallet rewards.
     */
   }
 
@@ -372,11 +349,8 @@ export function updateGame(
       : "playing",
 
     player,
-
     remotePlayers,
-
     foods,
-
     camera,
 
     totalScore: player.score,
@@ -405,7 +379,6 @@ export function pauseGame(
 
   return {
     ...state,
-
     status: "paused",
   };
 }
@@ -423,7 +396,6 @@ export function resumeGame(
 
   return {
     ...state,
-
     status: "playing",
   };
 }
@@ -502,7 +474,6 @@ export function updateRemotePlayers(
 
   return {
     ...state,
-
     remotePlayers: filteredPlayers,
   };
 }
