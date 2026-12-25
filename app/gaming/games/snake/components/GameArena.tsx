@@ -162,41 +162,38 @@ const drawingContext: CanvasRenderingContext2D = ctx;
     // CANVAS RESOLUTION
     // =================================================
 
-    function resizeCanvas() {
-      if (!active) return;
+   function resizeCanvas() {
+  if (!active) return;
 
-      const currentCanvas = canvasRef.current;
+  const currentCanvas = canvasRef.current;
 
-      if (!currentCanvas) return;
+  if (!currentCanvas || !ctx) return;
 
-      const pixelRatio = Math.min(
-        window.devicePixelRatio || 1,
-        GAME_CONFIG.performance.pixelRatioLimit
-      );
+  const pixelRatio = Math.min(
+    window.devicePixelRatio || 1,
+    GAME_CONFIG.performance.pixelRatioLimit
+  );
 
-      currentCanvas.width = Math.round(
-        width * pixelRatio
-      );
+  currentCanvas.width = Math.round(
+    width * pixelRatio
+  );
 
-      currentCanvas.height = Math.round(
-        height * pixelRatio
-      );
+  currentCanvas.height = Math.round(
+    height * pixelRatio
+  );
 
-      currentCanvas.style.width = `${width}px`;
+  currentCanvas.style.width = `${width}px`;
+  currentCanvas.style.height = `${height}px`;
 
-      currentCanvas.style.height = `${height}px`;
-
-      ctx.setTransform(
-        pixelRatio,
-        0,
-        0,
-        pixelRatio,
-        0,
-        0
-      );
-    }
-
-    resizeCanvas();
+  ctx.setTransform(
+    pixelRatio,
+    0,
+    0,
+    pixelRatio,
+    0,
+    0
+  );
+} 
 
     // =================================================
     // COLORS
