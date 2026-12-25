@@ -1,5 +1,11 @@
 "use client";
 
+// =====================================================
+// THRONES WORMS ARENA
+// MULTIPLAYER REALTIME SYNCHRONIZATION
+// MIDNIGHT ROYAL EDITION
+// =====================================================
+
 import {
   useCallback,
   useEffect,
@@ -9,7 +15,7 @@ import {
 
 import { supabase } from "../../../../lib/supabase";
 
-import {
+import type {
   WormPlayerPosition,
 } from "../multiplayer/multiplayerTypes";
 
@@ -22,7 +28,13 @@ import {
   sendPlayerPosition,
 } from "../multiplayer/playerStateService";
 
-import { GameState } from "../config/gameTypes";
+import type {
+  GameState,
+} from "../config/gameTypes";
+
+// =====================================================
+// PROPS
+// =====================================================
 
 interface Props {
   roomId: string | null;
@@ -30,11 +42,26 @@ interface Props {
   enabled: boolean;
 }
 
+// =====================================================
+// CONFIG
+// =====================================================
+
+const POSITION_UPDATE_INTERVAL = 100;
+const POSITION_FETCH_INTERVAL = 1500;
+
+// =====================================================
+// HOOK
+// =====================================================
+
 export function useMultiplayerSync({
   roomId,
   gameState,
   enabled,
 }: Props) {
+  // ===================================================
+  // STATE
+  // ===================================================
+
   const [remotePositions, setRemotePositions] =
     useState<WormPlayerPosition[]>([]);
 
@@ -44,20 +71,32 @@ export function useMultiplayerSync({
   const [currentUserId, setCurrentUserId] =
     useState<string | null>(null);
 
-  const gameStateRef = useRef<GameState | null>(gameState);
+  // ===================================================
+  // REFS
+  // ===================================================
+
+  const gameStateRef = useRef<GameState | null>(
+    gameState
+  );
 
   const sendingRef = useRef(false);
 
   const lastSentRef = useRef(0);
 
-  const mountedRef = useRef(true);
+  const mountedRef = useRef(false);
 
-  // Keep latest game state without recreating the interval.
+  // ===================================================
+  // LATEST GAME STATE
+  // ===================================================
+
   useEffect(() => {
     gameStateRef.current = gameState;
   }, [gameState]);
 
-  // Component mounted state.
+  // ===================================================
+  // MOUNT TRACKING
+  // ===================================================
+
   useEffect(() => {
     mountedRef.current = true;
 
@@ -66,7 +105,10 @@ export function useMultiplayerSync({
     };
   }, []);
 
-  // LOAD AUTHENTICATED USER
+  // ===================================================
+  // AUTHENTICATION
+  // ===================================================
+
   useEffect(() => {
     let active = true;
 
@@ -83,7 +125,10 @@ export function useMultiplayerSync({
           setCurrentUserId(user?.id ?? null);
         }
       } catch (error) {
-        console.error("Multiplayer auth error:", error);
+        console.error(
+          "[THRONES] Multiplayer authentication error:",
+          error
+        );
       }
     }
 
@@ -94,7 +139,9 @@ export function useMultiplayerSync({
     } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         if (active) {
-          setCurrentUserId(session?.user?.id ?? null);
+          setCurrentUserId(
+            session?.user?.id ?? null
+          );
         }
       }
     );
@@ -105,58 +152,114 @@ export function useMultiplayerSync({
     };
   }, []);
 
-  // FETCH REMOTE PLAYER POSITIONS
+  // ===================================================
+  // FETCH REMOTE POSITIONS
+  // ===================================================
+
   const refreshPositions = useCallback(async () => {
     if (!roomId || !enabled) return;
 
     try {
-      const positions = await fetchPlayerPositions(roomId);
+      const positions =
+        await fetchPlayerPositions(roomId);
 
       if (!mountedRef.current) return;
 
       setRemotePositions(positions);
       setSyncError(null);
+
     } catch (error) {
-      console.error("Position fetch error:", error);
+      console.error(
+        "[THRONES] Remote position fetch failed:",
+        error
+      );
 
       if (!mountedRef.current) return;
 
       setSyncError(
         error instanceof Error
           ? error.message
-          : "Player positions load नहीं हो पाईं।"
+          : "Remote player positions load nahi ho paayin."
       );
     }
   }, [roomId, enabled]);
 
-  // REALTIME SUBSCRIPTION
+  // ===================================================
+  // REALTIME ROOM SUBSCRIPTION
+  // ===================================================
+
   useEffect(() => {
     if (!roomId || !enabled) {
       setRemotePositions([]);
       return;
     }
 
+    let active = true;
+
+    // Initial position fetch.
     void refreshPositions();
 
+    // Subscribe to room changes.
     const unsubscribe = subscribeToRoom(
       roomId,
       () => {
+        if (!active) return;
+
         void refreshPositions();
       }
     );
 
+    // Cleanup.
     return () => {
-      unsubscribe();
-    };
-  }, [roomId, enabled, refreshPositions]);
+      active = false;
 
-  // SEND LOCAL PLAYER POSITION
+      unsubscribe();
+
+      setRemotePositions([]);
+    };
+  }, [
+    roomId,
+    enabled,
+    refreshPositions,
+  ]);
+
+  // ===================================================
+  // FALLBACK POSITION REFRESH
+  // ===================================================
+
   useEffect(() => {
-    if (!roomId || !enabled) {
-      return;
-    }
+    if (!roomId || !enabled) return;
+
+    const interval = window.setInterval(() => {
+      if (document.hidden) return;
+
+      void refreshPositions();
+
+    }, POSITION_FETCH_INTERVAL);
+
+    return () => {
+      window.clearInterval(interval);
+    };
+  }, [
+    roomId,
+    enabled,
+    refreshPositions,
+  ]);
+
+  // ===================================================
+  // SEND LOCAL PLAYER POSITION
+  // ===================================================
+
+  useEffect(() => {
+    if (!roomId || !enabled) return;
+
+    let active = true;
+
+    const activeRoomId = roomId;
 
     const interval = window.setInterval(async () => {
+      if (!active || document.hidden) return;
+
       if (sendingRef.current) return;
 
       const state = gameStateRef.current;
@@ -173,17 +276,20 @@ export function useMultiplayerSync({
 
       const now = Date.now();
 
-      // Maximum approximately 10 updates per second.
-      if (now - lastSentRef.current < 100) {
+      if (
+        now - lastSentRef.current <
+        POSITION_UPDATE_INTERVAL
+      ) {
         return;
       }
 
       sendingRef.current = true;
+
       lastSentRef.current = now;
 
       try {
         await sendPlayerPosition(
-          roomId,
+          activeRoomId,
           player.x,
           player.y,
           Math.cos(player.angle),
@@ -191,37 +297,66 @@ export function useMultiplayerSync({
           player.alive
         );
 
-        if (mountedRef.current) {
+        if (active && mountedRef.current) {
           setSyncError(null);
         }
-      } catch (error) {
-        console.error("Position send error:", error);
 
-        if (mountedRef.current) {
+      } catch (error) {
+        console.error(
+          "[THRONES] Position synchronization failed:",
+          error
+        );
+
+        if (active && mountedRef.current) {
           setSyncError(
             error instanceof Error
               ? error.message
-              : "Player position send नहीं हो पाई।"
+              : "Player position synchronization failed."
           );
         }
+
       } finally {
         sendingRef.current = false;
       }
-    }, 100);
+
+    }, POSITION_UPDATE_INTERVAL);
 
     return () => {
+      active = false;
+
       window.clearInterval(interval);
     };
-  }, [roomId, enabled]);
 
-  // HIDE CURRENT USER FROM REMOTE PLAYERS
+  }, [
+    roomId,
+    enabled,
+  ]);
+
+  // ===================================================
+  // FILTER CURRENT USER
+  // ===================================================
+
   const visibleRemotePlayers = remotePositions.filter(
-    (position) => position.user_id !== currentUserId
+    (position) => {
+      return (
+        position.user_id !== currentUserId
+      );
+    }
   );
+
+  // ===================================================
+  // RETURN
+  // ===================================================
 
   return {
     remotePositions: visibleRemotePlayers,
+
     syncError,
+
     refreshPositions,
   };
 }
+
+// =====================================================
+// END MULTIPLAYER SYNC
+// =====================================================
