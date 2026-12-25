@@ -1,9 +1,9 @@
 "use client";
 
-import { WormPlayerState } from "../multiplayer/playerStateService";
+import type { WormPlayerPosition } from "../multiplayer/multiplayerTypes";
 
 interface Props {
-  player: WormPlayerState;
+  player: WormPlayerPosition;
   cameraX: number;
   cameraY: number;
 }
@@ -35,44 +35,78 @@ export default function RemoteWorm({
     }
   );
 
+  const screenX = player.x - cameraX;
+  const screenY = player.y - cameraY;
+
   return (
     <g>
+      {/* Remote worm body */}
       {segments
         .slice()
         .reverse()
-        .map((segment, index) => (
-          <circle
-            key={index}
-            cx={segment.x - cameraX}
-            cy={segment.y - cameraY}
-            r={12 - Math.min(index * 0.15, 3)}
-            fill="#FFB86B"
-            stroke="#090D18"
-            strokeWidth="1"
-          />
-        ))}
+        .map((segment, index) => {
+          const radius = Math.max(
+            9,
+            12 - Math.min(index * 0.15, 3)
+          );
 
+          return (
+            <circle
+              key={index}
+              cx={segment.x - cameraX}
+              cy={segment.y - cameraY}
+              r={radius}
+              fill="#FFB86B"
+              stroke="#090D18"
+              strokeWidth="1"
+            />
+          );
+        })}
+
+      {/* Worm head */}
       <circle
-        cx={player.x - cameraX}
-        cy={player.y - cameraY}
+        cx={screenX}
+        cy={screenY}
         r={15}
         fill="#FFB86B"
+        stroke="#090D18"
+        strokeWidth="1.5"
       />
 
+      {/* Eyes */}
       <g
         transform={`
-          translate(
-            ${player.x - cameraX},
-            ${player.y - cameraY}
-          )
-          rotate(${angle * 180 / Math.PI})
+          translate(${screenX}, ${screenY})
+          rotate(${(angle * 180) / Math.PI})
         `}
       >
-        <circle cx="6" cy="-6" r="3" fill="white" />
-        <circle cx="6" cy="6" r="3" fill="white" />
+        <circle
+          cx="6"
+          cy="-6"
+          r="3"
+          fill="#FFFFFF"
+        />
 
-        <circle cx="7" cy="-6" r="1.5" fill="#090D18" />
-        <circle cx="7" cy="6" r="1.5" fill="#090D18" />
+        <circle
+          cx="6"
+          cy="6"
+          r="3"
+          fill="#FFFFFF"
+        />
+
+        <circle
+          cx="7"
+          cy="-6"
+          r="1.5"
+          fill="#090D18"
+        />
+
+        <circle
+          cx="7"
+          cy="6"
+          r="1.5"
+          fill="#090D18"
+        />
       </g>
     </g>
   );
