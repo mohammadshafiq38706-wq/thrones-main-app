@@ -105,7 +105,7 @@ export default function GameArena({
   );
 
   // ===================================================
-  // KEEP LATEST STATE
+  // LATEST STATE
   // ===================================================
 
   useEffect(() => {
@@ -121,11 +121,14 @@ export default function GameArena({
   // ===================================================
 
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const canvasElement = canvasRef.current;
 
-    if (!canvas || width <= 0 || height <= 0) {
+    if (!canvasElement || width <= 0 || height <= 0) {
       return;
     }
+
+    // Capture a non-null canvas reference.
+    const canvas: HTMLCanvasElement = canvasElement;
 
     const ctx = canvas.getContext("2d", {
       alpha: false,
@@ -138,14 +141,14 @@ export default function GameArena({
     let animationFrame = 0;
     let previousTime = 0;
 
-    // =================================================
-    // CANVAS RESOLUTION
-    // =================================================
-
     const pixelRatio = Math.min(
       window.devicePixelRatio || 1,
       GAME_CONFIG.performance.pixelRatioLimit
     );
+
+    // =================================================
+    // CANVAS RESOLUTION
+    // =================================================
 
     function resizeCanvas() {
       if (!active) return;
@@ -187,7 +190,6 @@ export default function GameArena({
 
     function drawBackground() {
       ctx.fillStyle = backgroundColor;
-
       ctx.fillRect(0, 0, width, height);
     }
 
@@ -329,8 +331,6 @@ export default function GameArena({
 
         let player = smoothPlayersRef.current.get(id);
 
-        // NEW PLAYER
-
         if (!player) {
           player = {
             x: position.x,
@@ -350,8 +350,6 @@ export default function GameArena({
           continue;
         }
 
-        // UPDATE TARGET
-
         player.targetX = position.x;
         player.targetY = position.y;
         player.targetAngle = targetAngle;
@@ -359,15 +357,11 @@ export default function GameArena({
         player.alive = position.alive;
         player.lastSeen = now;
 
-        // POSITION INTERPOLATION
-
         player.x +=
           (player.targetX - player.x) * smoothing;
 
         player.y +=
           (player.targetY - player.y) * smoothing;
-
-        // ANGLE INTERPOLATION
 
         const difference = normalizeAngle(
           player.targetAngle - player.angle
@@ -406,11 +400,8 @@ export default function GameArena({
       for (const [id, player] of smoothPlayersRef.current) {
         if (!player.alive) continue;
 
-        // NOTE:
-        // Current Supabase position payload only contains
-        // head position and direction.
-        // Body is visually approximated until actual
-        // multiplayer body synchronization is implemented.
+        // Backend currently synchronizes head position only.
+        // Body is visually approximated.
 
         const segments = template.segments.map(
           (_, index) => {
@@ -552,8 +543,6 @@ export default function GameArena({
 
       drawLocalPlayer(state);
 
-      // NEXT FRAME
-
       animationFrame = requestAnimationFrame(draw);
     }
 
@@ -575,7 +564,6 @@ export default function GameArena({
 
       if (active && !animationFrame) {
         previousTime = 0;
-
         animationFrame = requestAnimationFrame(draw);
       }
     }
@@ -637,7 +625,3 @@ export default function GameArena({
     />
   );
 }
-
-// =====================================================
-// END OF GAME ARENA
-// =====================================================
