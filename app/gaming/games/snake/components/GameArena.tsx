@@ -121,21 +121,27 @@ export default function GameArena({
   // ===================================================
 
   useEffect(() => {
-    const canvasElement = canvasRef.current;
+    const canvas = canvasRef.current;
 
-    if (!canvasElement || width <= 0 || height <= 0) {
+    if (!canvas || width <= 0 || height <= 0) {
       return;
     }
-
-    // Capture a non-null canvas reference.
-    const canvas: HTMLCanvasElement = canvasElement;
 
     const ctx = canvas.getContext("2d", {
       alpha: false,
       desynchronized: true,
     });
 
-    if (!ctx) return;
+    if (!ctx) {
+      return;
+    }
+
+    // IMPORTANT:
+    // Non-null context alias.
+    // Prevents TypeScript nullable-context errors
+    // inside nested functions and animation loops.
+
+    const context: CanvasRenderingContext2D = ctx;
 
     let active = true;
     let animationFrame = 0;
@@ -159,7 +165,7 @@ export default function GameArena({
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
 
-      ctx.setTransform(
+      context.setTransform(
         pixelRatio,
         0,
         0,
@@ -189,8 +195,14 @@ export default function GameArena({
     // =================================================
 
     function drawBackground() {
-      ctx.fillStyle = backgroundColor;
-      ctx.fillRect(0, 0, width, height);
+      context.fillStyle = backgroundColor;
+
+      context.fillRect(
+        0,
+        0,
+        width,
+        height
+      );
     }
 
     // =================================================
@@ -219,20 +231,20 @@ export default function GameArena({
       const startY =
         (offsetY + gridSize) % gridSize;
 
-      ctx.save();
+      context.save();
 
-      ctx.beginPath();
+      context.beginPath();
 
-      ctx.strokeStyle = gridColor;
-      ctx.lineWidth = 1;
+      context.strokeStyle = gridColor;
+      context.lineWidth = 1;
 
       for (
         let x = startX;
         x < width;
         x += gridSize
       ) {
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, height);
+        context.moveTo(x, 0);
+        context.lineTo(x, height);
       }
 
       for (
@@ -240,13 +252,13 @@ export default function GameArena({
         y < height;
         y += gridSize
       ) {
-        ctx.moveTo(0, y);
-        ctx.lineTo(width, y);
+        context.moveTo(0, y);
+        context.lineTo(width, y);
       }
 
-      ctx.stroke();
+      context.stroke();
 
-      ctx.restore();
+      context.restore();
     }
 
     // =================================================
@@ -274,22 +286,22 @@ export default function GameArena({
         height
       );
 
-      ctx.save();
+      context.save();
 
-      ctx.strokeStyle = boundaryColor;
-      ctx.lineWidth = 4;
+      context.strokeStyle = boundaryColor;
+      context.lineWidth = 4;
 
-      ctx.shadowColor = boundaryColor;
-      ctx.shadowBlur = 12;
+      context.shadowColor = boundaryColor;
+      context.shadowBlur = 12;
 
-      ctx.strokeRect(
+      context.strokeRect(
         topLeft.x,
         topLeft.y,
         bottomRight.x - topLeft.x,
         bottomRight.y - topLeft.y
       );
 
-      ctx.restore();
+      context.restore();
     }
 
     // =================================================
@@ -443,7 +455,7 @@ export default function GameArena({
         };
 
         drawWorm(
-          ctx,
+          context,
           remoteWorm,
           state.camera,
           width,
@@ -460,7 +472,7 @@ export default function GameArena({
       if (!state.player.alive) return;
 
       drawWorm(
-        ctx,
+        context,
         state.player,
         state.camera,
         width,
@@ -498,7 +510,7 @@ export default function GameArena({
 
       // RESET CANVAS TRANSFORM
 
-      ctx.setTransform(
+      context.setTransform(
         pixelRatio,
         0,
         0,
@@ -522,7 +534,7 @@ export default function GameArena({
       // FOOD
 
       drawFoods(
-        ctx,
+        context,
         state.foods,
         state.camera,
         width,
