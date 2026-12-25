@@ -38,6 +38,8 @@ interface CreateRoomResponse {
 const MAX_ROOM_PLAYERS = 10;
 const MIN_ROOM_PLAYERS = 2;
 
+const REALTIME_DEBOUNCE = 150;
+
 // =====================================================
 // CURRENT USER
 // =====================================================
@@ -67,7 +69,11 @@ export async function getRoomPlayerProfiles(
   userIds: string[]
 ): Promise<WormPlayerProfile[]> {
   const uniqueIds = [
-    ...new Set(userIds.filter(Boolean)),
+    ...new Set(
+      userIds.filter(
+        (id) => typeof id === "string" && id.length > 0
+      )
+    ),
   ];
 
   if (uniqueIds.length === 0) {
@@ -84,6 +90,28 @@ export async function getRoomPlayerProfiles(
   if (error) throw error;
 
   return (data || []) as WormPlayerProfile[];
+}
+
+// =====================================================
+// VALIDATE HUMAN-ONLY ROOM
+// =====================================================
+
+function validateHumanRoom(room: WormRoom): void {
+  if (room.ai_bots_enabled !== false) {
+    throw new Error(
+      "यह Human-only Room नहीं है। AI Bots enabled हैं।"
+    );
+  }
+
+  if (
+    room.min_players < MIN_ROOM_PLAYERS ||
+    room.max_players > MAX_ROOM_PLAYERS ||
+    room.min_players > room.max_players
+  ) {
+    throw new Error(
+      "Room player configuration invalid है।"
+    );
+  }
 }
 
 // =====================================================
@@ -116,8 +144,6 @@ export async function createRoom(): Promise<WormRoom> {
     );
   }
 
-  // Human-only room verification.
-
   if (result.ai_bots_enabled !== false) {
     throw new Error(
       "AI Bots enabled हैं। Human-only Room स्वीकार नहीं किया जा सकता।"
@@ -139,13 +165,11 @@ export async function createRoom(): Promise<WormRoom> {
     );
   }
 
-  if (room.ai_bots_enabled !== false) {
-    throw new Error(
-      "यह Room Human-only नहीं है।"
-    );
-  }
+  const validatedRoom = room as WormRoom;
 
-  return room as WormRoom;
+  validateHumanRoom(validatedRoom);
+
+  return validatedRoom;
 }
 
 // =====================================================
@@ -187,13 +211,13 @@ export async function joinRoom(
     throw new Error("Room नहीं मिला।");
   }
 
-  if (room.ai_bots_enabled !== false) {
-    throw new Error(
-      "AI Bots वाला Room स्वीकार नहीं किया जा सकता।"
-    );
-  }
+  const validatedRoom = room as WormRoom;
 
-  // Verify player registration.
+  validateHumanRoom(validatedRoom);
+
+  // ===============================================
+  // VERIFY PLAYER REGISTRATION
+  // ===============================================
 
   const {
     data: participant,
@@ -201,7 +225,7 @@ export async function joinRoom(
   } = await supabase
     .from("worm_room_players")
     .select("id, player_status")
-    .eq("room_id", room.id)
+    .eq("room_id", validatedRoom.id)
     .eq("user_id", user.id)
     .maybeSingle();
 
@@ -209,13 +233,16 @@ export async function joinRoom(
     throw participantError;
   }
 
-  if (!participant) {
+  if (
+    !participant ||
+    participant.player_status === "left"
+  ) {
     throw new Error(
       "Room Join हुआ, लेकिन Player Registration नहीं मिला।"
     );
   }
 
-  return room as WormRoom;
+  return validatedRoom;
 }
 
 // =====================================================
@@ -282,9 +309,16 @@ export async function getRoomPositions(
 
   const { data, error } = await supabase
     .from("worm_room_player_states")
-    .select(
-      "room_id, user_id, x, y, direction_x, direction_y, alive, updated_at"
-    )
+    .select(`
+      room_id,
+      user_id,
+      x,
+      y,
+      direction_x,
+      direction_y,
+      alive,
+      updated_at
+    `)
     .eq("room_id", roomId);
 
   if (error) throw error;
@@ -352,7 +386,9 @@ export function subscribeToRoom(
     typeof setTimeout
   > | null = null;
 
-  // Debounce rapid database events.
+  // ===============================================
+  // DEBOUNCED UPDATE
+  // ===============================================
 
   function notifyUpdate() {
     if (!active) return;
@@ -362,11 +398,17 @@ export function subscribeToRoom(
     }
 
     refreshTimer = setTimeout(() => {
+      refreshTimer = null;
+
       if (active) {
         onUpdate();
       }
-    }, 100);
+    }, REALTIME_DEBOUNCE);
   }
+
+  // ===============================================
+  // REALTIME CHANNEL
+  // ===============================================
 
   const channel = supabase
     .channel(`worm-room-${roomId}`)
@@ -410,9 +452,23 @@ export function subscribeToRoom(
       notifyUpdate
     )
 
-    .subscribe();
+    .subscribe((status, error) => {
+      if (!active) return;
 
+      if (
+        status === "CHANNEL_ERROR" ||
+        status === "TIMED_OUT"
+      ) {
+        console.error(
+          "[THRONES] Realtime subscription error:",
+          error
+        );
+      }
+    });
+
+  // ===============================================
   // CLEANUP
+  // ===============================================
 
   return () => {
     active = false;
