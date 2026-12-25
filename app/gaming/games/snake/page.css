@@ -1,124 +1,254 @@
-/* =========================================
+/* =====================================================
    THRONES WORMS ARENA
-   MIDNIGHT ROYAL DESIGN
-========================================= */
+   PREMIUM MIDNIGHT ROYAL GRAPHICS
+   COMPLETE CSS REPLACEMENT
+===================================================== */
 
 :root {
+  color-scheme: dark;
+
   --worms-bg: #090D18;
   --worms-purple: #8B7CFF;
   --worms-mint: #63E6BE;
   --worms-white: #F4F7FF;
   --worms-navy: #151F31;
   --worms-grey: #98A5BC;
+
+  --glass-bg: rgba(12, 18, 32, 0.88);
+  --glass-border: rgba(139, 124, 255, 0.28);
+
+  --mint-glow: 0 0 18px rgba(99, 230, 190, 0.22);
+  --purple-glow: 0 0 22px rgba(139, 124, 255, 0.25);
+}
+
+/* =====================================================
+   GLOBAL RESET
+===================================================== */
+
+* {
+  box-sizing: border-box;
 }
 
 html,
 body {
+  width: 100%;
+  height: 100%;
   margin: 0;
   padding: 0;
+
+  overflow: hidden;
+
   background: var(--worms-bg);
+  color: var(--worms-white);
+
+  overscroll-behavior: none;
 }
 
-/* =========================================
-   MAIN PAGE
-========================================= */
+body {
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* =====================================================
+   MAIN GAME PAGE
+===================================================== */
 
 .thrones-worms-page {
   position: fixed;
   inset: 0;
+
   width: 100%;
   height: 100%;
+  height: 100dvh;
+
   overflow: hidden;
-  background: var(--worms-bg);
-  color: var(--worms-white);
-  font-family: Arial, sans-serif;
+
   isolation: isolate;
-  overscroll-behavior: none;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 45%,
+      rgba(40, 48, 85, 0.20),
+      transparent 65%
+    ),
+    #090D18;
+
+  color: var(--worms-white);
+
   touch-action: none;
+  overscroll-behavior: none;
+
   user-select: none;
   -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .worms-arena-wrapper {
   position: absolute;
   inset: 0;
+
+  width: 100%;
+  height: 100%;
+
   overflow: hidden;
-  background: var(--worms-bg);
+
+  background: #090D18;
+
+  isolation: isolate;
 }
 
 .thrones-game-canvas {
+  position: absolute;
+  inset: 0;
+
   display: block;
+
   width: 100%;
   height: 100%;
+
+  max-width: none;
+  max-height: none;
+
+  border: 0;
+  outline: none;
+
+  background: #090D18;
+
+  image-rendering: auto;
+
   touch-action: none;
+
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-/* =========================================
-   LOADING
-========================================= */
+/* =====================================================
+   LOADING SCREEN
+===================================================== */
 
 .worms-loading {
   position: fixed;
   inset: 0;
+
+  z-index: 9999;
+
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  background: var(--worms-bg);
+
+  background:
+    radial-gradient(
+      circle at center,
+      rgba(139, 124, 255, 0.13),
+      transparent 42%
+    ),
+    #090D18;
+
   color: var(--worms-white);
 }
 
 .worms-loading-logo {
-  font-size: 65px;
+  font-size: 68px;
+
   color: var(--worms-purple);
-  text-shadow: 0 0 30px var(--worms-purple);
+
+  filter:
+    drop-shadow(0 0 12px rgba(139,124,255,.8))
+    drop-shadow(0 0 35px rgba(139,124,255,.35));
+
+  animation: wormsLogoPulse 2s infinite ease-in-out;
 }
 
 .worms-loading h1 {
-  margin: 12px 0 5px;
-  letter-spacing: 5px;
+  margin: 15px 0 5px;
+
+  font-size: 25px;
+  font-weight: 900;
+
+  letter-spacing: 6px;
 }
 
 .worms-loading p {
   color: var(--worms-grey);
+
+  font-size: 12px;
+  letter-spacing: 2px;
 }
 
 .worms-loading-bar {
-  width: 180px;
+  width: 190px;
   height: 5px;
-  margin-top: 20px;
+
+  margin-top: 22px;
+
   border-radius: 20px;
-  background: var(--worms-navy);
+
+  background: #202943;
+
   overflow: hidden;
 }
 
 .worms-loading-bar span {
   display: block;
+
   width: 45%;
   height: 100%;
-  background: var(--worms-mint);
+
+  border-radius: inherit;
+
+  background: linear-gradient(
+    90deg,
+    var(--worms-purple),
+    var(--worms-mint)
+  );
+
+  box-shadow: var(--mint-glow);
+
   animation: wormsLoading 1.2s infinite ease-in-out;
 }
 
 @keyframes wormsLoading {
-  0% {
-    transform: translateX(-100%);
+  from {
+    transform: translateX(-110%);
   }
 
-  100% {
+  to {
     transform: translateX(230%);
   }
 }
 
-/* =========================================
+@keyframes wormsLogoPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+/* =====================================================
    GAME HUD
-========================================= */
+===================================================== */
 
 .thrones-game-hud {
   position: absolute;
   inset: 0 0 auto;
-  z-index: 10;
+
+  z-index: 30;
+
   pointer-events: none;
 }
 
@@ -126,120 +256,430 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+
   padding: 15px 20px;
 }
 
 .hud-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 14px;
-  border: 1px solid rgba(139, 124, 255, 0.3);
-  border-radius: 14px;
-  background: rgba(9, 13, 24, 0.82);
-  backdrop-filter: blur(14px);
+  gap: 11px;
+
+  padding: 10px 15px;
+
+  border: 1px solid var(--glass-border);
+  border-radius: 17px;
+
+  background: var(--glass-bg);
+
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+
+  box-shadow:
+    0 8px 30px rgba(0,0,0,.28),
+    inset 0 1px 0 rgba(255,255,255,.06);
 }
 
 .hud-brand-icon {
   font-size: 30px;
   color: var(--worms-purple);
+
+  filter: drop-shadow(0 0 8px rgba(139,124,255,.5));
 }
 
 .hud-brand strong {
   display: block;
+
   font-size: 14px;
-  letter-spacing: 2px;
+  font-weight: 900;
+
+  letter-spacing: 3px;
 }
 
 .hud-brand small {
   display: block;
-  margin-top: 3px;
-  font-size: 9px;
-  letter-spacing: 1.5px;
+
+  margin-top: 4px;
+
   color: var(--worms-mint);
+
+  font-size: 9px;
+  font-weight: 800;
+
+  letter-spacing: 2px;
 }
 
 .hud-pause-button {
-  width: 44px;
-  height: 44px;
-  border: 1px solid rgba(255,255,255,0.15);
-  border-radius: 13px;
-  background: rgba(9,13,24,0.85);
+  display: grid;
+  place-items: center;
+
+  width: 46px;
+  height: 46px;
+
+  border: 1px solid rgba(255,255,255,.17);
+  border-radius: 15px;
+
+  background: rgba(9,13,24,.90);
+
   color: white;
-  font-size: 20px;
+
+  font-size: 21px;
+
   cursor: pointer;
   pointer-events: auto;
+
+  backdrop-filter: blur(15px);
+
+  transition:
+    background .2s ease,
+    transform .2s ease,
+    border-color .2s ease;
 }
 
-/* =========================================
+.hud-pause-button:active {
+  transform: scale(.92);
+  border-color: var(--worms-mint);
+}
+
+/* =====================================================
    SCORE STATS
-========================================= */
+===================================================== */
 
 .hud-stats {
   position: absolute;
-  top: 85px;
+
+  top: 88px;
   left: 50%;
+
   transform: translateX(-50%);
+
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 9px;
 }
 
 .hud-stat {
-  min-width: 75px;
-  padding: 9px 13px;
+  min-width: 78px;
+
+  padding: 10px 13px;
+
   text-align: center;
-  border: 1px solid rgba(139,124,255,0.22);
-  border-radius: 12px;
-  background: rgba(9,13,24,0.82);
-  backdrop-filter: blur(12px);
+
+  border: 1px solid rgba(139,124,255,.25);
+  border-radius: 15px;
+
+  background: rgba(9,13,24,.88);
+
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+
+  box-shadow:
+    0 7px 25px rgba(0,0,0,.22),
+    inset 0 1px 0 rgba(255,255,255,.04);
 }
 
 .hud-stat small {
   display: block;
-  font-size: 9px;
+
   color: var(--worms-grey);
-  letter-spacing: 1px;
+
+  font-size: 9px;
+  font-weight: 800;
+
+  letter-spacing: 1.4px;
 }
 
 .hud-stat strong {
   display: block;
-  margin-top: 5px;
-  font-size: 17px;
+
+  margin-top: 6px;
+
   color: var(--worms-mint);
+
+  font-size: 19px;
+  font-weight: 900;
+
+  text-shadow: 0 0 12px rgba(99,230,190,.25);
 }
+
+/* =====================================================
+   LIVE STATUS
+===================================================== */
 
 .hud-bottom {
   position: absolute;
-  top: 150px;
+
+  top: 155px;
   right: 20px;
+
   display: flex;
+  align-items: center;
   gap: 12px;
-  font-size: 11px;
+
   color: var(--worms-grey);
+
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .hud-live {
   color: var(--worms-mint);
 }
 
-/* =========================================
+.worms-sync-status {
+  position: fixed;
+
+  z-index: 75;
+
+  top: 15px;
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  padding: 10px 17px;
+
+  border: 1px solid rgba(99,230,190,.32);
+  border-radius: 30px;
+
+  background: rgba(9,13,24,.93);
+
+  color: var(--worms-mint);
+
+  font-size: 10px;
+  font-weight: 900;
+
+  letter-spacing: 1px;
+
+  backdrop-filter: blur(16px);
+}
+
+.worms-sync-status small {
+  margin-left: 4px;
+  color: var(--worms-grey);
+}
+
+.worms-sync-dot {
+  width: 8px;
+  height: 8px;
+
+  border-radius: 50%;
+
+  background: var(--worms-mint);
+
+  box-shadow: 0 0 12px var(--worms-mint);
+
+  animation: syncPulse 1.5s infinite;
+}
+
+@keyframes syncPulse {
+  50% {
+    opacity: .4;
+    transform: scale(.75);
+  }
+}
+
+/* =====================================================
+   MULTIPLAYER BUTTON
+===================================================== */
+
+.worms-open-multiplayer {
+  position: fixed;
+
+  z-index: 80;
+
+  top: 165px;
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  display: flex;
+  align-items: center;
+  gap: 13px;
+
+  min-width: 280px;
+
+  padding: 14px 20px;
+
+  border: 1px solid rgba(99,230,190,.45);
+  border-radius: 18px;
+
+  background: rgba(15,25,39,.96);
+
+  color: var(--worms-mint);
+
+  cursor: pointer;
+
+  box-shadow:
+    0 10px 35px rgba(0,0,0,.35),
+    0 0 20px rgba(99,230,190,.08);
+
+  backdrop-filter: blur(18px);
+
+  transition:
+    transform .2s ease,
+    border-color .2s ease,
+    box-shadow .2s ease;
+}
+
+.worms-open-multiplayer:hover {
+  border-color: var(--worms-mint);
+
+  box-shadow:
+    0 10px 35px rgba(0,0,0,.35),
+    0 0 25px rgba(99,230,190,.17);
+}
+
+.worms-open-multiplayer:active {
+  transform: translateX(-50%) scale(.97);
+}
+
+.worms-multiplayer-icon {
+  font-size: 28px;
+}
+
+.worms-multiplayer-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  font-size: 13px;
+  font-weight: 900;
+
+  letter-spacing: 1.2px;
+}
+
+.worms-multiplayer-text small {
+  margin-top: 5px;
+
+  color: var(--worms-grey);
+
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.worms-multiplayer-arrow {
+  margin-left: auto;
+
+  font-size: 23px;
+}
+
+.worms-active-room {
+  position: fixed;
+
+  z-index: 70;
+
+  top: 225px;
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  padding: 10px 18px;
+
+  border: 1px solid rgba(99,230,190,.35);
+  border-radius: 25px;
+
+  background: rgba(21,31,49,.95);
+
+  color: var(--worms-mint);
+
+  font-size: 11px;
+  font-weight: 900;
+
+  backdrop-filter: blur(12px);
+}
+
+/* =====================================================
+   MULTIPLAYER NOTICE
+===================================================== */
+
+.worms-multiplayer-notice {
+  position: fixed;
+
+  z-index: 200;
+
+  top: 50%;
+  left: 50%;
+
+  transform: translate(-50%,-50%);
+
+  width: min(420px,88%);
+
+  padding: 27px;
+
+  border: 1px solid rgba(139,124,255,.42);
+  border-radius: 22px;
+
+  background: linear-gradient(
+    145deg,
+    #19243b,
+    #090D18
+  );
+
+  color: var(--worms-white);
+
+  text-align: center;
+
+  box-shadow: 0 25px 90px rgba(0,0,0,.55);
+}
+
+.worms-multiplayer-notice strong {
+  color: var(--worms-mint);
+}
+
+.worms-multiplayer-notice p {
+  color: var(--worms-grey);
+
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.worms-multiplayer-notice button {
+  margin-top: 14px;
+
+  padding: 12px 25px;
+
+  border: 0;
+  border-radius: 11px;
+
+  background: var(--worms-purple);
+
+  color: white;
+
+  font-weight: 900;
+
+  cursor: pointer;
+}
+
+/* =====================================================
    MOBILE CONTROLS
-========================================= */
+===================================================== */
 
 .mobile-controls {
   position: absolute;
+
   inset: auto 0 0;
+
   height: 190px;
-  z-index: 15;
+
+  z-index: 40;
+
   pointer-events: none;
 }
 
 .mobile-joystick {
   position: absolute;
+
   bottom: 25px;
+
   width: 125px;
   height: 125px;
+
   pointer-events: auto;
+
   touch-action: none;
 }
 
@@ -253,199 +693,383 @@ body {
 
 .joystick-ring {
   position: relative;
+
   width: 100%;
   height: 100%;
-  border: 2px solid rgba(139,124,255,0.5);
+
+  border: 2px solid rgba(139,124,255,.65);
   border-radius: 50%;
-  background: rgba(21,31,49,0.55);
+
+  background: rgba(21,31,49,.58);
+
   box-shadow:
-    0 0 20px rgba(139,124,255,0.12),
-    inset 0 0 20px rgba(139,124,255,0.1);
+    0 0 25px rgba(139,124,255,.16),
+    inset 0 0 25px rgba(139,124,255,.14);
 }
 
 .joystick-stick {
   position: absolute;
+
   top: 50%;
   left: 50%;
+
   width: 48px;
   height: 48px;
+
   margin: -24px;
-  border: 2px solid rgba(255,255,255,0.5);
+
+  border: 2px solid rgba(255,255,255,.65);
   border-radius: 50%;
-  background: var(--worms-purple);
-  box-shadow: 0 0 18px rgba(139,124,255,0.5);
+
+  background: linear-gradient(
+    145deg,
+    #A89BFF,
+    #7564EA
+  );
+
+  box-shadow:
+    0 0 20px rgba(139,124,255,.55),
+    inset 0 2px 5px rgba(255,255,255,.3);
+
   pointer-events: none;
 }
 
-/* =========================================
+/* =====================================================
    BOOST BUTTON
-========================================= */
+===================================================== */
 
 .boost-button {
   position: absolute;
+
   right: 35px;
   bottom: 170px;
-  width: 78px;
-  height: 78px;
-  border: 2px solid rgba(99,230,190,0.65);
+
+  width: 80px;
+  height: 80px;
+
+  border: 2px solid rgba(99,230,190,.75);
   border-radius: 50%;
-  background: rgba(21,31,49,0.9);
+
+  background: rgba(15,35,43,.95);
+
   color: var(--worms-mint);
-  font-weight: bold;
+
   font-size: 11px;
-  box-shadow: 0 0 20px rgba(99,230,190,0.18);
+  font-weight: 900;
+
+  box-shadow:
+    0 0 22px rgba(99,230,190,.18),
+    inset 0 0 15px rgba(99,230,190,.08);
+
   pointer-events: auto;
+
   touch-action: none;
+
+  cursor: pointer;
+
+  transition:
+    transform .15s ease,
+    background .15s ease,
+    box-shadow .15s ease;
 }
 
 .boost-button span {
   display: block;
-  font-size: 27px;
+
   margin-bottom: 3px;
+
+  font-size: 28px;
 }
 
+.boost-button:active,
 .boost-active {
-  background: rgba(99,230,190,0.25);
-  box-shadow: 0 0 30px rgba(99,230,190,0.55);
+  transform: scale(.94);
+
+  background: rgba(99,230,190,.28);
+
+  box-shadow:
+    0 0 30px rgba(99,230,190,.45),
+    inset 0 0 18px rgba(99,230,190,.2);
 }
 
-/* =========================================
-   FULLSCREEN
-========================================= */
+/* =====================================================
+   FULLSCREEN BUTTON
+===================================================== */
 
 .fullscreen-button {
   position: absolute;
+
   right: 20px;
   top: 75px;
-  z-index: 20;
-  padding: 10px 14px;
-  border: 1px solid rgba(139,124,255,0.35);
-  border-radius: 10px;
-  background: rgba(9,13,24,0.85);
+
+  z-index: 45;
+
+  padding: 11px 15px;
+
+  border: 1px solid rgba(139,124,255,.38);
+  border-radius: 12px;
+
+  background: rgba(9,13,24,.92);
+
   color: white;
+
   font-size: 11px;
+  font-weight: 800;
+
   pointer-events: auto;
+
   cursor: pointer;
-}
 
-/* =========================================
-   PAUSE / GAME OVER
-========================================= */
-
-.game-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 50;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 20px;
-  background: rgba(4,7,15,0.78);
   backdrop-filter: blur(12px);
 }
 
+/* =====================================================
+   PAUSE / GAME OVER
+===================================================== */
+
+.game-overlay {
+  position: fixed;
+
+  inset: 0;
+
+  z-index: 10000;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 20px;
+
+  background: rgba(4,7,15,.84);
+
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
 .game-menu-card {
-  width: min(360px, 100%);
-  padding: 30px 25px;
+  width: min(420px,100%);
+
+  padding: 35px 27px;
+
   text-align: center;
-  border: 1px solid rgba(139,124,255,0.35);
-  border-radius: 24px;
+
+  color: var(--worms-white);
+
+  border: 1px solid rgba(139,124,255,.42);
+  border-radius: 25px;
+
   background: linear-gradient(
     145deg,
-    #151F31,
+    #19243b,
     #090D18
   );
-  box-shadow: 0 20px 80px rgba(0,0,0,0.5);
+
+  box-shadow:
+    0 25px 85px rgba(0,0,0,.58),
+    inset 0 1px 0 rgba(255,255,255,.06);
 }
 
 .menu-crown {
-  font-size: 45px;
-  color: var(--worms-purple);
+  margin-bottom: 10px;
+
+  color: var(--worms-mint);
+
+  font-size: 48px;
+
+  filter: drop-shadow(0 0 12px rgba(99,230,190,.35));
 }
 
+.menu-eyebrow {
+  color: var(--worms-purple);
+
+  font-size: 11px;
+  font-weight: 900;
+
+  letter-spacing: 3px;
+}
+
+.game-menu-card h1,
 .game-menu-card h2 {
-  margin: 12px 0;
-  letter-spacing: 2px;
+  margin: 14px 0;
+
+  font-size: 27px;
+  font-weight: 900;
+
+  letter-spacing: 1px;
 }
 
 .game-menu-card p {
+  margin-bottom: 24px;
+
   color: var(--worms-grey);
+
   font-size: 13px;
+  line-height: 1.7;
 }
 
-.primary-game-button,
-.secondary-game-button,
-.text-game-button {
-  display: block;
+.game-menu-actions {
+  display: grid;
+  gap: 12px;
+}
+
+.game-menu-actions button {
   width: 100%;
-  padding: 14px;
-  margin-top: 12px;
-  border-radius: 12px;
-  font-weight: bold;
+  min-height: 49px;
+
+  border-radius: 13px;
+
+  font-weight: 900;
+
   cursor: pointer;
+
+  transition:
+    transform .2s ease,
+    filter .2s ease;
 }
 
-.primary-game-button {
+.game-menu-actions button:active {
+  transform: scale(.97);
+}
+
+.game-primary-button {
   border: none;
-  background: var(--worms-mint);
+
+  background: linear-gradient(
+    100deg,
+    #63E6BE,
+    #8AF3D4
+  );
+
   color: #090D18;
 }
 
-.secondary-game-button {
+.game-secondary-button {
   border: 1px solid var(--worms-purple);
-  background: transparent;
-  color: white;
+
+  background: #252D43;
+
+  color: var(--worms-white);
 }
 
-.text-game-button {
-  border: none;
+.game-exit-button {
+  border: 1px solid rgba(255,100,100,.4);
+
   background: transparent;
+
+  color: #FF9A9A;
+}
+
+.game-menu-footer {
+  margin-top: 25px;
+
+  color: #68758C;
+
+  font-size: 10px;
+  font-weight: 800;
+
+  letter-spacing: 3px;
+}
+
+/* =====================================================
+   GAME RESULT
+===================================================== */
+
+.game-result-stats {
+  display: grid;
+
+  grid-template-columns: 1fr 1fr;
+
+  gap: 12px;
+
+  margin-bottom: 24px;
+}
+
+.game-stat-box {
+  padding: 18px 10px;
+
+  border: 1px solid rgba(139,124,255,.27);
+  border-radius: 15px;
+
+  background: rgba(9,13,24,.9);
+}
+
+.game-stat-box span {
+  display: block;
+
   color: var(--worms-grey);
+
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.game-stat-box strong {
+  display: block;
+
+  margin-top: 9px;
+
+  color: var(--worms-mint);
+
+  font-size: 26px;
+  font-weight: 900;
 }
 
 .gameover-stats {
   display: flex;
   justify-content: center;
   gap: 35px;
+
   margin: 25px 0;
 }
 
 .gameover-stats small {
   display: block;
-  font-size: 10px;
+
   color: var(--worms-grey);
+
+  font-size: 10px;
 }
 
 .gameover-stats strong {
   display: block;
+
   margin-top: 7px;
-  font-size: 25px;
+
   color: var(--worms-mint);
+
+  font-size: 25px;
 }
 
-/* =========================================
-   LANDSCAPE OVERLAY
-========================================= */
+/* =====================================================
+   LANDSCAPE ORIENTATION
+===================================================== */
 
 .orientation-guard {
   position: fixed;
+
   inset: 0;
-  z-index: 9999;
+
+  z-index: 99999;
+
   display: flex;
   justify-content: center;
   align-items: center;
+
   background: #090D18;
+
   text-align: center;
 }
 
 .orientation-content {
   max-width: 320px;
+
   padding: 25px;
 }
 
 .orientation-icon {
   display: block;
+
   font-size: 60px;
+
   transform: rotate(-90deg);
 }
 
@@ -455,19 +1079,23 @@ body {
 
 .orientation-content p {
   color: var(--worms-grey);
-  line-height: 1.6;
+
+  line-height: 1.7;
 }
 
 .orientation-content strong {
   display: inline-block;
+
   margin-top: 15px;
+
   color: var(--worms-mint);
+
   letter-spacing: 2px;
 }
 
-/* =========================================
+/* =====================================================
    MOBILE RESPONSIVE
-========================================= */
+===================================================== */
 
 @media (max-width: 900px) {
   .hud-top {
@@ -475,61 +1103,78 @@ body {
   }
 
   .hud-brand {
-    padding: 6px 9px;
+    gap: 8px;
+    padding: 7px 10px;
+
+    border-radius: 12px;
   }
 
   .hud-brand-icon {
-    font-size: 23px;
+    font-size: 22px;
   }
 
   .hud-brand strong {
     font-size: 11px;
+    letter-spacing: 2px;
   }
 
   .hud-brand small {
-    font-size: 8px;
+    font-size: 7px;
   }
 
   .hud-pause-button {
-    width: 36px;
-    height: 36px;
+    width: 37px;
+    height: 37px;
+
+    border-radius: 11px;
+
+    font-size: 17px;
   }
 
   .hud-stats {
-    top: 60px;
+    top: 59px;
     gap: 5px;
   }
 
   .hud-stat {
-    min-width: 53px;
-    padding: 6px 8px;
+    min-width: 55px;
+
+    padding: 7px 8px;
+
+    border-radius: 11px;
   }
 
   .hud-stat small {
-    font-size: 8px;
+    font-size: 7px;
   }
 
   .hud-stat strong {
-    font-size: 13px;
+    margin-top: 4px;
+
+    font-size: 14px;
   }
 
   .hud-bottom {
-    top: 105px;
+    top: 106px;
     right: 12px;
+
     font-size: 9px;
   }
 
   .fullscreen-button {
     top: auto;
     right: 12px;
-    bottom: 15px;
+    bottom: 13px;
+
+    padding: 8px 10px;
+
     font-size: 9px;
-    padding: 8px;
   }
 
   .mobile-joystick {
     width: 105px;
     height: 105px;
+
     bottom: 15px;
   }
 
@@ -541,22 +1186,63 @@ body {
     right: 15px;
   }
 
+  .joystick-stick {
+    width: 42px;
+    height: 42px;
+
+    margin: -21px;
+  }
+
   .boost-button {
     width: 65px;
     height: 65px;
+
     right: 25px;
     bottom: 135px;
+
     font-size: 9px;
   }
 
   .boost-button span {
     font-size: 22px;
   }
+
+  .worms-open-multiplayer {
+    top: 125px;
+
+    min-width: 225px;
+
+    padding: 10px 14px;
+  }
+
+  .worms-multiplayer-icon {
+    font-size: 23px;
+  }
+
+  .worms-multiplayer-text {
+    font-size: 11px;
+  }
+
+  .worms-multiplayer-text small {
+    font-size: 8px;
+  }
+
+  .worms-active-room {
+    top: 183px;
+  }
+
+  .worms-sync-status {
+    top: 10px;
+
+    padding: 7px 11px;
+
+    font-size: 8px;
+  }
 }
 
-/* =========================================
+/* =====================================================
    SMALL LANDSCAPE PHONES
-========================================= */
+===================================================== */
 
 @media (max-height: 450px) and (orientation: landscape) {
   .mobile-controls {
@@ -566,19 +1252,27 @@ body {
   .mobile-joystick {
     width: 88px;
     height: 88px;
+
     bottom: 10px;
   }
 
   .joystick-stick {
     width: 36px;
     height: 36px;
+
     margin: -18px;
   }
 
   .boost-button {
     width: 58px;
     height: 58px;
+
+    right: 25px;
     bottom: 105px;
+  }
+
+  .boost-button span {
+    font-size: 19px;
   }
 
   .hud-stats {
@@ -588,267 +1282,62 @@ body {
   .hud-bottom {
     top: 96px;
   }
-}
-.worms-open-multiplayer {
-  position: fixed;
-  z-index: 80;
-  top: 85px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 235px;
-  padding: 12px 18px;
-  border: 1px solid rgba(99, 230, 190, 0.4);
-  border-radius: 15px;
-  background: rgba(15, 25, 39, 0.94);
-  color: #63e6be;
-  cursor: pointer;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(15px);
-}
 
-.worms-multiplayer-icon {
-  font-size: 25px;
-}
-
-.worms-multiplayer-text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 1px;
-}
-
-.worms-multiplayer-text small {
-  margin-top: 4px;
-  color: #98a5bc;
-  font-size: 8px;
-}
-
-.worms-multiplayer-arrow {
-  margin-left: auto;
-  font-size: 20px;
-}
-
-.worms-multiplayer-notice {
-  position: fixed;
-  z-index: 200;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(420px, 88%);
-  padding: 25px;
-  border: 1px solid rgba(139, 124, 255, 0.4);
-  border-radius: 18px;
-  background: #151f31;
-  color: #f4f7ff;
-  text-align: center;
-}
-
-.worms-multiplayer-notice strong {
-  color: #63e6be;
-}
-
-.worms-multiplayer-notice p {
-  color: #98a5bc;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.worms-multiplayer-notice button {
-  margin-top: 12px;
-  padding: 10px 22px;
-  border: 0;
-  border-radius: 8px;
-  background: #8b7cff;
-  color: white;
-  font-weight: bold;
-}
-
-.worms-active-room {
-  position: fixed;
-  z-index: 70;
-  top: 155px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 9px 16px;
-  border-radius: 20px;
-  background: #151f31;
-  border: 1px solid rgba(99, 230, 190, 0.3);
-  color: #63e6be;
-  font-size: 11px;
-  font-weight: 900;
-}
-
-@media (max-width: 650px) {
   .worms-open-multiplayer {
-    top: 65px;
-    min-width: 205px;
-    padding: 9px 13px;
+    top: 115px;
   }
 
-  .worms-multiplayer-notice {
-    padding: 20px;
+  .worms-active-room {
+    top: 174px;
   }
 }
-.worms-sync-status {
-  position: fixed;
-  z-index: 75;
-  top: 15px;
-  left: 50%;
-  transform: translateX(-50%);
 
-  display: flex;
-  align-items: center;
-  gap: 8px;
+/* =====================================================
+   EXTRA SMALL DEVICES
+===================================================== */
 
-  padding: 10px 16px;
+@media (max-width: 380px) {
+  .hud-stats {
+    gap: 3px;
+  }
 
-  border: 1px solid rgba(99,230,190,.3);
-  border-radius: 30px;
+  .hud-stat {
+    min-width: 48px;
+    padding: 6px 5px;
+  }
 
-  background: rgba(9,13,24,.9);
-  color: #63e6be;
+  .hud-stat strong {
+    font-size: 12px;
+  }
 
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 1px;
+  .hud-stat small {
+    font-size: 6px;
+  }
+
+  .worms-open-multiplayer {
+    min-width: 195px;
+    gap: 9px;
+  }
+
+  .worms-multiplayer-text {
+    font-size: 10px;
+  }
 }
 
-.worms-sync-status small {
-  color: #98a5bc;
-  margin-left: 5px;
+/* =====================================================
+   ACCESSIBILITY / PERFORMANCE
+===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }
 
-.worms-sync-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #63e6be;
-  box-shadow: 0 0 10px #63e6be;
-}
-.game-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(5, 8, 18, 0.82);
-  backdrop-filter: blur(14px);
-}
-
-.game-menu-card {
-  width: min(100%, 420px);
-  padding: 35px 26px;
-  text-align: center;
-  color: #F4F7FF;
-  background: linear-gradient(
-    145deg,
-    #151F31,
-    #090D18
-  );
-  border: 1px solid rgba(139, 124, 255, 0.35);
-  border-radius: 25px;
-  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.55);
-}
-
-.menu-crown {
-  color: #63E6BE;
-  font-size: 48px;
-  margin-bottom: 10px;
-}
-
-.menu-eyebrow {
-  color: #8B7CFF;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 3px;
-}
-
-.game-menu-card h1 {
-  margin: 14px 0;
-  font-size: 29px;
-  font-weight: 900;
-}
-
-.game-menu-card p {
-  color: #98A5BC;
-  font-size: 14px;
-  margin-bottom: 25px;
-}
-
-.game-menu-actions {
-  display: grid;
-  gap: 12px;
-}
-
-.game-menu-actions button {
-  width: 100%;
-  min-height: 48px;
-  border-radius: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-
-.game-menu-actions button:active {
-  transform: scale(0.97);
-}
-
-.game-primary-button {
-  color: #090D18;
-  background: #63E6BE;
-  border: none;
-}
-
-.game-secondary-button {
-  color: #F4F7FF;
-  background: #252D43;
-  border: 1px solid #8B7CFF;
-}
-
-.game-exit-button {
-  color: #FF9A9A;
-  background: transparent;
-  border: 1px solid rgba(255, 100, 100, 0.4);
-}
-
-.game-menu-footer {
-  margin-top: 25px;
-  color: #68758C;
-  font-size: 10px;
-  letter-spacing: 3px;
-}
-
-.game-result-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-.game-stat-box {
-  padding: 17px 10px;
-  background: #090D18;
-  border: 1px solid rgba(139, 124, 255, 0.25);
-  border-radius: 14px;
-}
-
-.game-stat-box span {
-  display: block;
-  color: #98A5BC;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.game-stat-box strong {
-  display: block;
-  margin-top: 9px;
-  color: #63E6BE;
-  font-size: 25px;
-}
+/* =====================================================
+   END THRONES WORMS ARENA CSS
+===================================================== */
