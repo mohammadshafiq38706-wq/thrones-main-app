@@ -79,11 +79,13 @@ export function useMultiplayerSync({
     gameState
   );
 
-  const sendingRef = useRef(false);
-
-  const lastSentRef = useRef(0);
-
   const mountedRef = useRef(false);
+
+  const requestIdRef = useRef(0);
+
+  const activeRoomRef = useRef<string | null>(
+    roomId
+  );
 
   // ===================================================
   // LATEST GAME STATE
@@ -102,8 +104,22 @@ export function useMultiplayerSync({
 
     return () => {
       mountedRef.current = false;
+      requestIdRef.current++;
     };
   }, []);
+
+  // ===================================================
+  // ACTIVE ROOM TRACKING
+  // ===================================================
+
+  useEffect(() => {
+    activeRoomRef.current = roomId;
+
+    requestIdRef.current++;
+
+    setRemotePositions([]);
+    setSyncError(null);
+  }, [roomId]);
 
   // ===================================================
   // AUTHENTICATION
@@ -159,13 +175,29 @@ export function useMultiplayerSync({
   const refreshPositions = useCallback(async () => {
     if (!roomId || !enabled) return;
 
+    const requestedRoomId = roomId;
+    const requestId = ++requestIdRef.current;
+
     try {
       const positions =
-        await fetchPlayerPositions(roomId);
+        await fetchPlayerPositions(requestedRoomId);
 
-      if (!mountedRef.current) return;
+      // Ignore outdated requests.
+      if (
+        !mountedRef.current ||
+        activeRoomRef.current !== requestedRoomId ||
+        requestIdRef.current !== requestId
+      ) {
+        return;
+      }
 
-      setRemotePositions(positions);
+      setRemotePositions(
+        positions.filter(
+          (position) =>
+            position.room_id === requestedRoomId
+        )
+      );
+
       setSyncError(null);
 
     } catch (error) {
@@ -174,7 +206,13 @@ export function useMultiplayerSync({
         error
       );
 
-      if (!mountedRef.current) return;
+      if (
+        !mountedRef.current ||
+        activeRoomRef.current !== requestedRoomId ||
+        requestIdRef.current !== requestId
+      ) {
+        return;
+      }
 
       setSyncError(
         error instanceof Error
@@ -196,10 +234,10 @@ export function useMultiplayerSync({
 
     let active = true;
 
-    // Initial position fetch.
+    // Initial fetch.
     void refreshPositions();
 
-    // Subscribe to room changes.
+    // Realtime subscription.
     const unsubscribe = subscribeToRoom(
       roomId,
       () => {
@@ -209,14 +247,11 @@ export function useMultiplayerSync({
       }
     );
 
-    // Cleanup.
     return () => {
       active = false;
-
       unsubscribe();
-
-      setRemotePositions([]);
     };
+
   }, [
     roomId,
     enabled,
@@ -240,6 +275,7 @@ export function useMultiplayerSync({
     return () => {
       window.clearInterval(interval);
     };
+
   }, [
     roomId,
     enabled,
@@ -254,13 +290,15 @@ export function useMultiplayerSync({
     if (!roomId || !enabled) return;
 
     let active = true;
+    let sending = false;
+    let lastSent = 0;
 
     const activeRoomId = roomId;
 
     const interval = window.setInterval(async () => {
       if (!active || document.hidden) return;
 
-      if (sendingRef.current) return;
+      if (sending) return;
 
       const state = gameStateRef.current;
 
@@ -277,15 +315,14 @@ export function useMultiplayerSync({
       const now = Date.now();
 
       if (
-        now - lastSentRef.current <
+        now - lastSent <
         POSITION_UPDATE_INTERVAL
       ) {
         return;
       }
 
-      sendingRef.current = true;
-
-      lastSentRef.current = now;
+      sending = true;
+      lastSent = now;
 
       try {
         await sendPlayerPosition(
@@ -297,7 +334,11 @@ export function useMultiplayerSync({
           player.alive
         );
 
-        if (active && mountedRef.current) {
+        if (
+          active &&
+          mountedRef.current &&
+          activeRoomRef.current === activeRoomId
+        ) {
           setSyncError(null);
         }
 
@@ -307,7 +348,11 @@ export function useMultiplayerSync({
           error
         );
 
-        if (active && mountedRef.current) {
+        if (
+          active &&
+          mountedRef.current &&
+          activeRoomRef.current === activeRoomId
+        ) {
           setSyncError(
             error instanceof Error
               ? error.message
@@ -316,14 +361,13 @@ export function useMultiplayerSync({
         }
 
       } finally {
-        sendingRef.current = false;
+        sending = false;
       }
 
     }, POSITION_UPDATE_INTERVAL);
 
     return () => {
       active = false;
-
       window.clearInterval(interval);
     };
 
@@ -350,9 +394,7 @@ export function useMultiplayerSync({
 
   return {
     remotePositions: visibleRemotePlayers,
-
     syncError,
-
     refreshPositions,
   };
 }
