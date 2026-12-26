@@ -31,25 +31,29 @@ const features = [
     icon: "▶",
     title: "Video Universe",
     description: "Discover videos from around the world.",
-    label: "WATCH",\n    href: "/explore",
+    label: "WATCH",
+    href: "/explore",
   },
   {
     icon: "▣",
     title: "THRONES Shorts",
     description: "Quick entertainment. Endless discovery.",
-    label: "EXPLORE",\n    href: "/shorts",
+    label: "EXPLORE",
+    href: "/shorts",
   },
   {
     icon: "♛",
     title: "Gaming Arena",
     description: "Play games and compete with players.",
-    label: "PLAY",\n    href: "/gaming",
+    label: "PLAY",
+    href: "/gaming",
   },
   {
     icon: "✦",
     title: "Creator World",
     description: "Create content and grow your audience.",
-    label: "CREATE",\n    href: "/create",
+    label: "CREATE",
+    href: "/create",
   },
 ];
 
