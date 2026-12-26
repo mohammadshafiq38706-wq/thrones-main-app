@@ -121,7 +121,7 @@ export const GAME_CONFIG = {
   // =====================================
 
   collision: {
-    selfCollisionEnabled: true,
+    selfCollisionEnabled: false,
 
     playerCollisionEnabled: true,
 
