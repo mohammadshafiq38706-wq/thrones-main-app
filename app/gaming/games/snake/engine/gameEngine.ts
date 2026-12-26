@@ -16,6 +16,7 @@ import {
   respawnFood,
   animateFoods,
   createDroppedFood,
+  limitFoodCount,
 } from "./foodEngine";
 
 import {
@@ -111,10 +112,10 @@ function dropPlayerFood(
     dropCount
   );
 
-  return [
+  return limitFoodCount([
     ...foods,
     ...dropped,
-  ];
+  ]);
 }
 
 // =====================================
@@ -229,10 +230,10 @@ export function updateGame(
             )
           );
 
-          foods = [
+          foods = limitFoodCount([
             ...foods,
             ...dropped,
-          ];
+          ]);
         }
       }
     }
@@ -338,6 +339,8 @@ export function updateGame(
   // =====================================
   // GAME OVER
   // =====================================
+
+  foods = limitFoodCount(foods);
 
   const gameOver = !player.alive;
 
