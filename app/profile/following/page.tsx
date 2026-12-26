@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
-import "./follow-list.css";
+import "../follow-list.css";
 
 type Person = { id: string; username: string | null; display_name: string | null; avatar_url: string | null; };
 
