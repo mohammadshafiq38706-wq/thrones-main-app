@@ -668,3 +668,11 @@
     min-width: 38px;
   }
 }
+/* Midnight Royal shared theme alignment */
+.watch-page{background:#090D18;color:#F4F7FF}
+.watch-header{background:#090D18;border-color:rgba(152,165,188,.18)}
+.watch-logo span{color:#8B7CFF}
+.watch-profile-link{color:#63E6BE}
+.watch-creator{border-color:rgba(152,165,188,.18)}
+.watch-avatar-placeholder{background:#8B7CFF}
+.watch-details,.watch-sidebar,.watch-recommendation{color:#F4F7FF}
