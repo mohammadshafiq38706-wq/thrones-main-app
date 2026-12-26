@@ -1,6 +1,6 @@
 .notifications-page {
   min-height: 100vh;
-  background: #0b0d12;
+  background: #090D18;
   color: #fff;
   padding-bottom: 90px;
 }
@@ -11,8 +11,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #0b0d12;
-  border-bottom: 1px solid #191d27;
+  background: #090D18;
+  border-bottom: 1px solid #151F31;
 }
 
 .notifications-logo {
@@ -23,7 +23,7 @@
 }
 
 .notifications-logo span {
-  color: #356bff;
+  color: #8B7CFF;
 }
 
 .notifications-header h1 {
@@ -31,8 +31,8 @@
 }
 
 .refresh-button {
-  background: #191d27;
-  color: #00e5a8;
+  background: #151F31;
+  color: #63E6BE;
   border: 1px solid #303746;
   border-radius: 10px;
   padding: 8px 14px;
@@ -55,7 +55,7 @@
 }
 
 .notifications-title span {
-  color: #00e5a8;
+  color: #63E6BE;
   font-size: 10px;
   letter-spacing: 2px;
   font-weight: 800;
@@ -72,9 +72,9 @@
 }
 
 .mark-all-button {
-  background: #191d27;
-  color: #00e5a8;
-  border: 1px solid #356bff;
+  background: #151F31;
+  color: #63E6BE;
+  border: 1px solid #8B7CFF;
   border-radius: 9px;
   padding: 11px 14px;
   cursor: pointer;
@@ -101,7 +101,7 @@
   padding: 16px;
   border: 1px solid #292f3d;
   border-radius: 14px;
-  background: #191d27;
+  background: #151F31;
   color: #fff;
   text-align: left;
   cursor: pointer;
@@ -109,7 +109,7 @@
 
 .notification-item.unread {
   background: #152039;
-  border-color: #356bff;
+  border-color: #8B7CFF;
 }
 
 .notification-avatar {
@@ -118,7 +118,7 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #356bff;
+  background: #8B7CFF;
   display: grid;
   place-items: center;
   font-size: 20px;
@@ -139,8 +139,8 @@
   width: 23px;
   height: 23px;
   border-radius: 50%;
-  background: #0b0d12;
-  border: 2px solid #191d27;
+  background: #090D18;
+  border: 2px solid #151F31;
   display: grid;
   place-items: center;
   font-size: 12px;
@@ -157,7 +157,7 @@
 }
 
 .notification-content strong {
-  color: #00e5a8;
+  color: #63E6BE;
 }
 
 .notification-content span {
@@ -172,13 +172,13 @@
   height: 9px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #00e5a8;
+  background: #63E6BE;
 }
 
 .notifications-empty {
   padding: 50px 20px;
   text-align: center;
-  background: #191d27;
+  background: #151F31;
   border: 1px solid #292f3d;
   border-radius: 16px;
   color: #929bad;
@@ -194,7 +194,7 @@
   display: block;
   margin: 15px auto 0;
   padding: 10px 18px;
-  background: #356bff;
+  background: #8B7CFF;
   color: white;
   border: 0;
   border-radius: 8px;
