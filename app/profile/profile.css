@@ -930,3 +930,54 @@
 
 .th-profile-header-actions{display:flex;align-items:center;gap:12px;}
 .th-profile-header-actions .th-settings-btn{flex-shrink:0;}
+
+
+/* =========================================================
+   PROFILE FINAL VISUAL OVERRIDE — NO MINT ACCENTS
+========================================================= */
+.th-profile-page{--th-mint:#B8B2D9;background:#090D18;color:#F4F7FF;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.th-profile-header{max-width:1180px;margin:auto;background:rgba(9,13,24,.92);border-color:rgba(244,247,255,.08)}
+.th-profile-logo{letter-spacing:1.8px;font-size:22px}
+.th-profile-card{max-width:900px;background:linear-gradient(145deg,#18243A,#101827 78%);border:1px solid rgba(139,124,255,.22);border-radius:24px;box-shadow:0 22px 65px rgba(0,0,0,.28)}
+.th-profile-cover{height:150px;background:radial-gradient(ellipse at 78% 22%,rgba(139,124,255,.48),transparent 42%),radial-gradient(ellipse at 15% 100%,rgba(90,100,170,.22),transparent 48%),linear-gradient(120deg,#151F31,#242044)}
+.th-profile-main{padding:0 26px 25px}
+.th-profile-avatar{border-color:#101827;box-shadow:0 0 0 2px #8B7CFF}
+.th-profile-name-row h1{color:#F4F7FF}
+.th-profile-username{color:#B8B2D9}
+.th-creator-badge{background:rgba(139,124,255,.12);border-color:rgba(139,124,255,.38);color:#D0CAFF}
+.th-profile-bio{color:#C0C8D8}
+.th-profile-stats>*{background:rgba(9,13,24,.24);border-color:rgba(244,247,255,.08)}
+.th-profile-stats strong{color:#F4F7FF}
+.th-profile-stats span{color:#AAB5C9}
+.th-edit-btn{background:linear-gradient(110deg,#8B7CFF,#6758DA);color:#fff;box-shadow:0 8px 24px rgba(139,124,255,.2)}
+.th-share-btn{background:#202B42;color:#F4F7FF;border-color:rgba(244,247,255,.1)}
+.th-share-btn:hover,.th-public-profile-link{color:#C7C0FF}
+.th-public-profile-link{color:#B8B2D9}
+.th-profile-content{max-width:1100px}
+.th-content-heading h2{color:#F4F7FF}
+.th-content-heading p{color:#98A5BC}
+.th-create-btn{background:#8B7CFF;color:#fff;box-shadow:0 7px 20px rgba(139,124,255,.18)}
+.th-profile-tabs button{color:#98A5BC}
+.th-profile-tabs button.active{color:#C7C0FF;border-bottom-color:#8B7CFF}
+.th-video-placeholder{color:#B8B2D9;background:linear-gradient(135deg,#151F31,#252044)}
+.th-empty-content{background:linear-gradient(145deg,#18243A,#111827);border-color:rgba(244,247,255,.1)}
+.th-empty-content p{color:#AAB5C9}
+.th-empty-content a,.th-empty-content button{background:#8B7CFF;color:#fff}
+.th-loader{border-top-color:#B8B2D9;border-right-color:#8B7CFF}
+.th-following-btn{color:#C7C0FF}
+.th-profile-page button:focus-visible,.th-profile-page a:focus-visible,.th-list-page button:focus-visible,.th-list-page a:focus-visible{outline-color:#B8B2D9}
+@media(max-width:600px){
+ .th-profile-header{padding:0 16px}
+ .th-profile-card{width:100%;margin:8px 0 20px;border-radius:0;border-left:0;border-right:0}
+ .th-profile-cover{height:105px}
+ .th-profile-main{padding:0 16px 20px}
+ .th-profile-avatar{width:94px;height:94px;margin-top:-45px}
+ .th-profile-name-row h1{font-size:21px}
+ .th-profile-stats{padding:12px 0}
+ .th-profile-actions{gap:9px}
+ .th-edit-btn,.th-share-btn{min-height:45px}
+ .th-profile-content{padding:0 10px;margin-top:22px}
+ .th-profile-grid{gap:3px}
+ .th-video-thumb{border-radius:5px}
+ .th-content-heading{padding:0 5px}
+}
