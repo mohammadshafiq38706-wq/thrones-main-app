@@ -50,6 +50,8 @@ export default function WormsArenaPage() {
   }=useGameEngine({userId,playerName,isMobile});
 
   const arena=useArenaConnection();
+  const gameStateRef=useRef(gameState);
+  useEffect(()=>{ gameStateRef.current=gameState; },[gameState]);
 
   useEffect(()=>{
     if(authReady&&viewport.width>0&&viewport.height>0&&!gameState)startGame();
@@ -58,11 +60,12 @@ export default function WormsArenaPage() {
   useEffect(()=>{setAuthoritativeMode(true);},[setAuthoritativeMode]);
 
   const handleSnapshot=useCallback((snapshot:Record<string,unknown>)=>{
-    if(!gameState)return;
+    const currentState=gameStateRef.current;
+    if(!currentState)return;
     const sourcePlayers=Array.isArray(snapshot.players)?snapshot.players as Array<Record<string,unknown>>:[];
     const local=sourcePlayers.find(p=>String(p.userId)===userId);
     if(!local)return;
-    const template=gameState.player;
+    const template=currentState.player;
     const toWorm=(p:Record<string,unknown>):Worm=>{
       const body=Array.isArray(p.body)?p.body as Array<{x:number;y:number}>:[];
       const segments=body.length?body.map(point=>({x:Number(point.x),y:Number(point.y)})):template.segments;
@@ -74,9 +77,9 @@ export default function WormsArenaPage() {
       const def=FOOD_DEFINITIONS.find(item=>item.type===type)||FOOD_DEFINITIONS[FOOD_DEFINITIONS.length-1];
       return {id:String(f.id||index),type:def.type,x:Number(f.x||0),y:Number(f.y||0),radius:def.radius,points:Number(f.points??def.points),growth:def.growth,color:def.color,rotation:0,pulse:0};
     });
-    const next:GameState={...gameState,status:"playing",gameOver:false,mode:"hourly_contest",arena:{width:5000,height:5000},player:toWorm(local),remotePlayers:sourcePlayers.filter(p=>String(p.userId)!==userId).map(toWorm),foods,totalScore:Number(local.score||0),elapsedTime:gameState.elapsedTime,kills:Number(local.verifiedKills||0)};
+    const next:GameState={...gameState,status:"playing",gameOver:false,mode:"hourly_contest",arena:{width:5000,height:5000},player:toWorm(local),remotePlayers:sourcePlayers.filter(p=>String(p.userId)!==userId).map(toWorm),foods,totalScore:Number(local.score||0),elapsedTime:currentState.elapsedTime,kills:Number(local.verifiedKills||0)};
     applyAuthoritativeState(next);
-  },[gameState,userId,applyAuthoritativeState]);
+  },[userId,applyAuthoritativeState]);
 
   useEffect(()=>{
     if(arena.lastSnapshot)handleSnapshot(arena.lastSnapshot);
