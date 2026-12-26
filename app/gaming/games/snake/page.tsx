@@ -333,7 +333,6 @@ export default function WormsArenaPage() {
         <GameOver
           score={gameState.player.score}
           length={gameState.player.length}
-          onRestart={startGame}
           onExit={() => {
             window.location.href = "/gaming";
           }}
