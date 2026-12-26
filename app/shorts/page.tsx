@@ -575,7 +575,7 @@ function ShortsContent() {
       user_id: data.user_id,
       created_at: data.created_at,
       creator: profile?.display_name || profile?.username || "You",
-      isGif: /(?:^|\s)GIF:https?:\/\/\S+\.(?:gif|webp)(?:\?\S*)?/i.test(data.content),
+      isGif: /(?:^|\s)GIF:https?:\/\/\S+\.(?:gif|webp)(?:\?\S*)?/i.test(data.comment_text),
       parent_id: data.parent_comment_id || null,
     };
 
