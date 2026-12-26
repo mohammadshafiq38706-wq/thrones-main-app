@@ -20,3 +20,9 @@
 .th-follow-error{width:min(680px,calc(100% - 28px));margin:14px auto 0;padding:11px 13px;border-radius:12px;background:rgba(255,107,122,.09);border:1px solid rgba(255,107,122,.2);color:#FF9BA7;font-size:11px;overflow-wrap:anywhere}
 @keyframes thFollowSpin{to{transform:rotate(360deg)}}
 @media(max-width:480px){.th-follow-list-header{min-height:72px;padding:10px 13px}.th-follow-list-header h1{font-size:19px}.th-follow-list{width:calc(100% - 22px);margin:13px auto}.th-follow-person{min-height:70px;padding:9px 10px;border-radius:14px}.th-follow-person-link>img,.th-follow-avatar{width:44px;height:44px}.th-follow-state-btn{min-width:86px;min-height:34px;padding:0 9px;font-size:9px}}
+
+
+/* Shared THRONES navigation clearance */
+.th-follow-list-page {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
