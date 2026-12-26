@@ -57,7 +57,8 @@ export default function PublicCreatorProfile() {
   const [followStatus, setFollowStatus] =
     useState<FollowStatus>("none");
 
-  const [isPrivate, setIsPrivate] = useState(false);\n  const [allowFollowers, setAllowFollowers] = useState(true);
+  const [isPrivate, setIsPrivate] = useState(false);
+  const [allowFollowers, setAllowFollowers] = useState(true);
   const [isBlocked, setIsBlocked] = useState(false);
 
   const [followersCount, setFollowersCount] = useState(0);
