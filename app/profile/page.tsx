@@ -294,7 +294,7 @@ export default function ProfilePage() {
         </Link>
 
         <Link
-          href="/settings"
+          href="/profile/settings"
           className="th-settings-btn"
           aria-label="Settings"
         >
