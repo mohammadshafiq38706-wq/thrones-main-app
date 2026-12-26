@@ -1,586 +1,203 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
+import BottomNavigation from "../components/BottomNavigation";
 
-type UploadMode = "video" | "short";
+type CreateMode = "post" | "story" | "reel" | "video";
+type SelectedMusic = { id: string; title: string; artist: string; audio_url: string };
 
-type SelectedMusic = {
-  id: string;
-  title: string;
-  artist: string;
-  audio_url: string;
-};
-
-const categories = [
-  "Entertainment",
-  "Gaming",
-  "Education",
-  "Music",
-  "Comedy",
-  "Technology",
-  "Travel",
-  "Lifestyle",
-  "Sports",
-  "Other",
+const modes: { id: CreateMode; icon: string; label: string; hint: string }[] = [
+  { id: "post", icon: "▧", label: "Post", hint: "Share a photo or video with your community." },
+  { id: "story", icon: "◉", label: "Story", hint: "A moment that stays visible for 24 hours." },
+  { id: "reel", icon: "▷", label: "Reel", hint: "Create a vertical short video for the Shorts feed." },
+  { id: "video", icon: "▣", label: "Video", hint: "Publish a full video on your creator channel." },
 ];
 
+const categories = ["Entertainment","Gaming","Education","Music","Comedy","Technology","Travel","Lifestyle","Sports","Other"];
+
 export default function CreatePage() {
-  const [mode, setMode] = useState<UploadMode>("video");
-
-  const [videoFile, setVideoFile] = useState<File | null>(null);
-  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
-
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [category, setCategory] = useState("Entertainment");
-
-  const [musicTitle, setMusicTitle] = useState("");
-  const [musicArtist, setMusicArtist] = useState("");
-  const [originalAudio, setOriginalAudio] = useState(true);
-
-  const [selectedMusic, setSelectedMusic] =
-    useState<SelectedMusic | null>(null);
-
+  const [mode, setMode] = useState<CreateMode>("post");
+  const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
+  const [caption, setCaption] = useState("");
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("Entertainment");
+  const [selectedMusic, setSelectedMusic] = useState<SelectedMusic | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
 
-  const videoInput = useRef<HTMLInputElement>(null);
-  const thumbnailInput = useRef<HTMLInputElement>(null);
-
-  // Load selected music from Music Library
   useEffect(() => {
-    const savedMusic = localStorage.getItem("thrones_selected_music");
-
-    if (savedMusic) {
-      try {
-        const music = JSON.parse(savedMusic) as SelectedMusic;
-
-        if (music.id && music.title && music.artist && music.audio_url) {
-          setSelectedMusic(music);
-          setOriginalAudio(false);
-          setMusicTitle(music.title);
-          setMusicArtist(music.artist);
-        } else {
-          localStorage.removeItem("thrones_selected_music");
-        }
-      } catch {
-        localStorage.removeItem("thrones_selected_music");
+    try {
+      const saved = localStorage.getItem("thrones_selected_music");
+      if (saved) {
+        const music = JSON.parse(saved) as SelectedMusic;
+        if (music.id && music.title && music.artist && music.audio_url) setSelectedMusic(music);
       }
-    }
+    } catch { localStorage.removeItem("thrones_selected_music"); }
   }, []);
 
-  // Remove Selected Music
-  function removeSelectedMusic() {
-    localStorage.removeItem("thrones_selected_music");
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
-    setSelectedMusic(null);
-    setMusicTitle("");
-    setMusicArtist("");
-    setOriginalAudio(true);
+  function chooseMode(next: CreateMode) {
+    setMode(next); setFile(null); setCaption(""); setTitle(""); setMessage("");
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl("");
+    if (fileInput.current) fileInput.current.value = "";
   }
 
-  // Select Video
-  function selectVideo(file?: File) {
-    if (!file) return;
-
-    if (!file.type.startsWith("video/")) {
-      setMessage("Please select a valid video.");
-      return;
+  function selectFile(next?: File) {
+    if (!next) return;
+    const isImage = next.type.startsWith("image/");
+    const isVideo = next.type.startsWith("video/");
+    if (!isImage && !isVideo) { setMessage("Please select an image or video file."); return; }
+    if (mode === "reel" || mode === "video") {
+      if (!isVideo) { setMessage("Reels and videos need a video file."); return; }
     }
-
-    if (file.size > 100 * 1024 * 1024) {
-      setMessage("Video size must be under 100 MB.");
-      return;
-    }
-
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-    }
-
-    setVideoFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
-    setMessage("");
+    if (mode === "story" && next.size > 100 * 1024 * 1024) { setMessage("Story media must be under 100 MB."); return; }
+    if (mode === "post" && next.size > 100 * 1024 * 1024) { setMessage("Post media must be under 100 MB."); return; }
+    if (next.size > 100 * 1024 * 1024) { setMessage("File size must be under 100 MB."); return; }
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setFile(next); setPreviewUrl(URL.createObjectURL(next)); setMessage("");
   }
 
-  // Select Thumbnail
-  function selectThumbnail(file?: File) {
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      setMessage("Please select a valid image.");
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setMessage("Thumbnail must be under 5 MB.");
-      return;
-    }
-
-    setThumbnailFile(file);
-    setMessage("");
-  }
-
-  // Check Short Video Ratio
-  function checkShortRatio(file: File): Promise<boolean> {
-    return new Promise((resolve) => {
-      const url = URL.createObjectURL(file);
+  async function getDuration(selected: File) {
+    if (!selected.type.startsWith("video/")) return 0;
+    const url = URL.createObjectURL(selected);
+    return await new Promise<number>((resolve) => {
       const video = document.createElement("video");
-
       video.preload = "metadata";
-
-      video.onloadedmetadata = () => {
-        const width = video.videoWidth;
-        const height = video.videoHeight;
-
-        URL.revokeObjectURL(url);
-
-        resolve(height > width);
-      };
-
-      video.onerror = () => {
-        URL.revokeObjectURL(url);
-        resolve(false);
-      };
-
+      video.onloadedmetadata = () => { const duration = video.duration || 0; URL.revokeObjectURL(url); resolve(duration); };
+      video.onerror = () => { URL.revokeObjectURL(url); resolve(0); };
       video.src = url;
     });
   }
 
-  // Upload Video or Short
-  async function uploadContent(status: "draft" | "published") {
+  async function publish() {
     if (loading) return;
-
     setMessage("");
-
-    if (!videoFile) {
-      setMessage("Please select a video first.");
-      return;
+    if (!file) { setMessage("Choose a photo or video to continue."); return; }
+    if ((mode === "reel" || mode === "video") && !title.trim()) { setMessage("Add a title before publishing."); return; }
+    if (mode === "reel") {
+      if (!file.type.startsWith("video/")) { setMessage("Choose a video for your Reel."); return; }
+      const url = URL.createObjectURL(file);
+      const vertical = await new Promise<boolean>((resolve) => {
+        const video = document.createElement("video");
+        video.onloadedmetadata = () => { const ok = video.videoHeight >= video.videoWidth; URL.revokeObjectURL(url); resolve(ok); };
+        video.onerror = () => { URL.revokeObjectURL(url); resolve(false); };
+        video.src = url;
+      });
+      if (!vertical) { setMessage("Reels ke liye vertical 9:16 video select karein."); return; }
     }
-
-    if (!title.trim()) {
-      setMessage("Please enter a title.");
-      return;
-    }
-
-    // Vertical Video Check
-    if (mode === "short") {
-      const isVertical = await checkShortRatio(videoFile);
-
-      if (!isVertical) {
-        setMessage(
-          "Shorts ke liye vertical video select karein (9:16 recommended)."
-        );
-        return;
-      }
-    }
-
-    // Music Validation
-    if (mode === "short" && !originalAudio && !selectedMusic) {
-      if (!musicTitle.trim()) {
-        setMessage("Please select music or enter a music title.");
-        return;
-      }
+    if (mode === "story" && file.type.startsWith("video/")) {
+      const duration = await getDuration(file);
+      if (duration > 60) { setMessage("Story video can be up to 60 seconds."); return; }
     }
 
     setLoading(true);
-
     try {
-      // Check Login
-      const { data: authData, error: authError } =
-        await supabase.auth.getUser();
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError || !auth.user) throw new Error("Please log in before publishing.");
+      const user = auth.user;
+      const id = crypto.randomUUID();
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const bucket = file.type.startsWith("video/") ? "thrones-videos" : "thrones-thumbnails";
+      const path = `${user.id}/social-${id}-${safeName}`;
+      setMessage("Uploading your media...");
+      const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false });
+      if (uploadError) throw uploadError;
+      const { data: publicData } = supabase.storage.from(bucket).getPublicUrl(path);
+      const mediaUrl = publicData.publicUrl;
+      const mediaType = file.type.startsWith("video/") ? "video" : "image";
 
-      if (authError || !authData.user) {
-        throw new Error("Please login before uploading.");
-      }
-
-      const user = authData.user;
-      const uniqueId = crypto.randomUUID();
-
-      const safeName = (name: string) =>
-        name.replace(/[^a-zA-Z0-9._-]/g, "_");
-
-      // Upload Video
-      setMessage("Uploading video...");
-
-      const videoPath = `${user.id}/${uniqueId}-${safeName(videoFile.name)}`;
-
-      const { error: videoError } = await supabase.storage
-        .from("thrones-videos")
-        .upload(videoPath, videoFile, {
-          contentType: videoFile.type,
-          upsert: false,
+      setMessage("Publishing...");
+      if (mode === "post") {
+        const { error } = await supabase.from("social_posts").insert({ user_id: user.id, caption: caption.trim(), media_url: mediaUrl, media_type: mediaType });
+        if (error) throw error;
+        setMessage("Your post is live!");
+      } else if (mode === "story") {
+        const { error } = await supabase.from("stories").insert({ user_id: user.id, caption: caption.trim(), media_url: mediaUrl, media_type: mediaType });
+        if (error) throw error;
+        setMessage("Story shared! It will disappear after 24 hours.");
+      } else {
+        const { error } = await supabase.from("videos").insert({
+          user_id: user.id, title: title.trim(), description: caption.trim(), video_url: mediaUrl,
+          thumbnail_url: null, category, status: "published", is_short: mode === "reel",
+          music_track_id: mode === "reel" ? selectedMusic?.id || null : null,
+          music_title: mode === "reel" ? selectedMusic?.title || "Original Audio" : "",
+          music_artist: mode === "reel" ? selectedMusic?.artist || "" : "",
+          music_url: mode === "reel" ? selectedMusic?.audio_url || "" : "",
         });
-
-      if (videoError) throw videoError;
-
-      const { data: videoPublic } = supabase.storage
-        .from("thrones-videos")
-        .getPublicUrl(videoPath);
-
-      let thumbnailUrl: string | null = null;
-
-      // Upload Thumbnail
-      if (thumbnailFile) {
-        setMessage("Uploading thumbnail...");
-
-        const thumbnailPath = `${user.id}/${uniqueId}-${safeName(
-          thumbnailFile.name
-        )}`;
-
-        const { error: thumbnailError } = await supabase.storage
-          .from("thrones-thumbnails")
-          .upload(thumbnailPath, thumbnailFile, {
-            contentType: thumbnailFile.type,
-            upsert: false,
-          });
-
-        if (thumbnailError) throw thumbnailError;
-
-        const { data: thumbnailPublic } = supabase.storage
-          .from("thrones-thumbnails")
-          .getPublicUrl(thumbnailPath);
-
-        thumbnailUrl = thumbnailPublic.publicUrl;
+        if (error) throw error;
+        setMessage(mode === "reel" ? "Your Reel is published!" : "Your video is published!");
       }
-
-      // Music Information
-      const finalMusicTitle =
-        mode !== "short"
-          ? ""
-          : selectedMusic
-            ? selectedMusic.title
-            : originalAudio
-              ? "Original Audio"
-              : musicTitle.trim();
-
-      const finalMusicArtist =
-        mode === "short" && !originalAudio
-          ? selectedMusic
-            ? selectedMusic.artist
-            : musicArtist.trim()
-          : "";
-
-      const finalMusicUrl =
-        mode === "short" && !originalAudio && selectedMusic
-          ? selectedMusic.audio_url
-          : "";
-
-      const finalMusicTrackId =
-        mode === "short" && !originalAudio && selectedMusic
-          ? selectedMusic.id
-          : null;
-
-      // Save Video Record
-      setMessage("Saving your content...");
-
-      const { error: insertError } = await supabase.from("videos").insert({
-        user_id: user.id,
-        title: title.trim(),
-        description: description.trim(),
-        video_url: videoPublic.publicUrl,
-        thumbnail_url: thumbnailUrl,
-        category,
-        status,
-        is_short: mode === "short",
-
-        music_track_id: finalMusicTrackId,
-        music_title: finalMusicTitle,
-        music_artist: finalMusicArtist,
-        music_url: finalMusicUrl,
-      });
-
-      if (insertError) throw insertError;
-
-      // Success Message
-      setMessage(
-        status === "published"
-          ? mode === "short"
-            ? "Short published successfully!"
-            : "Video published successfully!"
-          : "Draft saved successfully!"
-      );
-
-      // Clear Preview
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
-      }
-
-      // Reset Form
-      setVideoFile(null);
-      setThumbnailFile(null);
-      setTitle("");
-      setDescription("");
-      setMusicTitle("");
-      setMusicArtist("");
-      setOriginalAudio(true);
-      setSelectedMusic(null);
-      setPreviewUrl("");
-
-      localStorage.removeItem("thrones_selected_music");
-
-      if (videoInput.current) {
-        videoInput.current.value = "";
-      }
-
-      if (thumbnailInput.current) {
-        thumbnailInput.current.value = "";
-      }
-    } catch (error: any) {
-      setMessage(error.message || "Upload failed. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setFile(null); setPreviewUrl(""); setCaption(""); setTitle("");
+      if (fileInput.current) fileInput.current.value = "";
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Upload failed. Please try again.");
+    } finally { setLoading(false); }
   }
 
+  const active = modes.find((item) => item.id === mode)!;
+  const needsTitle = mode === "reel" || mode === "video";
+  const accepts = mode === "reel" || mode === "video" ? "video/*" : "image/*,video/*";
+
   return (
-    <main className="create-page">
-      {/* Header */}
-
-      <header className="create-header">
-        <Link href="/" className="create-logo">
-          THRONES
-        </Link>
-
-        <span>Create Studio</span>
+    <main className="create-page social-create-page">
+      <header className="create-header social-create-header">
+        <Link href="/" className="create-logo">THRONES</Link>
+        <span>CREATE STUDIO</span>
       </header>
 
-      {/* Hero */}
-
-      <section className="create-hero">
-        <h1>Create Your World</h1>
-
-        <p>Share your videos and creativity with THRONES.</p>
-      </section>
-
-      {/* Upload Mode */}
-
-      <div className="create-mode-switch">
-        <button
-          type="button"
-          className={mode === "video" ? "mode-active" : ""}
-          onClick={() => setMode("video")}
-        >
-          🎬 Normal Video
-        </button>
-
-        <button
-          type="button"
-          className={mode === "short" ? "mode-active" : ""}
-          onClick={() => setMode("short")}
-        >
-          📱 Create Short
-        </button>
-      </div>
-
-      {/* Upload Container */}
-
-      <section className="upload-container">
-        <h2>{mode === "short" ? "Upload a Short" : "Upload a Video"}</h2>
-
-        <p className="create-hint">
-          {mode === "short"
-            ? "Vertical video required. 9:16 recommended."
-            : "Upload your video up to 100 MB."}
-        </p>
-
-        {/* Video Selection */}
-
-        <div
-          className="upload-box"
-          onClick={() => videoInput.current?.click()}
-        >
-          <span>＋</span>
-
-          <strong>{videoFile ? videoFile.name : "Choose Video"}</strong>
-
-          <small>MP4, WebM and supported video formats</small>
+      <section className="social-create-shell">
+        <div className="social-create-heading">
+          <div><span className="social-create-kicker">YOUR SPACE · YOUR STORY</span><h1>Create <em>Your World</em></h1>
+            <p>Post a moment, add a story, or publish your next video.</p></div>
+          <div className="social-create-orb">＋</div>
         </div>
 
-        <input
-          ref={videoInput}
-          type="file"
-          accept="video/*"
-          hidden
-          onChange={(e) => selectVideo(e.target.files?.[0])}
-        />
+        <nav className="social-create-tabs" aria-label="Choose what to create">
+          {modes.map((item) => <button key={item.id} type="button" className={mode === item.id ? "selected" : ""} onClick={() => chooseMode(item.id)}>
+            <span>{item.icon}</span><b>{item.label}</b>
+          </button>)}
+        </nav>
 
-        {/* Video Preview */}
-
-        {previewUrl && (
-          <div className="create-video-preview">
-            <video src={previewUrl} controls playsInline />
+        <section className="social-create-card">
+          <div className="social-create-card-head"><div><span className="social-create-kicker">NEW {mode.toUpperCase()}</span><h2>{mode === "post" ? "Create a post" : mode === "story" ? "Add to your story" : mode === "reel" ? "Create a Reel" : "Upload a video"}</h2><p>{active.hint}</p></div>
+            {mode === "story" && <span className="story-expiry-pill">◷ 24 HOURS</span>}
           </div>
-        )}
 
-        {/* Thumbnail */}
+          <input ref={fileInput} type="file" accept={accepts} hidden onChange={(event) => selectFile(event.target.files?.[0])} />
+          {!previewUrl ? <button type="button" className="social-upload-dropzone" onClick={() => fileInput.current?.click()}>
+            <span className="social-upload-icon">{mode === "story" ? "◉" : mode === "post" ? "▧" : "＋"}</span>
+            <strong>{mode === "story" ? "Add a photo or video to your story" : mode === "post" ? "Choose photos or videos" : "Select your video"}</strong>
+            <small>{mode === "reel" ? "Vertical video · 9:16 recommended" : "JPG, PNG, MP4 or WebM · Up to 100 MB"}</small>
+            <span className="social-select-media">Select from device</span>
+          </button> : <div className={file?.type.startsWith("video/") ? "social-media-preview video" : "social-media-preview"}>
+            {file?.type.startsWith("video/") ? <video src={previewUrl} controls playsInline /> : <img src={previewUrl} alt="Selected media preview" />}
+            <button type="button" className="social-change-media" onClick={() => fileInput.current?.click()}>Change media</button>
+          </div>}
 
-        <div
-          className="thumbnail-box"
-          onClick={() => thumbnailInput.current?.click()}
-        >
-          🖼️
-          <strong>
-            {thumbnailFile
-              ? thumbnailFile.name
-              : "Choose Thumbnail (Optional)"}
-          </strong>
-        </div>
+          {needsTitle && <label className="social-field"><span>Title</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={mode === "reel" ? "Give your Reel a title" : "Give your video a title"} maxLength={150} /></label>}
+          <label className="social-field"><span>{mode === "post" ? "Write a caption" : mode === "story" ? "Add a story caption (optional)" : "Caption & hashtags"}</span>
+            <textarea value={caption} onChange={(e) => setCaption(e.target.value)} placeholder={mode === "story" ? "Add a little context..." : "What would you like to share? Add #hashtags..."} maxLength={5000} />
+          </label>
 
-        <input
-          ref={thumbnailInput}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(e) => selectThumbnail(e.target.files?.[0])}
-        />
+          {(mode === "video" || mode === "reel") && <label className="social-field"><span>Category</span><select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select></label>}
 
-        {/* Title */}
+          {mode === "reel" && <div className="social-music-picker"><div><b>♫ Add music</b><small>{selectedMusic ? `${selectedMusic.title} · ${selectedMusic.artist}` : "Use original audio or choose a track"}</small></div><Link href="/music">Music library ↗</Link>{selectedMusic && <button type="button" onClick={() => { setSelectedMusic(null); localStorage.removeItem("thrones_selected_music"); }}>Remove</button>}</div>}
 
-        <div className="form-group">
-          <label>Title</label>
-
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Enter your title"
-            maxLength={150}
-          />
-        </div>
-
-        {/* Description */}
-
-        <div className="form-group">
-          <label>Caption / Description / Hashtags</label>
-
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Write your caption and hashtags..."
-            maxLength={5000}
-          />
-        </div>
-
-        {/* Category */}
-
-        <div className="form-group">
-          <label>Category</label>
-
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            {categories.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Music Section */}
-
-        {mode === "short" && (
-          <div className="music-section">
-            <h3>🎵 Music & Audio</h3>
-
-            {/* Selected Music */}
-
-            {selectedMusic && (
-              <div className="selected-music-card">
-                <div>
-                  <strong>♫ Selected Music</strong>
-
-                  <p>{selectedMusic.title}</p>
-
-                  <small>{selectedMusic.artist}</small>
-                </div>
-
-                <button type="button" onClick={removeSelectedMusic}>
-                  Remove
-                </button>
-              </div>
-            )}
-
-            {/* Music Library */}
-
-            <Link href="/music" className="music-library-link">
-              🎵 Open Music Library
-            </Link>
-
-            {/* Original Audio */}
-
-            {!selectedMusic && (
-              <>
-                <label className="music-check">
-                  <input
-                    type="checkbox"
-                    checked={originalAudio}
-                    onChange={(e) => setOriginalAudio(e.target.checked)}
-                  />
-                  Use Original Audio
-                </label>
-
-                {!originalAudio && (
-                  <>
-                    <div className="form-group">
-                      <label>Music Title</label>
-                      <input
-                        value={musicTitle}
-                        onChange={(e) => setMusicTitle(e.target.value)}
-                        placeholder="Song title"
-                        maxLength={150}
-                      />
-                    </div>
-
-                    <div className="form-group">
-                      <label>Artist (Optional)</label>
-                      <input
-                        value={musicArtist}
-                        onChange={(e) => setMusicArtist(e.target.value)}
-                        placeholder="Artist name"
-                        maxLength={150}
-                      />
-                    </div>
-                  </>
-                )}
-              </>
-            )}
+          {message && <div className={message.includes("published") || message.includes("live") || message.includes("shared") ? "social-create-message success" : "social-create-message"}>{message}</div>}
+          <div className="social-create-footer"><span>{mode === "story" ? "Visible for 24 hours" : mode === "post" ? "Shared with your community" : "Ready when you are"}</span>
+            <button type="button" disabled={loading || !file} onClick={publish}>{loading ? "Publishing…" : mode === "story" ? "Share story ↗" : mode === "post" ? "Share post ↗" : mode === "reel" ? "Publish Reel ↗" : "Publish video ↗"}</button>
           </div>
-        )}
-
-        {/* Message */}
-
-        {message && <p className="create-message">{message}</p>}
-
-        {/* Actions */}
-
-        <div className="create-actions">
-          <button
-            type="button"
-            className="create-draft"
-            onClick={() => uploadContent("draft")}
-            disabled={loading}
-          >
-            Save Draft
-          </button>
-
-          <button
-            type="button"
-            className="create-publish"
-            onClick={() => uploadContent("published")}
-            disabled={loading}
-          >
-            {loading
-              ? "Please wait..."
-              : mode === "short"
-                ? "Publish Short"
-                : "Publish Video"}
-          </button>
-        </div>
+        </section>
+        <p className="social-create-footnote">Create with care. Keep your content original and respect other creators.</p>
       </section>
+      <BottomNavigation />
     </main>
   );
 }
