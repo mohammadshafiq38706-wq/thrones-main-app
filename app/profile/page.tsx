@@ -306,124 +306,42 @@ export default function ProfilePage() {
         </div>
       </header>
 
-      {/* PROFILE CARD */}
-      <section className="th-profile-card">
-
-        <div className="th-profile-cover">
-          <div className="th-cover-orb" />
-
-          <span className="th-cover-label">
-            CREATE YOUR WORLD
-          </span>
-        </div>
-
-        <div className="th-profile-main">
-
-          {/* AVATAR */}
-          <div className="th-profile-avatar-wrap">
-
+      {/* SOCIAL PROFILE — Instagram-inspired information architecture */}
+      <section className="social-profile">
+        <div className="social-profile-identity">
+          <div className="social-profile-avatar-ring">
             {profile.avatar_url ? (
-              <img
-                src={profile.avatar_url}
-                alt={`${displayName} profile`}
-                className="th-profile-avatar"
-              />
+              <img src={profile.avatar_url} alt={`${displayName} profile`} className="social-profile-avatar" />
             ) : (
-              <div className="th-profile-avatar th-avatar-placeholder">
-                {displayName.charAt(0).toUpperCase()}
-              </div>
+              <div className="social-profile-avatar social-avatar-placeholder">{displayName.charAt(0).toUpperCase()}</div>
             )}
-
-            <span className="th-online-dot" />
-
           </div>
-
-          {/* NAME */}
-          <div className="th-profile-name-row">
-
-            <div>
-              <h1>{displayName}</h1>
-
-              <p className="th-profile-username">
-                @{profile.username || "thronesuser"}
-              </p>
-            </div>
-
-            <span className="th-creator-badge">
-              ✦ CREATOR
-            </span>
-
+          <div className="social-profile-stats">
+            <div><strong>{posts.length.toLocaleString()}</strong><span>posts</span></div>
+            <Link href="/profile/followers"><strong>{followers.toLocaleString()}</strong><span>followers</span></Link>
+            <Link href="/profile/following"><strong>{following.toLocaleString()}</strong><span>following</span></Link>
           </div>
-
-          {/* BIO */}
-          <p className="th-profile-bio">
-            {profile.bio ||
-              "Welcome to my THRONES world. ✨"}
-          </p>
-
-          {/* STATS */}
-          <div className="th-profile-stats">
-
-            <div className="th-stat">
-              <strong>
-                {posts.length.toLocaleString()}
-              </strong>
-              <span>Posts</span>
-            </div>
-
-            <Link
-              href="/profile/followers"
-              className="th-stat"
-            >
-              <strong>
-                {followers.toLocaleString()}
-              </strong>
-              <span>Followers</span>
-            </Link>
-
-            <Link
-              href="/profile/following"
-              className="th-stat"
-            >
-              <strong>
-                {following.toLocaleString()}
-              </strong>
-              <span>Following</span>
-            </Link>
-
-          </div>
-
-          {/* ACTIONS */}
-          <div className="th-profile-actions">
-
-            <Link
-              href="/profile/edit"
-              className="th-edit-btn"
-            >
-              Edit Profile
-            </Link>
-
-            <button
-              onClick={shareProfile}
-              className="th-share-btn"
-              disabled={sharing}
-            >
-              {sharing
-                ? "Sharing..."
-                : "↗ Share Profile"}
-            </button>
-
-          </div>
-
-          {/* PUBLIC PROFILE */}
-          <Link
-            href={`/user/${profile.id}`}
-            className="th-public-profile-link"
-          >
-            View Public Profile →
-          </Link>
-
         </div>
+
+        <div className="social-profile-bio">
+          <h1>{displayName}</h1>
+          <p className="social-profile-handle">@{profile.username || "thronesuser"} <span>·</span> <b>Creator</b></p>
+          <p className="social-profile-description">{profile.bio || "Welcome to my THRONES world. Share what you create."}</p>
+          <Link href={`/user/${profile.id}`} className="social-profile-public">thrones-main-app.vercel.app/user/{profile.username || "creator"}</Link>
+        </div>
+
+        <div className="social-profile-actions">
+          <Link href="/profile/edit" className="social-edit-profile">Edit profile</Link>
+          <button type="button" onClick={shareProfile} disabled={sharing} className="social-share-profile">{sharing ? "Sharing…" : "Share profile"}</button>
+          <Link href="/profile/settings" className="social-profile-settings" aria-label="Profile settings">⚙</Link>
+        </div>
+
+        <nav className="profile-highlights" aria-label="Creator shortcuts">
+          <Link href="/create" className="profile-highlight"><span className="highlight-ring"><b>＋</b></span><small>New</small></Link>
+          <Link href="/shorts" className="profile-highlight"><span className="highlight-ring"><b>▶</b></span><small>Shorts</small></Link>
+          <Link href="/explore" className="profile-highlight"><span className="highlight-ring"><b>⌕</b></span><small>Explore</small></Link>
+          <Link href="/profile/followers" className="profile-highlight"><span className="highlight-ring"><b>♧</b></span><small>Community</small></Link>
+        </nav>
       </section>
 
       {/* CONTENT */}
@@ -432,8 +350,8 @@ export default function ProfilePage() {
         <div className="th-content-heading">
 
           <div>
-            <h2>My Content</h2>
-            <p>Your creative universe</p>
+            <h2>Creator posts</h2>
+            <p>Videos and moments shared with your community</p>
           </div>
 
           <Link
@@ -466,7 +384,7 @@ export default function ProfilePage() {
             }
             onClick={() => setActiveTab("posts")}
           >
-            ▦ Posts
+            <span aria-hidden="true">▦</span> Posts
           </button>
 
           <button
@@ -475,7 +393,7 @@ export default function ProfilePage() {
             }
             onClick={() => setActiveTab("shorts")}
           >
-            ▷ Shorts
+            <span aria-hidden="true">▣</span> Shorts
           </button>
 
           <button
@@ -484,7 +402,7 @@ export default function ProfilePage() {
             }
             onClick={() => setActiveTab("liked")}
           >
-            ♡ Liked
+            <span aria-hidden="true">♡</span> Liked
           </button>
 
         </div>
