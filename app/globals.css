@@ -998,12 +998,8 @@ button {
   font-size: 12px;
 }
 
-.edit-profile-link {
-  margin-left: auto;
-  color: #63E6BE;
-  font-size: 12px;
-  text-decoration: none;
-}
+/* Removed: Home must not expose an Edit Profile action. Editing stays on /profile. */
+.home-user-summary .edit-profile-link{display:none!important;}
 
 .nav-profile-avatar {
   width: 30px;
@@ -2954,3 +2950,6 @@ input, textarea, select { color-scheme: dark; }
  .feature-card p{font-size:11px}
  .footer{margin-bottom:12px}
 }
+
+/* Home profile summary never shows an edit shortcut. */
+.home-user-summary .edit-profile-link{display:none!important}
