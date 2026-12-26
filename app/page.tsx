@@ -119,79 +119,20 @@ export default function Home() {
 
       </header>
 
-      {/* USER PROFILE SUMMARY */}
-      <section className="home-user-summary">
-
-        <Link href="/profile" className="home-user-avatar">
-
-          {profile?.avatar_url ? (
-            <img src={profile.avatar_url} alt="Profile" />
-          ) : (
-            displayName.charAt(0).toUpperCase()
-          )}
-
+      {/* HOME INTRO — compact creator-first layout */}
+      <section className="home-intro">
+        <div className="home-intro-copy">
+          <span className="home-kicker">YOUR WORLD, YOUR STAGE</span>
+          <h1>Welcome back, <span>{displayName.split(" ")[0]}</span></h1>
+          <p>Discover creators, watch what’s new and build your universe.</p>
+          <div className="home-intro-actions">
+            <Link href="/explore" className="home-action-primary">Explore videos <span>↗</span></Link>
+            <Link href="/create" className="home-action-secondary">＋ Create</Link>
+          </div>
+        </div>
+        <Link href="/profile" className="home-intro-avatar" aria-label="Open your profile">
+          {profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : displayName.charAt(0).toUpperCase()}
         </Link>
-
-        <div>
-          <h3>Welcome, {displayName}</h3>
-
-          <p>
-            {profile?.username
-              ? `@${profile.username}`
-              : "Complete your THRONES profile"}
-          </p>
-        </div>
-</section>
-
-      {/* HERO */}
-      <section className="welcome">
-
-        <div className="hero-content">
-
-          <span className="eyebrow">
-            THE NEXT GENERATION DIGITAL UNIVERSE
-          </span>
-
-          <h1>
-            CREATE YOUR
-            <br />
-            <span>WORLD.</span>
-          </h1>
-
-          <p>
-            One universe. Endless possibilities.
-            <br />
-            Watch, Create, Play and Connect.
-          </p>
-
-          <div className="buttons">
-
-            <Link href="/explore" className="primary">
-              Explore Universe →
-            </Link>
-
-<Link href="/gaming">
-  ♛ Gaming Arena
-</Link>
-
-         
-
-          </div>
-
-        </div>
-
-        <div className="hero-decoration">
-
-          <div className="orbit orbit-one">
-            <span>♛</span>
-          </div>
-
-          <div className="orbit orbit-two"></div>
-
-          <div className="hero-core">T</div>
-
-        </div>
-
       </section>
 
       {/* CATEGORIES */}
@@ -213,98 +154,26 @@ export default function Home() {
 
       </section>
 
-      {/* CONTENT */}
-      <section className="content">
-
-        <div className="heading">
-
-          <div>
-            <span className="section-label">
-              DISCOVER MORE
-            </span>
-
-            <h2>Your Universe</h2>
-          </div>
-
-          <span className="version">
-            THRONES V9
-          </span>
-
+      {/* DISCOVERY SHORTCUTS */}
+      <section className="home-discovery">
+        <div className="home-section-heading">
+          <div><span>START EXPLORING</span><h2>Find your next favourite</h2></div>
+          <Link href="/explore">See all ↗</Link>
         </div>
-
-        <div className="feature-grid">
-
-          {features.map((item) => (
-            <Link href={item.href} className="feature-card" key={item.title}>
-
-              <div className="feature-icon">
-                {item.icon}
-              </div>
-
-              <span className="feature-label">
-                {item.label}
-              </span>
-
-              <h3>{item.title}</h3>
-
-              <p>{item.description}</p>
-
-              <span className="card-arrow">↗</span>
-
-            </Link>
-          ))}
-
+        <div className="home-discovery-grid">
+          <Link href="/explore" className="home-discovery-card home-discovery-wide"><span className="home-discovery-icon">▶</span><div><small>WATCH</small><h3>Videos for you</h3><p>Explore creators and fresh uploads</p></div><b>↗</b></Link>
+          <Link href="/shorts" className="home-discovery-card"><span className="home-discovery-icon">▣</span><div><small>QUICK ENTERTAINMENT</small><h3>Shorts</h3><p>Swipe into something new</p></div><b>↗</b></Link>
+          <Link href="/gaming" className="home-discovery-card"><span className="home-discovery-icon">♛</span><div><small>COMPETE</small><h3>Gaming Arena</h3><p>Join the arena contests</p></div><b>↗</b></Link>
         </div>
+      </section>
 
-        <div className="heading trending-heading">
-
-          <div>
-            <span className="section-label">
-              WHAT'S POPULAR
-            </span>
-
-            <h2>Trending Now</h2>
-          </div>
-
-          <Link href="/explore" className="live-indicator">
-            ● EXPLORE
-          </Link>
-
-        </div>
-
-        <div className="empty-feed">
-
-          <div className="empty-icon">✦</div>
-
-          <h3>
-            Your next discovery starts here.
-          </h3>
-
-          <p>
-            Videos and trending content will appear here.
-          </p>
-
-        </div>
-
+      <section className="home-feed-heading">
+        <div><span>MADE FOR DISCOVERY</span><h2>Latest videos</h2></div>
+        <Link href="/explore">Explore feed ↗</Link>
       </section>
 
       {/* VIDEO FEED */}
       <VideoFeed />
-
-      {/* FOOTER */}
-      <footer className="footer">
-
-        <div className="footer-logo">
-          THRONES
-        </div>
-
-        <p>CREATE YOUR WORLD.</p>
-
-        <span>
-          © 2026 THRONES. All rights reserved.
-        </span>
-
-      </footer>
 
       {/* PREMIUM FLOATING NAVIGATION */}
       <nav className="thrones-bottom-nav">
