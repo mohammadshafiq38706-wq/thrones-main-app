@@ -311,3 +311,11 @@
     grid-template-columns: 1fr;
   }
 }
+/* Midnight Royal shared theme alignment */
+.thrones-search{background:#090D18;color:#F4F7FF}
+.search-header{border-color:rgba(152,165,188,.18)}
+.search-logo span,.search-heading span,.search-form>span{color:#63E6BE}
+.search-heading h1 span{color:#8B7CFF}
+.search-form,.search-categories button,.search-result,.search-card{background:#151F31;border-color:rgba(152,165,188,.18);color:#F4F7FF}
+.search-form button,.search-categories button.active{background:#8B7CFF;border-color:#8B7CFF;color:#F4F7FF}
+.search-profile{color:#63E6BE}
