@@ -135,6 +135,7 @@ export type WormCollisionResult = {
   collided: boolean;
   victim: Worm | null;
   killer: Worm | null;
+  headToHead: boolean;
 };
 
 // =====================================
@@ -150,6 +151,7 @@ export function getWormCollision(
       collided: false,
       victim: null,
       killer: null,
+      headToHead: false,
     };
   }
 
@@ -182,6 +184,7 @@ export function getWormCollision(
           collided: true,
           victim: player,
           killer: opponent,
+          headToHead: false,
         };
       }
     }
@@ -207,6 +210,7 @@ export function getWormCollision(
           collided: true,
           victim: opponent,
           killer: player,
+          headToHead: false,
         };
       }
     }
@@ -225,6 +229,7 @@ export function getWormCollision(
         collided: true,
         victim: player,
         killer: opponent,
+        headToHead: true,
       };
     }
   }
@@ -233,6 +238,7 @@ export function getWormCollision(
     collided: false,
     victim: null,
     killer: null,
+    headToHead: false,
   };
 }
 
