@@ -567,7 +567,7 @@ function ShortsContent() {
       user_id: data.user_id,
       created_at: data.created_at,
       creator: profile?.display_name || profile?.username || "You",
-      isGif: /^(GIF:)?https?:\/\/.+\.(gif|webp)(\?.*)?$/i.test(data.content),
+      isGif: /(?:^|\s)GIF:https?:\/\/\S+\.(?:gif|webp)(?:\?\S*)?/i.test(data.content),
       parent_id: data.parent_id || null,
     };
 
