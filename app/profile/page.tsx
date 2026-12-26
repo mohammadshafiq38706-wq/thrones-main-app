@@ -344,7 +344,7 @@ export default function ProfilePage() {
           <h1>{displayName}</h1>
           <p className="social-profile-handle">@{profile.username || "thronesuser"} <span>·</span> <b>Creator</b></p>
           <p className="social-profile-description">{profile.bio || "Welcome to my THRONES world. Share what you create."}</p>
-          <Link href={`/user/${profile.id}`} className="social-profile-public">thrones-main-app.vercel.app/user/{profile.username || "creator"}</Link>
+          <Link href={`/user/${profile.id}`} className="social-profile-public">@{profile.username || "creator"} · Public profile</Link>
         </div>
 
         <div className="social-profile-actions">
