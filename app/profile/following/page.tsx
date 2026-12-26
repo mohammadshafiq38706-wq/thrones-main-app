@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import BottomNavigation from "../../components/BottomNavigation";
 import { supabase } from "../../lib/supabase";
 import "../follow-list.css";
 
@@ -93,5 +94,6 @@ export default function FollowingPage() {
           {viewerId !== person.id && (viewerId ? <button disabled={busyId === person.id} className={followed || pending ? "th-follow-state-btn is-following" : "th-follow-state-btn"} onClick={() => toggleFollow(person.id)}>{busyId === person.id ? "…" : pending ? "Requested" : followed ? "Following" : "Follow"}</button> : <Link className="th-follow-state-btn" href="/login">Follow</Link>)}
         </article>;
       })}</section>}
+  <BottomNavigation />
   </main>;
 }
