@@ -20,7 +20,6 @@ import {
 
 import {
   collectFood,
-  checkSelfCollision,
   getWormCollision,
   killWorm,
   applyBoostLengthLoss,
@@ -160,6 +159,18 @@ export function updateGame(
 
   let foods = state.foods;
 
+  // Border contact is lethal; never clamp the worm to the wall.
+  const hitArenaBoundary =
+    player.x <= player.radius ||
+    player.y <= player.radius ||
+    player.x >= state.arena.width - player.radius ||
+    player.y >= state.arena.height - player.radius;
+
+  if (hitArenaBoundary) {
+    player = killWorm(player);
+    foods = dropPlayerFood(player, foods);
+  }
+
   const remotePlayers = state.remotePlayers;
 
   const kills = state.kills;
@@ -275,18 +286,7 @@ export function updateGame(
     );
   }
 
-  // =====================================
-  // SELF COLLISION
-  // =====================================
-
-  if (checkSelfCollision(player)) {
-    player = killWorm(player);
-
-    foods = dropPlayerFood(
-      player,
-      foods
-    );
-  }
+  // Self-collision is intentionally disabled by THRONES rules.
 
   // =====================================
   // REMOTE PLAYER COLLISION
