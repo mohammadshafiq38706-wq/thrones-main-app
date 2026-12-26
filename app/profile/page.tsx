@@ -479,15 +479,9 @@ export default function ProfilePage() {
                 <div className="th-video-thumb">
 
                   {video.thumbnail_url ? (
-                    <img
-                      src={video.thumbnail_url}
-                      alt={video.title}
-                      loading="lazy"
-                    />
+                    <img src={video.thumbnail_url} alt={video.title} loading="lazy" />
                   ) : (
-                    <div className="th-video-placeholder">
-                      ▶
-                    </div>
+                    <video src={video.video_url} muted playsInline preload="metadata" />
                   )}
 
                   {video.is_short && (
