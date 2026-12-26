@@ -141,12 +141,7 @@ export default function Home() {
               : "Complete your THRONES profile"}
           </p>
         </div>
-
-        <Link href="/profile" className="edit-profile-link">
-          Edit Profile
-        </Link>
-
-      </section>
+</section>
 
       {/* HERO */}
       <section className="welcome">
