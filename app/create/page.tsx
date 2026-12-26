@@ -31,6 +31,8 @@ export default function CreatePage() {
 
   useEffect(() => {
     try {
+      const requestedMode = new URLSearchParams(window.location.search).get("mode");
+      if (requestedMode === "post" || requestedMode === "story" || requestedMode === "reel" || requestedMode === "video") setMode(requestedMode);
       const saved = localStorage.getItem("thrones_selected_music");
       if (saved) {
         const music = JSON.parse(saved) as SelectedMusic;
