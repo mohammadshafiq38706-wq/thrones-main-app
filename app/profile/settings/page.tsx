@@ -1001,6 +1001,7 @@ export default function ProfileSettings() {
           {saving ? "Saving..." : "Save Settings"}
         </button>
       </div>
+      <BottomNavigation />
     </main>
   );
 }
