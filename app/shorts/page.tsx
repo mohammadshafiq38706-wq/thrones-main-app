@@ -257,7 +257,7 @@ function ShortsContent() {
 
       ids.length
         ? supabase
-            .from("comments")
+            .from("video_comments")
             .select("video_id")
             .in("video_id", ids)
         : Promise.resolve({ data: [] }),
@@ -435,35 +435,39 @@ function ShortsContent() {
     }
   }
 
-  // SHARE VIDEO
-
+  // SHARE VIDEO — native share with a reliable copy-link fallback
   async function shareVideo(video: Video) {
     const url = `${window.location.origin}/shorts?id=${video.id}`;
-
+    let method: "native" | "copy_link" = "native";
     try {
       if (navigator.share) {
-        await navigator.share({
-          title: video.title,
-          text: video.description,
-          url,
-        });
+        await navigator.share({ title: video.title || "THRONES Short", text: video.description || "", url });
       } else {
-        await navigator.clipboard.writeText(url);
-        setMessage("Link copied successfully!");
+        method = "copy_link";
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(url);
+        } else {
+          const input = document.createElement("textarea");
+          input.value = url;
+          input.style.position = "fixed";
+          input.style.opacity = "0";
+          document.body.appendChild(input);
+          input.select();
+          const copied = document.execCommand("copy");
+          input.remove();
+          if (!copied) throw new Error("Could not copy link on this browser.");
+        }
+        setMessage("Short link copied. Share it with your friends!");
       }
-
-      await supabase.from("video_shares").insert({
-        video_id: video.id,
-        user_id: userId || null,
-      });
-
-      setVideos((prev) =>
-        prev.map((v) =>
-          v.id === video.id ? { ...v, shares: v.shares + 1 } : v
-        )
-      );
+      if (userId) {
+        const { error } = await supabase.from("video_shares").insert({
+          video_id: video.id, user_id: userId, share_method: method,
+        });
+        if (error) console.error("Share tracking error:", error.message);
+        else setVideos((prev) => prev.map((v) => v.id === video.id ? { ...v, shares: v.shares + 1 } : v));
+      }
     } catch (error) {
-      console.error("Share error:", error);
+      if (error instanceof Error && error.name !== "AbortError") setMessage(error.message || "Sharing is unavailable.");
     }
   }
 
@@ -478,8 +482,8 @@ function ShortsContent() {
     setCommentsLoading(true);
 
     const { data, error } = await supabase
-      .from("comments")
-      .select("id,content,user_id,created_at,parent_id")
+      .from("video_comments")
+      .select("id,comment_text,user_id,created_at,parent_comment_id")
       .eq("video_id", videoId)
       .order("created_at", { ascending: true });
 
@@ -504,12 +508,12 @@ function ShortsContent() {
 
       return {
         id: c.id,
-        comment: c.content,
+        comment: c.comment_text,
         user_id: c.user_id,
         created_at: c.created_at,
         creator: profile?.display_name || profile?.username || "User",
         isGif: /(?:^|\s)GIF:https?:\/\/\S+\.(?:gif|webp)(?:\?\S*)?/i.test(c.content),
-        parent_id: c.parent_id || null,
+        parent_id: c.parent_comment_id || null,
       };
     });
 
@@ -543,14 +547,14 @@ function ShortsContent() {
     setPosting(true);
 
     const { data, error } = await supabase
-      .from("comments")
+      .from("video_comments")
       .insert({
         video_id: commentVideo,
         user_id: userId,
-        content: finalComment,
-        parent_id: replyingTo?.id || null,
+        comment_text: finalComment,
+        parent_comment_id: replyingTo?.id || null,
       })
-      .select("id,content,user_id,created_at,parent_id")
+      .select("id,comment_text,user_id,created_at,parent_comment_id")
       .single();
 
     if (error) {
@@ -567,12 +571,12 @@ function ShortsContent() {
 
     const newComment: Comment = {
       id: data.id,
-      comment: data.content,
+      comment: data.comment_text,
       user_id: data.user_id,
       created_at: data.created_at,
       creator: profile?.display_name || profile?.username || "You",
       isGif: /(?:^|\s)GIF:https?:\/\/\S+\.(?:gif|webp)(?:\?\S*)?/i.test(data.content),
-      parent_id: data.parent_id || null,
+      parent_id: data.parent_comment_id || null,
     };
 
     if (replyingTo) setComments((prev) => prev.map((item) => item.id === replyingTo.id ? { ...item, replies: [...(item.replies || []), newComment] } : item));
@@ -786,7 +790,7 @@ function ShortsContent() {
 
                 <div className="short-actions">
                   <button
-                    onClick={() => toggleLike(video)}
+                    onClick={(event) => { event.stopPropagation(); toggleLike(video); }}
                     className={video.liked ? "active" : ""}
                     aria-label="Like"
                   >
@@ -795,7 +799,7 @@ function ShortsContent() {
                   </button>
 
                   <button
-                    onClick={() => openComments(video.id)}
+                    onClick={(event) => { event.stopPropagation(); openComments(video.id); }}
                     aria-label="Comments"
                   >
                     <Icon name="comment" />
@@ -803,7 +807,7 @@ function ShortsContent() {
                   </button>
 
                   <button
-                    onClick={() => toggleSave(video)}
+                    onClick={(event) => { event.stopPropagation(); toggleSave(video); }}
                     className={video.saved ? "active" : ""}
                     aria-label="Save"
                   >
@@ -812,7 +816,7 @@ function ShortsContent() {
                   </button>
 
                   <button
-                    onClick={() => shareVideo(video)}
+                    onClick={(event) => { event.stopPropagation(); shareVideo(video); }}
                     aria-label="Share"
                   >
                     <Icon name="share" />
