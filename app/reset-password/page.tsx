@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 
 export default function ResetPasswordPage() {
@@ -36,7 +36,7 @@ export default function ResetPasswordPage() {
     };
   }, []);
 
-  const updatePassword = async (event: React.FormEvent<HTMLFormElement>) => {
+  const updatePassword = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setMessage("");
     if (password.length < 8) {
