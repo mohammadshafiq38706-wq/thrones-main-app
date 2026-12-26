@@ -199,7 +199,7 @@ export default function Home() {
       </section>
 
       {/* VIDEO FEED */}
-      <VideoFeed />
+      <VideoFeed category={category} />
 
       {activeStory && <div className="home-story-viewer" onClick={() => setActiveStory(null)}>
         <section className="home-story-viewer-card" onClick={(event) => event.stopPropagation()}>
