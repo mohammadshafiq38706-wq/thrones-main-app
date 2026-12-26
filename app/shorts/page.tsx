@@ -184,6 +184,11 @@ function ShortsContent() {
 
           if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
             if (video) {
+              // Keep only the most visible Short playing at a time.
+              Object.entries(videoRefs.current).forEach(([otherId, otherVideo]) => {
+                if (otherId !== id) otherVideo?.pause();
+              });
+
               // Mobile browsers block autoplay with sound. Start silently,
               // then let the user's first tap enable audio.
               video.muted = true;
@@ -198,7 +203,7 @@ function ShortsContent() {
           }
         });
       },
-      { threshold: [0.7] }
+      { threshold: [0.55] }
     );
 
     document.querySelectorAll(".short-card").forEach((el) => {
