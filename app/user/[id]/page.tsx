@@ -877,12 +877,12 @@ export default function PublicCreatorProfile() {
             ) : (
               <div className="th-public-grid" style={styles.videoGrid}>
                 {activeTab === "posts" && socialPosts.map((post) => (
-                  <Link key={post.id} href={`/user/${creatorId}`} style={styles.videoCard}>
+                  <article key={post.id} className="th-public-post-card" style={styles.videoCard}>
                     <div style={styles.thumbnailWrapper}>
                       {post.media_type === "video" ? <video src={post.media_url} muted playsInline preload="metadata" style={styles.thumbnail} /> : <img src={post.media_url} alt={post.caption || "Post"} style={styles.thumbnail} />}
                     </div>
                     <div style={styles.videoInfo}><h3 style={styles.videoTitle}>{post.caption || "Creator post"}</h3><p style={styles.videoDate}>{new Date(post.created_at).toLocaleDateString()}</p></div>
-                  </Link>
+                  </article>
                 ))}
                 {filteredVideos.map((video) => (
                   <Link
