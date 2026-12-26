@@ -462,3 +462,56 @@
 
 /* Clean, understated Explore eyebrow label */
 .explore-heading span{color:#B9B4E8;text-shadow:none;}
+
+
+/* THRONES EXPLORE — premium discovery refresh */
+.explore-page{background:radial-gradient(ellipse at 50% -12%,rgba(139,124,255,.18),transparent 38%),#090D18;color:#F4F7FF}
+.explore-header{height:68px;padding-inline:clamp(16px,4vw,52px);background:rgba(9,13,24,.88);border-bottom:1px solid rgba(139,124,255,.18);box-shadow:0 8px 30px rgba(0,0,0,.16)}
+.explore-logo{display:flex;align-items:center;gap:9px;letter-spacing:2px}
+.explore-logo span{display:grid;place-items:center;width:34px;height:34px;margin:0;border-radius:11px;background:linear-gradient(145deg,#8B7CFF,#5146A8);color:white;font-size:17px}
+.explore-header-actions{gap:14px}
+.explore-profile{border-radius:999px;background:rgba(139,124,255,.12);padding:9px 16px}
+.explore-top{padding-top:clamp(28px,5vw,58px);padding-bottom:22px}
+.explore-heading span{font-size:10px;letter-spacing:2.5px;color:#B9B4E8}
+.explore-heading h1{font-size:clamp(36px,6vw,54px);letter-spacing:-1.8px;margin:10px 0 24px}
+.explore-search{max-width:720px;height:54px;border-radius:16px;background:rgba(21,31,49,.92);border-color:rgba(139,124,255,.2);box-shadow:0 10px 30px rgba(0,0,0,.14)}
+.explore-search:focus-within{border-color:#8B7CFF;box-shadow:0 0 0 3px rgba(139,124,255,.12)}
+.explore-search span{color:#B9B4E8}
+.explore-search input{font-size:15px}
+.explore-categories{max-width:1250px;margin:0 auto 20px;padding:10px 20px 18px;gap:9px}
+.explore-categories button{padding:10px 17px;border-radius:999px;background:rgba(21,31,49,.86);border-color:rgba(152,165,188,.16);font-weight:650;transition:background .18s,border-color .18s,transform .18s}
+.explore-categories button.selected{background:linear-gradient(110deg,#8B7CFF,#6558D4);border-color:transparent;box-shadow:0 7px 20px rgba(139,124,255,.2)}
+.explore-feed-section{padding-inline:clamp(14px,3vw,28px)}
+.explore-feed-heading{margin-bottom:18px}
+.explore-feed-heading h2{font-size:clamp(21px,3vw,27px);letter-spacing:-.5px}
+.explore-feed-heading p{font-size:13px}
+.explore-refresh{color:#C8C2F4;border-color:rgba(139,124,255,.28);background:#151F31}
+.explore-instagram-grid{grid-auto-rows:clamp(150px,22vw,260px);gap:8px}
+.explore-tile{border-radius:13px;border:1px solid rgba(244,247,255,.08);box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.explore-tile-media>img,.explore-tile-media>video{transition:transform .45s ease}
+.explore-tile:hover .explore-tile-media>img,.explore-tile:hover .explore-tile-media>video{transform:scale(1.045)}
+.explore-tile-overlay{opacity:1;padding:14px;background:linear-gradient(180deg,rgba(9,13,24,.08),rgba(9,13,24,.02) 35%,rgba(9,13,24,.9))}
+.explore-tile-play{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:rgba(9,13,24,.55);border:1px solid rgba(255,255,255,.28);font-size:19px}
+.explore-tile-category{background:rgba(9,13,24,.72);border-color:rgba(255,255,255,.22);backdrop-filter:blur(10px);font-weight:700}
+.explore-tile-info h3{font-size:clamp(11px,1.2vw,14px)}
+.explore-message,.explore-empty{border:1px solid rgba(139,124,255,.14);border-radius:20px;background:rgba(21,31,49,.58)}
+.explore-loader{border-top-color:#8B7CFF}
+.explore-empty div{color:#B9B4E8}
+@media(max-width:600px){
+ .explore-header{height:58px;padding:0 14px}
+ .explore-logo{font-size:16px}
+ .explore-logo span{width:30px;height:30px;font-size:15px}
+ .explore-top{padding:24px 14px 14px}
+ .explore-heading h1{font-size:36px;margin:8px 0 18px}
+ .explore-search{height:49px;border-radius:14px}
+ .explore-categories{padding:8px 14px 16px;margin-bottom:10px}
+ .explore-categories button{padding:9px 14px;font-size:11px}
+ .explore-feed-section{padding:4px 10px 24px}
+ .explore-instagram-grid{grid-auto-rows:clamp(118px,37vw,158px);gap:4px}
+ .explore-tile{border-radius:7px}
+ .explore-tile-overlay{padding:7px}
+ .explore-tile-play{width:30px;height:30px;font-size:14px}
+ .explore-tile-info h3{font-size:10px;line-height:1.25}
+ .explore-tile-stats{font-size:9px}
+ .explore-tile-category{font-size:8px;padding:4px 6px}
+}
