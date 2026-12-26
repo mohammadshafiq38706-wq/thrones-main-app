@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
 type AuthMode = "login" | "signup" | "forgot";
@@ -12,6 +12,35 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (active && data.session) window.location.replace("/");
+    });
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (active && session && event !== "PASSWORD_RECOVERY") window.location.replace("/");
+    });
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    setMessage("");
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/` },
+      });
+      if (error) throw error;
+    } catch (error) {
+      showMessage(error instanceof Error ? error.message : "Google sign-in could not start. Please try again.", true);
+      setLoading(false);
+    }
+  };
 
   const showMessage = (text: string, error = false) => {
     setMessage(text);
@@ -76,6 +105,21 @@ export default function LoginPage() {
         <h1>THRONES</h1>
         <p>CREATE YOUR WORLD.</p>
         <h2>{title}</h2>
+
+        {mode !== "forgot" && (
+          <>
+            <button
+              type="button"
+              onClick={() => void handleGoogleSignIn()}
+              disabled={loading}
+              className="login-submit"
+              style={{ marginBottom: 16, background: "#F4F7FF", color: "#090D18" }}
+            >
+              {loading ? "Connecting..." : "Continue with Google"}
+            </button>
+            <div style={{ textAlign: "center", color: "#98A5BC", fontSize: 12, margin: "0 0 16px" }}>OR CONTINUE WITH EMAIL</div>
+          </>
+        )}
 
         <form onSubmit={(event) => { event.preventDefault(); void handleAuth(); }}>
           <input
