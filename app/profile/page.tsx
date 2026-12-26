@@ -446,7 +446,7 @@ export default function ProfilePage() {
             {visibleVideos.map((video) => (
 
               <Link
-                href={`/watch/${video.id}`}
+                href={video.is_short ? `/shorts?id=${video.id}` : `/watch/${video.id}`}
                 key={video.id}
                 className="th-video-card"
               >
