@@ -31,25 +31,25 @@ const features = [
     icon: "▶",
     title: "Video Universe",
     description: "Discover videos from around the world.",
-    label: "WATCH",
+    label: "WATCH",\n    href: "/explore",
   },
   {
     icon: "▣",
     title: "THRONES Shorts",
     description: "Quick entertainment. Endless discovery.",
-    label: "EXPLORE",
+    label: "EXPLORE",\n    href: "/shorts",
   },
   {
     icon: "♛",
     title: "Gaming Arena",
     description: "Play games and compete with players.",
-    label: "PLAY",
+    label: "PLAY",\n    href: "/gaming",
   },
   {
     icon: "✦",
     title: "Creator World",
     description: "Create content and grow your audience.",
-    label: "CREATE",
+    label: "CREATE",\n    href: "/create",
   },
 ];
 
@@ -236,7 +236,7 @@ export default function Home() {
         <div className="feature-grid">
 
           {features.map((item) => (
-            <article className="feature-card" key={item.title}>
+            <Link href={item.href} className="feature-card" key={item.title}>
 
               <div className="feature-icon">
                 {item.icon}
