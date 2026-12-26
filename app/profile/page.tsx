@@ -53,16 +53,20 @@ export default function ProfilePage() {
         error: authError,
       } = await supabase.auth.getUser();
 
-      if (authError) {
-        throw authError;
-      }
-
+      // A guest has no Supabase session. Treat that as a normal
+      // unauthenticated state instead of exposing "Auth session missing".
       if (!user) {
         setProfile(null);
         setVideos([]);
+        setSocialPosts([]);
         setLikedVideos([]);
+        setError("");
         setLoading(false);
         return;
+      }
+
+      if (authError) {
+        throw authError;
       }
 
       // PROFILE
