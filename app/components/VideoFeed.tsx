@@ -1,187 +1,188 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { supabase } from "../lib/supabase";
 
-const videos = [
-  {
-    id: 1,
-    title: "Amazing Nature and Mountain Adventure",
-    creator: "Nature World",
-    views: "12K views",
-    time: "2 days ago",
-    thumbnail:
-      "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=900",
-    videoUrl:
-      "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-  },
-  {
-    id: 2,
-    title: "Beautiful Ocean and Sunset Experience",
-    creator: "Travel Universe",
-    views: "8.5K views",
-    time: "1 day ago",
-    thumbnail:
-      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=900",
-    videoUrl:
-      "https://www.w3schools.com/html/mov_bbb.mp4",
-  },
-  {
-    id: 3,
-    title: "The Ultimate Gaming Experience",
-    creator: "Gaming Zone",
-    views: "25K views",
-    time: "5 hours ago",
-    thumbnail:
-      "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=900",
-    videoUrl:
-      "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-  },
-  {
-    id: 4,
-    title: "Explore the Beautiful City Lights",
-    creator: "World Explorer",
-    views: "5.2K views",
-    time: "3 days ago",
-    thumbnail:
-      "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900",
-    videoUrl:
-      "https://www.w3schools.com/html/mov_bbb.mp4",
-  },
-];
+type Video = {
+  id: string;
+  user_id: string;
+  title: string;
+  description: string | null;
+  video_url: string;
+  thumbnail_url: string | null;
+  category: string | null;
+  views: number | null;
+  created_at: string;
+  creator: string;
+  avatar: string | null;
+};
 
-export default function VideoFeed() {
-  const [liked, setLiked] = useState<number[]>([]);
-  const [playing, setPlaying] = useState<number | null>(null);
-  const playerRefs = useRef<Record<number, HTMLVideoElement | null>>({});
+type VideoFeedProps = {
+  category?: string;
+};
 
-  const toggleLike = (id: number) => {
-    setLiked((old) =>
-      old.includes(id)
-        ? old.filter((item) => item !== id)
-        : [...old, id]
-    );
-  };
+export default function VideoFeed({ category = "All" }: VideoFeedProps) {
+  const [videos, setVideos] = useState<Video[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [playing, setPlaying] = useState<string | null>(null);
+  const playerRefs = useRef<Record<string, HTMLVideoElement | null>>({});
 
-  const playVideo = async (id: number) => {
-    const currentVideo = playerRefs.current[id];
+  useEffect(() => {
+    let active = true;
 
-    if (!currentVideo) return;
+    async function loadVideos() {
+      setLoading(true);
+      setError("");
 
-    Object.entries(playerRefs.current).forEach(([key, video]) => {
-      if (Number(key) !== id && video) {
-        video.pause();
+      const { data, error: videosError } = await supabase
+        .from("videos")
+        .select("id,user_id,title,description,video_url,thumbnail_url,category,views,created_at")
+        .eq("status", "published")
+        .order("created_at", { ascending: false })
+        .limit(60);
+
+      if (videosError) {
+        if (active) {
+          setError("Videos abhi load nahi ho sake. Dobara try karein.");
+          setLoading(false);
+        }
+        return;
       }
+
+      const rows = data || [];
+      const userIds = [...new Set(rows.map((video) => video.user_id))];
+      const { data: profileRows } = userIds.length
+        ? await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id", userIds)
+        : { data: [] };
+
+      const profiles = new Map((profileRows || []).map((profile) => [profile.id, profile]));
+      const result = rows.map((video) => {
+        const profile = profiles.get(video.user_id);
+        return {
+          ...video,
+          creator: profile?.display_name || profile?.username || "THRONES Creator",
+          avatar: profile?.avatar_url || null,
+        } as Video;
+      });
+
+      if (active) {
+        setVideos(result);
+        setLoading(false);
+      }
+    }
+
+    loadVideos();
+    return () => { active = false; };
+  }, []);
+
+  const visibleVideos = useMemo(() => {
+    const filtered = category === "All"
+      ? [...videos]
+      : videos.filter((video) => (video.category || "").toLowerCase() === category.toLowerCase());
+
+    if (category === "Trending") {
+      return filtered.sort((a, b) => Number(b.views || 0) - Number(a.views || 0));
+    }
+    return filtered;
+  }, [videos, category]);
+
+  async function playVideo(id: string) {
+    const current = playerRefs.current[id];
+    if (!current) return;
+
+    Object.entries(playerRefs.current).forEach(([key, player]) => {
+      if (key !== id && player) player.pause();
     });
 
     try {
-      if (currentVideo.paused) {
-        await currentVideo.play();
+      if (current.paused) {
+        await current.play();
         setPlaying(id);
       } else {
-        currentVideo.pause();
+        current.pause();
         setPlaying(null);
       }
     } catch {
-      alert("Video play nahi ho saka. Dobara try karein.");
+      setError("Video play nahi ho saka. Dobara try karein.");
     }
-  };
+  }
 
-  const shareVideo = async (title: string) => {
+  async function shareVideo(video: Video) {
+    const url = `${window.location.origin}/watch/${video.id}`;
     try {
       if (navigator.share) {
-        await navigator.share({
-          title,
-          url: window.location.href,
-        });
-      } else {
-        await navigator.clipboard.writeText(window.location.href);
-        alert("Link copied!");
+        await navigator.share({ title: video.title, url });
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
       }
     } catch {
-      // User cancelled sharing.
+      // Sharing was cancelled or is unavailable.
     }
-  };
+  }
 
   return (
     <section className="video-section">
       <div className="video-heading">
         <div>
-          <span className="section-label">
-            WATCH SOMETHING AMAZING
-          </span>
+          <span className="section-label">WATCH SOMETHING AMAZING</span>
           <h2>Discover Videos</h2>
         </div>
-        <span className="version">THRONES V4</span>
+        <span className="version">THRONES</span>
       </div>
 
-      <div className="video-grid">
-        {videos.map((video) => (
-          <article className="video-card" key={video.id}>
-            <div className="video-thumbnail">
-
-              <video
-                ref={(element) => {
-                  playerRefs.current[video.id] = element;
-                }}
-                src={video.videoUrl}
-                poster={video.thumbnail}
-                controls
-                playsInline
-                preload="none"
-                onPlay={() => setPlaying(video.id)}
-                onPause={() => {
-                  setPlaying((current) =>
-                    current === video.id ? null : current
-                  );
-                }}
-                onEnded={() => setPlaying(null)}
-              />
-
-              {playing !== video.id && (
-                <button
-                  className="play-button"
-                  onClick={() => playVideo(video.id)}
-                  aria-label="Play video"
-                >
-                  ▶
-                </button>
-              )}
-
-            </div>
-
-            <div className="video-info">
-              <div className="creator-avatar">
-                {video.creator.charAt(0)}
+      {loading ? (
+        <p className="video-feed-message">Loading videos...</p>
+      ) : error ? (
+        <p className="video-feed-message" role="alert">{error}</p>
+      ) : visibleVideos.length === 0 ? (
+        <div className="video-feed-message">
+          {category === "All" ? "Abhi koi published video nahi hai." : `${category} category mein abhi videos nahi hain.`}
+          <p><Link href="/explore">Explore all videos</Link></p>
+        </div>
+      ) : (
+        <div className="video-grid">
+          {visibleVideos.map((video) => (
+            <article className="video-card" key={video.id}>
+              <div className="video-thumbnail">
+                <video
+                  ref={(element) => { playerRefs.current[video.id] = element; }}
+                  src={video.video_url}
+                  poster={video.thumbnail_url || undefined}
+                  controls
+                  playsInline
+                  preload="none"
+                  onPlay={() => setPlaying(video.id)}
+                  onPause={() => setPlaying((current) => current === video.id ? null : current)}
+                  onEnded={() => setPlaying(null)}
+                />
+                {playing !== video.id && (
+                  <button className="play-button" onClick={() => playVideo(video.id)} aria-label={`Play ${video.title}`}>▶</button>
+                )}
               </div>
 
-              <div className="video-details">
-                <h3>{video.title}</h3>
-                <p>{video.creator}</p>
-                <p>{video.views} · {video.time}</p>
+              <div className="video-info">
+                <div className="creator-avatar">
+                  {video.avatar ? <img src={video.avatar} alt="" /> : video.creator.charAt(0).toUpperCase()}
+                </div>
+                <div className="video-details">
+                  <h3><Link href={`/watch/${video.id}`}>{video.title}</Link></h3>
+                  <p>{video.creator}</p>
+                  <p>{Number(video.views || 0).toLocaleString()} views · {new Date(video.created_at).toLocaleDateString()}</p>
+                  {video.category && <p>{video.category}</p>}
+                </div>
               </div>
-            </div>
 
-            <div className="video-actions">
-              <button
-                className={liked.includes(video.id) ? "liked" : ""}
-                onClick={() => toggleLike(video.id)}
-              >
-                {liked.includes(video.id) ? "♥ Liked" : "♡ Like"}
-              </button>
-
-              <button onClick={() => shareVideo(video.title)}>
-                ↗ Share
-              </button>
-
-              <button
-                onClick={() => alert("Comments coming soon!")}
-              >
-                💬 Comment
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
+              <div className="video-actions">
+                <Link href={`/watch/${video.id}`}>▶ Watch</Link>
+                <button type="button" onClick={() => shareVideo(video)}>↗ Share</button>
+                <Link href={`/watch/${video.id}#comments`}>💬 Comment</Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
