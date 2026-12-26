@@ -355,42 +355,7 @@ export default function ExplorePage() {
 
       </section>
 
-      {/* BOTTOM NAVIGATION */}
-
-      <nav className="thrones-bottom-nav">
-
-        <Link href="/" className="thrones-nav-item">
-          <span>⌂</span>
-          <span>Home</span>
-        </Link>
-
-        <Link
-          href="/explore"
-          className="thrones-nav-item nav-active"
-        >
-          <span>⌕</span>
-          <span>Explore</span>
-        </Link>
-
-        <Link
-          href="/create"
-          className="thrones-nav-item create-nav-item"
-        >
-          <div className="create-nav-circle">+</div>
-          <span>Create</span>
-        </Link>
-
-        <Link href="/shorts" className="thrones-nav-item">
-          <span>▣</span>
-          <span>Shorts</span>
-        </Link>
-
-        <Link href="/profile" className="thrones-nav-item">
-          <span>◉</span>
-          <span>Profile</span>
-        </Link>
-
-      </nav>
+      <BottomNavigation />
 
     </main>
   );
