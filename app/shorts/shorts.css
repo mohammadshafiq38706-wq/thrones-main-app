@@ -635,3 +635,7 @@ html:has(.shorts-page) {
 .short-creator{width:fit-content;max-width:100%;}
 .short-follow-button{margin-left:5px;padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.72);background:rgba(9,13,24,.42);color:#fff;font-size:11px;font-weight:800;cursor:pointer;backdrop-filter:blur(8px);}
 .short-follow-button:active{transform:scale(.96);}
+
+.short-creator-row{display:flex;align-items:center;gap:9px;margin-bottom:10px;max-width:100%;}
+.short-creator-row .short-creator{margin:0;min-width:0;}
+.short-follow-button{flex:0 0 auto;margin:0 0 0 2px;}
