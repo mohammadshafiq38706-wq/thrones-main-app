@@ -682,7 +682,7 @@ export default function PublicCreatorProfile() {
           <div className="th-public-actions" style={styles.actionButtons}>
             <button
               onClick={toggleFollow}
-              disabled={actionLoading}
+              disabled={actionLoading || !allowFollowers}
               style={{
                 ...styles.followButton,
                 ...(followStatus === "accepted"
@@ -695,6 +695,8 @@ export default function PublicCreatorProfile() {
             >
               {actionLoading
                 ? "Please wait..."
+                : !allowFollowers
+                ? "Follows disabled"
                 : followStatus === "accepted"
                 ? "✓ Following"
                 : followStatus === "pending"
