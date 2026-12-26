@@ -182,11 +182,15 @@ function ShortsContent() {
 
           const video = videoRefs.current[id];
 
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.7) {
-            video
-              ?.play()
-              .then(() => setPlaying(id))
-              .catch(() => {});
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
+            if (video) {
+              // Mobile browsers block autoplay with sound. Start silently,
+              // then let the user's first tap enable audio.
+              video.muted = true;
+              video.play()
+                .then(() => setPlaying(id))
+                .catch(() => setPlaying((current) => current === id ? "" : current));
+            }
           } else {
             video?.pause();
 
@@ -615,8 +619,14 @@ function ShortsContent() {
       if (!element) return;
 
       if (element.paused) {
-        element.play().catch(() => {});
-        setPlaying(video.id);
+        element.muted = false;
+        element.play()
+          .then(() => setPlaying(video.id))
+          .catch(() => {
+            // If audio playback is blocked, retry silently so the feed still works.
+            element.muted = true;
+            element.play().then(() => setPlaying(video.id)).catch(() => {});
+          });
       } else {
         element.pause();
         setPlaying("");
@@ -748,8 +758,11 @@ function ShortsContent() {
                   className="short-video"
                   loop
                   playsInline
-                  muted={false}
-                  preload="metadata"
+                  muted
+                  preload="auto"
+                  onPlay={() => setPlaying(video.id)}
+                  onError={() => setMessage("This Short could not be played. Please try another video.")}
+
                   onClick={() => handleVideoTap(video)}
                 />
 
