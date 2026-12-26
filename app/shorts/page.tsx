@@ -35,6 +35,8 @@ type Comment = {
   created_at: string;
   creator: string;
   isGif?: boolean;
+  parent_id: string | null;
+  replies?: Comment[];
 };
 
 const EMOJIS = [
@@ -145,6 +147,10 @@ function ShortsContent() {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showGifInput, setShowGifInput] = useState(false);
   const [gifUrl, setGifUrl] = useState("");
+  const [gifSearch, setGifSearch] = useState("");
+  const [gifResults, setGifResults] = useState<{id:string;preview:string;url:string;title:string}[]>([]);
+  const [gifLoading, setGifLoading] = useState(false);
+  const [replyingTo, setReplyingTo] = useState<Comment | null>(null);
 
   const [playing, setPlaying] = useState("");
   const [heartAnimation, setHeartAnimation] = useState("");
@@ -469,7 +475,7 @@ function ShortsContent() {
 
     const { data, error } = await supabase
       .from("comments")
-      .select("id,content,user_id,created_at")
+      .select("id,content,user_id,created_at,parent_id")
       .eq("video_id", videoId)
       .order("created_at", { ascending: true });
 
@@ -498,11 +504,15 @@ function ShortsContent() {
         user_id: c.user_id,
         created_at: c.created_at,
         creator: profile?.display_name || profile?.username || "User",
-        isGif: /^https?:\/\/.+\.(gif|webp)(\?.*)?$/i.test(c.content),
+        isGif: /^(GIF:)?https?:\/\/.+\.(gif|webp)(\?.*)?$/i.test(c.content),
+        parent_id: c.parent_id || null,
       };
     });
 
-    setComments(formatted);
+    const byId = new Map(formatted.map((item) => [item.id, { ...item, replies: [] as Comment[] }]));
+    const roots: Comment[] = [];
+    byId.forEach((item) => { if (item.parent_id && byId.has(item.parent_id)) byId.get(item.parent_id)!.replies!.push(item); else roots.push(item); });
+    setComments(roots);
     setCommentsLoading(false);
   }
 
@@ -534,8 +544,9 @@ function ShortsContent() {
         video_id: commentVideo,
         user_id: userId,
         content: finalComment,
+        parent_id: replyingTo?.id || null,
       })
-      .select("id,content,user_id,created_at")
+      .select("id,content,user_id,created_at,parent_id")
       .single();
 
     if (error) {
@@ -556,10 +567,13 @@ function ShortsContent() {
       user_id: data.user_id,
       created_at: data.created_at,
       creator: profile?.display_name || profile?.username || "You",
-      isGif: /^https?:\/\/.+\.(gif|webp)(\?.*)?$/i.test(data.content),
+      isGif: /^(GIF:)?https?:\/\/.+\.(gif|webp)(\?.*)?$/i.test(data.content),
+      parent_id: data.parent_id || null,
     };
 
-    setComments((prev) => [...prev, newComment]);
+    if (replyingTo) setComments((prev) => prev.map((item) => item.id === replyingTo.id ? { ...item, replies: [...(item.replies || []), newComment] } : item));
+    else setComments((prev) => [...prev, newComment]);
+    setReplyingTo(null);
 
     setVideos((prev) =>
       prev.map((v) =>
@@ -619,24 +633,33 @@ function ShortsContent() {
     setShowEmojiPicker(false);
     setShowGifInput(false);
     setGifUrl("");
+    setGifSearch("");
+    setGifResults([]);
+    setReplyingTo(null);
   }
 
   // GIF INPUT
 
   function openGifInput() {
-    setShowGifInput((prev) => !prev);
-    setShowEmojiPicker(false);
+    const opening = !showGifInput; setShowGifInput(opening); setShowEmojiPicker(false);
+    if (opening && !gifResults.length) searchGifs("");
   }
 
-  function addGif() {
-    const url = gifUrl.trim();
+  function addGif(url = gifUrl.trim()) {
+    if (!/^https:\/\/.+\.(gif|webp)(\?.*)?$/i.test(url)) { setMessage("Please choose a valid GIF."); return; }
+    setCommentText((prev) => (prev ? `${prev} GIF:${url}` : `GIF:${url}`));
+    setGifUrl(""); setShowGifInput(false); setGifResults([]);
+  }
 
-    if (!url) return;
-
-    setCommentText((prev) => (prev ? `${prev} ${url}` : url));
-
-    setGifUrl("");
-    setShowGifInput(false);
+  async function searchGifs(query = gifSearch) {
+    setGifLoading(true);
+    try {
+      const response = await fetch(query.trim() ? `/api/giphy?q=${encodeURIComponent(query.trim())}` : "/api/giphy?trending=1");
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "GIF search is unavailable.");
+      setGifResults(payload.gifs || []);
+    } catch (error) { setMessage(error instanceof Error ? error.message : "GIF search failed."); }
+    finally { setGifLoading(false); }
   }
 
   // SHARED SHORT LINK
@@ -866,26 +889,27 @@ function ShortsContent() {
                 </div>
               )}
 
-              {!commentsLoading &&
-                comments.map((comment) => (
-                  <div className="short-comment" key={comment.id}>
-                    <div className="short-comment-avatar">
-                      {comment.creator.charAt(0).toUpperCase()}
-                    </div>
-
-                    <div className="short-comment-content">
-                      <strong>{comment.creator}</strong>
-                      {comment.isGif ? (
-                        <img className="short-comment-gif" src={comment.comment} alt="GIF comment" loading="lazy" />
-                      ) : (
-                        <p>{comment.comment}</p>
-                      )}
-                      <small>
-                        {new Date(comment.created_at).toLocaleString()}
-                      </small>
+              {!commentsLoading && comments.map((comment) => (
+                <div className="short-comment-thread" key={comment.id}>
+                  <div className="short-comment">
+                    <div className="short-comment-avatar">{comment.creator.charAt(0).toUpperCase()}</div>
+                    <div className="short-comment-content"><strong>{comment.creator}</strong>
+                      {comment.isGif ? <img className="short-comment-gif" src={comment.comment.replace(/^GIF:/, "")} alt="GIF comment" loading="lazy" /> : <p>{comment.comment}</p>}
+                      <small>{new Date(comment.created_at).toLocaleString()}</small>
+                      {userId && <button className="short-reply-button" onClick={() => { setReplyingTo(comment); setCommentText(""); }}>Reply</button>}
                     </div>
                   </div>
-                ))}
+                  {!!comment.replies?.length && <div className="short-comment-replies">{comment.replies.map((reply) => (
+                    <div className="short-comment short-reply" key={reply.id}>
+                      <div className="short-comment-avatar">{reply.creator.charAt(0).toUpperCase()}</div>
+                      <div className="short-comment-content"><strong>{reply.creator}</strong>
+                        {reply.isGif ? <img className="short-comment-gif" src={reply.comment.replace(/^GIF:/, "")} alt="GIF reply" loading="lazy" /> : <p>{reply.comment}</p>}
+                        <small>{new Date(reply.created_at).toLocaleString()}</small>
+                      </div>
+                    </div>
+                  ))}</div>}
+                </div>
+              ))}
             </div>
 
             {/* EMOJI PICKER */}
@@ -902,21 +926,19 @@ function ShortsContent() {
 
             {/* GIF INPUT */}
 
-            {showGifInput && (
-              <div className="short-gif-input">
-                <input
-                  type="url"
-                  placeholder="Paste GIF URL"
-                  value={gifUrl}
-                  onChange={(e) => setGifUrl(e.target.value)}
-                />
-
-                <button onClick={addGif}>Add</button>
+            {showGifInput && <div className="short-gif-input">
+              <div className="short-gif-search-row">
+                <input type="search" placeholder="Search GIFs..." value={gifSearch} onChange={(e) => setGifSearch(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") searchGifs(); }} />
+                <button type="button" onClick={() => searchGifs()} disabled={gifLoading}>{gifLoading ? "…" : "Search"}</button>
               </div>
-            )}
+              <div className="short-gif-results">{gifLoading && <span>Finding GIFs…</span>}
+                {!gifLoading && gifResults.map((gif) => <button type="button" key={gif.id} onClick={() => addGif(gif.url)} aria-label={gif.title || "Use GIF"}><img src={gif.preview} alt={gif.title || "GIF"} loading="lazy" /></button>)}
+              </div><small>Powered by GIPHY</small>
+            </div>}
 
             {/* COMMENT INPUT */}
 
+            {replyingTo && <div className="short-replying-banner">Replying to <strong>{replyingTo.creator}</strong><button onClick={() => setReplyingTo(null)}>Cancel</button></div>}
             <div className="short-comment-input">
               <button
                 type="button"
@@ -935,7 +957,7 @@ function ShortsContent() {
 
               <input
                 type="text"
-                placeholder="Write a comment..."
+                placeholder={replyingTo ? "Write a reply..." : "Write a comment..."}
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
                 onKeyDown={(e) => {
