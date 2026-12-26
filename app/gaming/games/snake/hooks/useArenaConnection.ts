@@ -1,0 +1,40 @@
+"use client";
+import { useCallback,useEffect,useRef,useState } from "react";
+import { supabase } from "../../../../lib/supabase";
+import type { WormPlayerPosition } from "../multiplayer/multiplayerTypes";
+const WS_URL=process.env.NEXT_PUBLIC_ARENA_SERVER_URL||"wss://thrones-arena-server.onrender.com";
+type Message=Record<string,unknown>&{type:string};
+export function useArenaConnection(){
+ const socketRef=useRef<WebSocket|null>(null);
+ const [status,setStatus]=useState("disconnected"),[error,setError]=useState(""),[notice,setNotice]=useState("Choose an available contest."),[countdown,setCountdown]=useState<number|null>(null),[remotePositions,setRemotePositions]=useState<WormPlayerPosition[]>([]),[lastSnapshot,setLastSnapshot]=useState<Message|null>(null),[gameOver,setGameOver]=useState<Message|null>(null),[localPlayerId,setLocalPlayerId]=useState<string|null>(null);
+ const send=useCallback((data:Record<string,unknown>)=>{const ws=socketRef.current;if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data));},[]);
+ const disconnect=useCallback(()=>{const ws=socketRef.current;socketRef.current=null;if(ws&&ws.readyState<WebSocket.CLOSING)ws.close(1000,"Leaving Arena");setStatus("disconnected");setRemotePositions([]);setCountdown(null);},[]);
+ const joinContest=useCallback(async(contestId:string)=>{disconnect();setError("");setStatus("connecting");setNotice("Connecting to THRONES Arena Server…");
+  try{const {data:{session},error:authError}=await supabase.auth.getSession();if(authError)throw authError;if(!session?.access_token)throw new Error("Contest join karne ke liye login zaroori hai.");
+   const ws=new WebSocket(WS_URL);socketRef.current=ws;
+   ws.onopen=()=>{if(socketRef.current!==ws)return;setStatus("authenticating");ws.send(JSON.stringify({type:"AUTH",accessToken:session.access_token}));};
+   ws.onmessage=(event)=>{if(socketRef.current!==ws)return;let m:Message;try{m=JSON.parse(String(event.data)) as Message;}catch{return;}
+    switch(m.type){
+     case "AUTH_SUCCESS":{const p=m.player as Record<string,unknown>|undefined;setLocalPlayerId(String(p?.userId??""));setStatus("joining");ws.send(JSON.stringify({type:"JOIN_CONTEST",contestId}));break;}
+     case "CONTEST_JOINED":setStatus("waiting");setNotice("Contest joined. Waiting for real players and countdown…");break;
+     case "ALREADY_IN_GROUP":setStatus("waiting");setNotice("Restoring your active contest session…");break;
+     case "MATCH_COUNTDOWN":setStatus("countdown");setCountdown(Number(m.seconds??0));setNotice("Match starts soon. Get ready!");break;
+     case "MATCH_STARTED":setStatus("playing");setCountdown(null);setNotice("Match live — server-authoritative simulation.");break;
+     case "MATCH_RESUMED":setStatus(m.status==="active"?"playing":"waiting");setNotice("Your previous session was restored.");break;
+     case "GAME_SNAPSHOT":{setLastSnapshot(m);setStatus("playing");const ps=Array.isArray(m.players)?m.players as Array<Record<string,unknown>>:[];setRemotePositions(ps.filter(p=>String(p.userId)!==localPlayerId).map(p=>({room_id:String(m.groupId??""),user_id:String(p.userId??""),x:Number(p.x??0),y:Number(p.y??0),direction_x:Math.cos(Number(p.angle??0)),direction_y:Math.sin(Number(p.angle??0)),alive:Boolean(p.alive),updated_at:new Date(Number(m.timestamp??Date.now())).toISOString()})));break;}
+     case "GAME_OVER":setGameOver(m);setStatus("finished");setNotice("Result saved. Restart is locked until rewarded-ad verification is configured.");break;
+     case "ATTEMPT_SAVE_PENDING":setNotice("Your score is being saved securely. Please wait.");break;
+     case "MATCH_FINISHED":setNotice("Match finished. Saving verified results…");break;
+     case "ARENA_GROUP_CLOSED":setStatus("finished");setNotice("Match results have been saved.");break;
+     case "ERROR":case "AUTH_FAILED":setError(String(m.message??"Arena request failed."));break;
+     default:break;
+    }};
+   ws.onerror=()=>setError("Arena Server connection failed.");
+   ws.onclose=()=>{if(socketRef.current===ws){socketRef.current=null;setStatus(s=>s==="finished"?s:"disconnected");}};
+  }catch(e){setStatus("disconnected");setError(e instanceof Error?e.message:"Unable to join contest.");}
+ },[disconnect,localPlayerId]);
+ const sendInput=useCallback((angle:number|null,boosting:boolean)=>{if(angle===null||!Number.isFinite(angle))return;send({type:"PLAYER_INPUT",angle,boosting});},[send]);
+ useEffect(()=>{const timer=window.setInterval(()=>send({type:"PING",timestamp:Date.now()}),15000);return()=>window.clearInterval(timer);},[send]);
+ useEffect(()=>()=>disconnect(),[disconnect]);
+ return {status,error,notice,countdown,remotePositions,lastSnapshot,gameOver,localPlayerId,joinContest,sendInput,send,disconnect};
+}
