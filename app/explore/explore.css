@@ -445,3 +445,10 @@
     padding: 4px 6px;
   }
 }
+/* Midnight Royal shared theme alignment */
+.explore-page{background:#090D18;color:#F4F7FF}
+.explore-header{background:rgba(9,13,24,.96);border-color:rgba(152,165,188,.18)}
+.explore-logo span,.explore-heading span,.explore-search span{color:#63E6BE}
+.explore-profile{border-color:#8B7CFF;color:#F4F7FF}
+.explore-search,.explore-categories button,.explore-card,.explore-grid article{background:#151F31;border-color:rgba(152,165,188,.18);color:#F4F7FF}
+.explore-categories button.selected,.explore-categories button.active{background:rgba(139,124,255,.2);border-color:#8B7CFF;color:#F4F7FF}
