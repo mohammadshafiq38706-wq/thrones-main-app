@@ -827,7 +827,7 @@ export default function WatchPage() {
       >
         <div className="thrones-comment-header">
           <Link
-            href={`/profile/${comment.user_id}`}
+            href={`/user/${comment.user_id}`}
             className="thrones-comment-avatar"
           >
             {getCommentAvatar(comment) ? (
@@ -844,7 +844,7 @@ export default function WatchPage() {
 
           <div className="thrones-comment-user-info">
             <Link
-              href={`/profile/${comment.user_id}`}
+              href={`/user/${comment.user_id}`}
               className="thrones-comment-username"
             >
               {getCommentName(comment)}
@@ -1107,7 +1107,7 @@ export default function WatchPage() {
 
   function renderCommentsSection() {
     return (
-      <section className="thrones-comments-section">
+      <section id="comments" className="thrones-comments-section">
         <div className="thrones-comments-title-row">
           <h2>
             Comments
@@ -1301,7 +1301,7 @@ export default function WatchPage() {
 
           <section className="thrones-creator-section">
             <Link
-              href={`/profile/${video.user_id}`}
+              href={`/user/${video.user_id}`}
               className="thrones-creator-info"
             >
               <div className="thrones-creator-avatar">
