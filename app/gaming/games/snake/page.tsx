@@ -321,7 +321,6 @@ export default function WormsArenaPage() {
       {gameState.status === "paused" && !showMultiplayer && (
         <PauseMenu
           onResume={resume}
-          onRestart={startGame}
           onExit={() => {
             window.location.href = "/gaming";
           }}
