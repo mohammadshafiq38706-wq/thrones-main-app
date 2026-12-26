@@ -104,6 +104,8 @@ export function useGameEngine({
   const startedRef =
     useRef(false);
 
+  const authoritativeRef = useRef(false);
+
   const resizeTimerRef =
     useRef<number | null>(null);
 
@@ -268,6 +270,17 @@ export function useGameEngine({
     isMobile,
     clearInput,
   ]);
+
+  const setAuthoritativeMode = useCallback((enabled: boolean) => {
+    authoritativeRef.current = enabled;
+    lastTimeRef.current = 0;
+  }, []);
+
+  const applyAuthoritativeState = useCallback((next: GameState) => {
+    authoritativeRef.current = true;
+    stateRef.current = next;
+    if (mountedRef.current) setGameState(next);
+  }, []);
 
   // =====================================
   // DIRECTION INPUT
@@ -469,6 +482,14 @@ export function useGameEngine({
         return;
       }
 
+      // In contest mode, the Arena Server owns all movement,
+      // collisions, food, and score. The browser only renders snapshots.
+      if (authoritativeRef.current) {
+        animationFrameId = requestAnimationFrame(loop);
+        frameRef.current = animationFrameId;
+        return;
+      }
+
       // =================================
       // FIRST FRAME
       // =================================
@@ -652,6 +673,8 @@ export function useGameEngine({
     resume,
 
     getPixelRatio,
+    setAuthoritativeMode,
+    applyAuthoritativeState,
   };
 }
 
