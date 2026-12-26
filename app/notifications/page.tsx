@@ -1,12 +1,12 @@
 "use client";
 
-<NotificationBell />
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
 import "./notifications.css";
 import NotificationBell from "../components/NotificationBell";
+import BottomNavigation from "../components/BottomNavigation";
 
 type Notification = {
   id: string;
@@ -176,9 +176,10 @@ export default function NotificationsPage() {
 
         <h1>Notifications</h1>
 
+        <div className="notifications-header-actions"><NotificationBell />
         <button onClick={loadNotifications} className="refresh-button">
           ↻
-        </button>
+        </button></div>
       </header>
 
       <section className="notifications-container">
@@ -262,13 +263,7 @@ export default function NotificationsPage() {
         )}
       </section>
 
-      <nav className="notifications-bottom-nav">
-        <Link href="/">Home</Link>
-        <Link href="/explore">Explore</Link>
-        <Link href="/create">Create</Link>
-        <Link href="/shorts">Shorts</Link>
-        <Link href="/profile">Profile</Link>
-      </nav>
+      <BottomNavigation />
     </main>
   );
 }
