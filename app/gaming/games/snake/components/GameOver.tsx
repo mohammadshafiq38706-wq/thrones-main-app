@@ -3,14 +3,12 @@
 type GameOverProps = {
   score: number;
   length: number;
-  onRestart: () => void;
   onExit: () => void;
 };
 
 export default function GameOver({
   score,
   length,
-  onRestart,
   onExit,
 }: GameOverProps) {
   return (
@@ -26,7 +24,7 @@ export default function GameOver({
         <h1>GAME OVER</h1>
 
         <p>
-          Your arena journey has ended.
+          Your arena journey has ended. Restart will unlock after secure rewarded-ad verification is connected.
         </p>
 
         <div className="game-result-stats">
@@ -54,9 +52,11 @@ export default function GameOver({
           <button
             type="button"
             className="game-primary-button"
-            onClick={onRestart}
+            disabled
+            aria-disabled="true"
+            title="Secure rewarded-ad verification is not connected yet"
           >
-            ↻ PLAY AGAIN
+            ↻ RESTART LOCKED
           </button>
 
           <button
