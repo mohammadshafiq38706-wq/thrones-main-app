@@ -981,3 +981,35 @@
  .th-video-thumb{border-radius:5px}
  .th-content-heading{padding:0 5px}
 }
+
+
+/* CREATOR PROFILE — modern video-first grid */
+.th-profile-page{background:radial-gradient(ellipse at 50% 0%,rgba(139,124,255,.11),transparent 38%),#090D18}
+.th-profile-card{overflow:hidden}
+.th-profile-cover{position:relative;overflow:hidden}
+.th-profile-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,13,24,.12),transparent 60%,rgba(139,124,255,.16));pointer-events:none}
+.th-profile-content{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.th-profile-tabs{position:sticky;top:0;z-index:8;background:rgba(9,13,24,.94);backdrop-filter:blur(18px);padding-top:4px}
+.th-profile-tabs button{font-weight:750;letter-spacing:.15px}
+.th-profile-tabs button.active{color:#F4F7FF}
+.th-profile-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.th-video-card{border:1px solid rgba(244,247,255,.08);border-radius:14px;background:linear-gradient(160deg,#17233A,#0E1626);overflow:hidden}
+.th-video-thumb{aspect-ratio:9/16;border-radius:12px;background:#111A2B;position:relative}
+.th-video-thumb:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(9,13,24,.58));pointer-events:none}
+.th-video-info{display:block;padding:9px 9px 11px}
+.th-video-info h3{font-size:12px;line-height:1.4;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.th-video-info span{font-size:10px;color:#AEB8CC}
+.th-video-play{display:grid;z-index:2;bottom:9px;right:9px;width:29px;height:29px}
+.th-short-label{z-index:2;background:rgba(139,124,255,.94);border:1px solid rgba(255,255,255,.22)}
+@media(max-width:600px){
+ .th-profile-card{border:0;border-radius:0;background:transparent;box-shadow:none}
+ .th-profile-cover{height:112px}
+ .th-profile-main{padding:0 16px 18px}
+ .th-profile-content{padding:0 10px calc(112px + env(safe-area-inset-bottom));margin:18px auto 0}
+ .th-profile-grid{gap:7px}
+ .th-video-card{border-radius:10px}
+ .th-video-thumb{aspect-ratio:9/16;border-radius:9px}
+ .th-video-info{display:block;padding:7px 5px 9px}
+ .th-video-info h3{font-size:11px}
+ .th-profile-tabs button{padding:14px 4px;font-size:12px}
+}
