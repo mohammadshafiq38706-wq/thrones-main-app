@@ -224,7 +224,7 @@ html:has(.shorts-page) {
 }
 
 .engaged.saved .engage-icon {
-  border-color: rgba(25, 224, 164, 0.55);
+  border-color: rgba(139, 124, 255, 0.55);
 }
 
 @keyframes likePop {
