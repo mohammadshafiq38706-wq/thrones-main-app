@@ -7,15 +7,15 @@
 
 .playlists-page {
   /* ---- THEME (yahin se badlo) ---- */
-  --pl-bg: #0b0d12;
+  --pl-bg: #090D18;
   --pl-surface: #141822;
-  --pl-surface-2: #191d27;
+  --pl-surface-2: #151F31;
   --pl-border: #252b38;
   --pl-text: #ffffff;
   --pl-muted: #9ca6ba;
-  --pl-accent: #356bff;      /* main button / active */
+  --pl-accent: #8B7CFF;      /* main button / active */
   --pl-accent-soft: rgba(53, 107, 255, 0.16);
-  --pl-highlight: #00e5a8;   /* creator name, brand dot */
+  --pl-highlight: #63E6BE;   /* creator name, brand dot */
   --pl-highlight-soft: rgba(0, 229, 168, 0.14);
   --pl-danger: #ff7777;
   --pl-radius: 16px;
