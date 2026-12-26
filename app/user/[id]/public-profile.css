@@ -140,8 +140,7 @@
 .th-public-profile [style*="videoTitle"]{font-size:10px!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
 .th-public-profile [style*="videoDate"]{font-size:9px!important}
 .th-public-profile [style*="emptyState"]{padding:40px 12px!important}
-.th-public-profile>nav{height:68px!important;bottom:0!important;z-index:999!important;padding-bottom:env(safe-area-inset-bottom,0px)!important;background:rgba(9,13,24,.96)!important;border-top:1px solid rgba(244,247,255,.1)!important}
-.th-public-profile>nav a{font-size:10px!important;color:#98A5BC!important}
+.th-public-profile .thrones-bottom-nav{z-index:999!important}
 @media(max-width:600px){.th-public-profile>header{height:62px!important;padding:0 13px!important}.th-public-profile>section{width:calc(100% - 20px)!important;margin:13px auto!important;padding:15px!important;border-radius:18px!important}.th-public-profile [style*="avatarWrapper"]{width:84px!important;height:84px!important}.th-public-profile [style*="statsContainer"]{gap:6px!important;margin:16px 0 13px!important}.th-public-profile [style*="statsContainer"]>a,.th-public-profile [style*="statsContainer"]>div{min-height:58px!important;border-radius:11px!important}.th-public-profile [style*="statsContainer"] strong{font-size:16px!important}.th-public-profile [style*="statsContainer"] span{font-size:9px!important}.th-public-profile [style*="actionButtons"]{grid-template-columns:1fr 1fr!important}.th-public-profile [style*="blockButton"]{grid-column:1/-1}.th-public-profile [style*="videoGrid"]{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important}}
 
 
