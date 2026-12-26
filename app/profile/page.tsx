@@ -421,7 +421,7 @@ export default function ProfilePage() {
         </div>
 
         {/* EMPTY STATE */}
-        {visibleVideos.length === 0 ? (
+        {visibleVideos.length === 0 && !(activeTab === "posts" && socialPosts.length > 0) ? (
 
           <div className="th-empty-content">
 
@@ -457,13 +457,13 @@ export default function ProfilePage() {
           <div className="th-profile-grid">
 
             {activeTab === "posts" && socialPosts.map((post) => (
-              <Link href="/create" key={post.id} className="th-video-card">
+              <article key={post.id} className="th-video-card">
                 <div className="th-video-thumb">
                   {post.media_type === "video" ? <video src={post.media_url} muted playsInline preload="metadata" /> : <img src={post.media_url} alt={post.caption || "Post"} loading="lazy" />}
                   <span className="th-video-play">▦</span>
                 </div>
                 <div className="th-video-info"><h3>{post.caption || "Creator post"}</h3><span>{new Date(post.created_at).toLocaleDateString()}</span></div>
-              </Link>
+              </article>
             ))}
 
             {visibleVideos.map((video) => (
