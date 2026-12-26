@@ -175,17 +175,8 @@ export function updateWormMovement(
   // ARENA BOUNDARY
   // =====================================
 
-  next.x = clamp(
-    next.x,
-    next.radius,
-    arenaWidth - next.radius
-  );
-
-  next.y = clamp(
-    next.y,
-    next.radius,
-    arenaHeight - next.radius
-  );
+  // Keep the head position beyond the edge when crossed.
+  // gameEngine.ts detects this and applies the border death rule.
 
   // =====================================
   // BODY SEGMENTS
