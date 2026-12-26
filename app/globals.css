@@ -2953,3 +2953,32 @@ input, textarea, select { color-scheme: dark; }
 
 /* Home profile summary never shows an edit shortcut. */
 .home-user-summary .edit-profile-link{display:none!important}
+
+
+/* STRUCTURAL HOME REDESIGN — creator-first, not a legacy hero/card stack */
+.home-intro{width:min(1160px,calc(100% - 36px));margin:22px auto 30px;padding:clamp(22px,4vw,42px);display:flex;align-items:center;justify-content:space-between;gap:24px;border:1px solid rgba(139,124,255,.22);border-radius:26px;background:linear-gradient(115deg,#151F31 0%,#171B35 58%,#211D42 100%);position:relative;overflow:hidden}
+.home-intro:after{content:"";position:absolute;width:300px;height:300px;right:6%;top:-190px;border-radius:50%;border:1px solid rgba(169,158,255,.22);box-shadow:0 0 0 28px rgba(139,124,255,.035),0 0 0 58px rgba(139,124,255,.025);pointer-events:none}
+.home-intro-copy{position:relative;z-index:1;max-width:650px}
+.home-kicker,.home-section-heading span,.home-feed-heading span{font-size:10px;letter-spacing:2px;font-weight:800;color:#B8B2D9}
+.home-intro h1{font-size:clamp(27px,5vw,46px);letter-spacing:-1.7px;margin:12px 0 8px;color:#F4F7FF}
+.home-intro h1 span{color:#A99EFF}
+.home-intro p{margin:0;color:#AAB5C9;font-size:14px;line-height:1.65}
+.home-intro-actions{display:flex;gap:10px;margin-top:22px}
+.home-intro-actions a{min-height:44px;padding:0 17px;border-radius:12px;display:inline-flex;align-items:center;gap:12px;text-decoration:none;font-size:13px;font-weight:800}
+.home-action-primary{background:#8B7CFF;color:white}.home-action-secondary{border:1px solid rgba(244,247,255,.15);background:rgba(255,255,255,.04);color:#F4F7FF}
+.home-intro-avatar{width:74px;height:74px;flex:none;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#272342;border:2px solid #A99EFF;color:white;font-size:27px;font-weight:800;z-index:1;text-decoration:none}
+.home-intro-avatar img{width:100%;height:100%;object-fit:cover}
+.home-discovery,.home-feed-heading{width:min(1160px,calc(100% - 36px));margin:28px auto}
+.home-section-heading,.home-feed-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:15px}
+.home-section-heading h2,.home-feed-heading h2{font-size:clamp(20px,3vw,26px);margin:6px 0 0;color:#F4F7FF}
+.home-section-heading>a,.home-feed-heading>a{font-size:12px;font-weight:750;color:#C7C0FF;text-decoration:none;white-space:nowrap}
+.home-discovery-grid{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:12px}
+.home-discovery-card{min-height:150px;padding:19px;border:1px solid rgba(244,247,255,.09);border-radius:18px;background:linear-gradient(145deg,#18243A,#111A2B);display:flex;align-items:flex-start;gap:13px;text-decoration:none;color:#F4F7FF;position:relative;overflow:hidden}
+.home-discovery-card:hover{border-color:rgba(139,124,255,.55);transform:translateY(-2px)}
+.home-discovery-icon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:13px;background:rgba(139,124,255,.15);color:#C7C0FF;font-size:20px}
+.home-discovery-card small{font-size:9px;letter-spacing:1.4px;color:#B8B2D9;font-weight:800}
+.home-discovery-card h3{font-size:16px;margin:7px 0 5px}
+.home-discovery-card p{font-size:11px;color:#98A5BC;margin:0;line-height:1.5}
+.home-discovery-card>b{position:absolute;right:17px;top:16px;color:#B8B2D9}
+.home-feed-heading{margin-top:34px}
+@media(max-width:700px){.home-intro{width:calc(100% - 24px);margin:13px auto 22px;padding:23px 19px;border-radius:20px;gap:12px}.home-intro-avatar{width:54px;height:54px;font-size:20px}.home-intro h1{font-size:27px;letter-spacing:-1px}.home-intro p{font-size:12px;max-width:270px}.home-intro-actions{margin-top:17px}.home-intro-actions a{min-height:41px;padding:0 12px;font-size:11px}.home-discovery,.home-feed-heading{width:calc(100% - 26px);margin:23px auto}.home-discovery-grid{grid-template-columns:1fr 1fr;gap:9px}.home-discovery-card{min-height:137px;padding:13px;gap:9px;display:block}.home-discovery-wide{grid-column:1/-1;min-height:112px;display:flex;align-items:center}.home-discovery-icon{width:35px;height:35px;font-size:17px}.home-discovery-card h3{font-size:14px}.home-discovery-card p{font-size:10px}.home-section-heading h2,.home-feed-heading h2{font-size:20px}}
