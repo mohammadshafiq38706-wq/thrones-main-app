@@ -859,3 +859,17 @@ body:has(.shorts-page){height:100%;overflow:hidden}
 @media(min-width:768px){
   .short-card{width:min(520px,calc((100dvh - 172px)*.5625));}
 }
+
+
+/* SHORTS INTERACTION LAYER — keep every action above video and nav below sheets */
+.short-actions{z-index:30!important;pointer-events:auto}
+.short-actions>button{position:relative;z-index:31;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.short-video{z-index:1}
+.short-play-icon,.short-heart-animation{z-index:4}
+.short-details{z-index:5}
+.thrones-bottom-nav{z-index:80!important}
+.short-comments-backdrop{z-index:10020!important;pointer-events:auto}
+.short-comments-panel{position:relative;z-index:10021;pointer-events:auto}
+.short-comment-input input{min-width:0;flex:1}
+.short-comment-input>button:disabled{opacity:.45}
+.short-comments-list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
