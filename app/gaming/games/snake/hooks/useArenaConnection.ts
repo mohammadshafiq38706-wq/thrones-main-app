@@ -5,7 +5,8 @@ import type { WormPlayerPosition } from "../multiplayer/multiplayerTypes";
 const WS_URL=process.env.NEXT_PUBLIC_ARENA_SERVER_URL||"wss://thrones-arena-server.onrender.com";
 type Message=Record<string,unknown>&{type:string};
 export function useArenaConnection(){
- const socketRef=useRef<WebSocket|null>(null);\n const localPlayerIdRef=useRef<string|null>(null);
+ const socketRef=useRef<WebSocket|null>(null);
+ const localPlayerIdRef=useRef<string|null>(null);
  const [status,setStatus]=useState("disconnected"),[error,setError]=useState(""),[notice,setNotice]=useState("Choose an available contest."),[countdown,setCountdown]=useState<number|null>(null),[remotePositions,setRemotePositions]=useState<WormPlayerPosition[]>([]),[lastSnapshot,setLastSnapshot]=useState<Message|null>(null),[gameOver,setGameOver]=useState<Message|null>(null),[localPlayerId,setLocalPlayerId]=useState<string|null>(null);
  const send=useCallback((data:Record<string,unknown>)=>{const ws=socketRef.current;if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data));},[]);
  const disconnect=useCallback(()=>{const ws=socketRef.current;socketRef.current=null;if(ws&&ws.readyState<WebSocket.CLOSING)ws.close(1000,"Leaving Arena");setStatus("disconnected");setRemotePositions([]);setCountdown(null);},[]);
