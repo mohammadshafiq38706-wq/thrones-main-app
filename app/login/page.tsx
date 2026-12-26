@@ -3,108 +3,127 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
 
+type AuthMode = "login" | "signup" | "forgot";
+
 export default function LoginPage() {
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
+
+  const showMessage = (text: string, error = false) => {
+    setMessage(text);
+    setIsError(error);
+  };
 
   const handleAuth = async () => {
+    if (!email.trim()) {
+      showMessage("Please enter your email address.", true);
+      return;
+    }
+    if (mode !== "forgot" && password.length < 6) {
+      showMessage("Password must be at least 6 characters.", true);
+      return;
+    }
+
     setLoading(true);
     setMessage("");
 
     try {
-      if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
+      if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/reset-password`,
         });
-
         if (error) throw error;
-
-        setMessage(
+        showMessage("If an account exists for this email, a password reset link has been sent. Please check your inbox and spam folder.");
+      } else if (mode === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            emailRedirectTo: `${window.location.origin}/`,
+          },
+        });
+        if (error) throw error;
+        showMessage(
           data.session
             ? "Account created successfully!"
             : "Account created. Please check your email for confirmation."
         );
       } else {
         const { error } = await supabase.auth.signInWithPassword({
-          email,
+          email: email.trim(),
           password,
         });
-
         if (error) throw error;
-
         window.location.href = "/";
       }
     } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Something went wrong."
-      );
+      showMessage(error instanceof Error ? error.message : "Something went wrong. Please try again.", true);
     } finally {
       setLoading(false);
     }
   };
 
+  const title = mode === "login" ? "Welcome Back" : mode === "signup" ? "Create Account" : "Reset Password";
+
   return (
     <main className="login-page">
       <div className="login-card">
         <div className="login-logo">T</div>
-
         <h1>THRONES</h1>
         <p>CREATE YOUR WORLD.</p>
+        <h2>{title}</h2>
 
-        <h2>
-          {mode === "login" ? "Welcome Back" : "Create Account"}
-        </h2>
+        <form onSubmit={(event) => { event.preventDefault(); void handleAuth(); }}>
+          <input
+            type="email"
+            placeholder="Email Address"
+            aria-label="Email address"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
 
-        <input
-          type="email"
-          placeholder="Email Address"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
+          {mode !== "forgot" && (
+            <input
+              type="password"
+              placeholder="Password (minimum 6 characters)"
+              aria-label="Password"
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              minLength={6}
+              required
+            />
+          )}
 
-        <input
-          type="password"
-          placeholder="Password (minimum 6 characters)"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+          {mode === "login" && (
+            <div style={{ textAlign: "right", margin: "-4px 0 16px" }}>
+              <button type="button" onClick={() => { setMode("forgot"); setMessage(""); }} style={{ background: "none", border: 0, color: "#63E6BE", padding: 0, fontSize: 13 }}>
+                Forgot password?
+              </button>
+            </div>
+          )}
 
-        <button
-          className="login-submit"
-          onClick={handleAuth}
-          disabled={loading || !email || password.length < 6}
-        >
-          {loading
-            ? "Please wait..."
-            : mode === "login"
-              ? "LOGIN"
-              : "CREATE ACCOUNT"}
-        </button>
+          <button className="login-submit" type="submit" disabled={loading || !email.trim() || (mode !== "forgot" && password.length < 6)}>
+            {loading ? "Please wait..." : mode === "login" ? "LOGIN" : mode === "signup" ? "CREATE ACCOUNT" : "SEND RESET LINK"}
+          </button>
+        </form>
 
-        {message && <div className="auth-message">{message}</div>}
+        {message && <div className="auth-message" role="status" style={isError ? { color: "#ff8b8b" } : undefined}>{message}</div>}
 
         <div className="login-switch">
-          {mode === "login"
-            ? "Don't have an account?"
-            : "Already have an account?"}
-
-          <button
-            onClick={() => {
-              setMode(mode === "login" ? "signup" : "login");
-              setMessage("");
-            }}
-          >
-            {mode === "login" ? "Sign Up" : "Login"}
+          {mode === "forgot" ? "Remember your password?" : mode === "login" ? "Don't have an account?" : "Already have an account?"}
+          <button onClick={() => { setMode(mode === "signup" || mode === "forgot" ? "login" : "signup"); setMessage(""); }}>
+            {mode === "signup" || mode === "forgot" ? "Login" : "Sign Up"}
           </button>
         </div>
 
-        <a href="/" className="back-home">
-          ← Back to Home
-        </a>
+        <a href="/" className="back-home">← Back to Home</a>
       </div>
     </main>
   );
