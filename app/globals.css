@@ -2890,3 +2890,67 @@ body { accent-color: var(--th-mint); }
 }
 html, body { background: var(--th-bg); color: var(--th-text); }
 input, textarea, select { color-scheme: dark; }
+
+
+/* =========================================================
+   THRONES HOME REDESIGN — MIDNIGHT ROYAL / MOBILE FIRST
+========================================================= */
+.home-user-summary{
+  width:min(1180px,calc(100% - 40px));margin:24px auto 18px;padding:16px 19px;
+  display:flex;align-items:center;gap:14px;border:1px solid rgba(139,124,255,.2);
+  border-radius:18px;background:linear-gradient(115deg,rgba(28,37,65,.96),rgba(18,25,43,.92));
+  box-shadow:0 12px 34px rgba(0,0,0,.2)
+}
+.home-user-avatar{width:48px;height:48px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+  background:#282344;color:#F4F7FF;border:2px solid #8B7CFF;font-weight:800;text-decoration:none}
+.home-user-avatar img,.avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.home-user-summary h3{margin:0 0 5px;font-size:15px;color:#F4F7FF}
+.home-user-summary p{margin:0;color:#A9B2C8;font-size:12px}
+.welcome{width: min(1180px,calc(100% - 40px));min-height:390px;margin:18px auto 34px;padding:clamp(28px,5vw,64px);
+  border-radius:28px;border:1px solid rgba(139,124,255,.25);
+  background:radial-gradient(ellipse at 82% 25%,rgba(139,124,255,.24),transparent 38%),
+  radial-gradient(ellipse at 65% 100%,rgba(67,94,170,.18),transparent 42%),
+  linear-gradient(125deg,#151F31 0%,#101729 58%,#171632 100%);
+  box-shadow:0 24px 70px rgba(0,0,0,.28)}
+.welcome .eyebrow,.section-label{color:#B8B2D9;letter-spacing:2.2px}
+.welcome h1{font-size:clamp(44px,7vw,76px);letter-spacing:-2.8px;line-height:.99;margin:22px 0}
+.welcome h1 span{color:#A99EFF}
+.welcome p{color:#C0C8D8;font-size:15px}
+.buttons{gap:12px}
+.buttons a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:13px;text-decoration:none;font-weight:750}
+.buttons .primary{background:linear-gradient(110deg,#8B7CFF,#6557D9);color:#fff;border:1px solid rgba(255,255,255,.12)}
+.buttons>a:not(.primary){background:rgba(255,255,255,.045);border:1px solid rgba(184,178,217,.35);color:#E6E4F5}
+.categories{max-width:1180px;padding:0 20px;margin:28px auto}
+.category{background:#151F31;border-color:rgba(244,247,255,.1);color:#AEB8CC}
+.category.active-category{background:#8B7CFF;color:#fff;border-color:#8B7CFF}
+.content{max-width:1180px;padding:0 20px}
+.heading h2{color:#F4F7FF;font-size:26px}
+.version,.live-indicator{color:#B8B2D9}
+.feature-grid{gap:15px}
+.feature-card{min-height:205px;padding:22px;background:linear-gradient(145deg,#18243A,#111A2B);border:1px solid rgba(244,247,255,.09);border-radius:19px;color:#F4F7FF;text-decoration:none}
+.feature-icon,.card-arrow{color:#A99EFF}
+.feature-label{color:#B8B2D9}
+.feature-card h3{color:#F4F7FF}
+.feature-card p{color:#AAB5C9}
+.empty-feed{border-style:solid;border-color:rgba(244,247,255,.1);background:#121B2D;border-radius:20px}
+.empty-icon{color:#A99EFF}
+.footer p{color:#B8B2D9}
+.thrones-bottom-nav{padding-bottom:calc(10px + env(safe-area-inset-bottom));}
+@media(max-width:600px){
+ .home-user-summary{width:calc(100% - 28px);margin:15px auto 13px;padding:13px 14px;border-radius:16px}
+ .home-user-avatar{width:44px;height:44px}
+ .welcome{width:calc(100% - 24px);margin:12px auto 24px;min-height:0;padding:32px 22px;border-radius:22px}
+ .welcome h1{font-size:clamp(39px,11vw,50px);margin:19px 0}
+ .welcome p{font-size:13px;line-height:1.7}
+ .buttons{display:grid;grid-template-columns:1fr;gap:10px}
+ .buttons a{width:100%;min-height:46px}
+ .categories{margin:22px auto;padding:0 14px}
+ .content{padding:0 14px}
+ .heading h2{font-size:22px}
+ .feature-grid{gap:10px}
+ .feature-card{min-height:175px;padding:15px;border-radius:15px}
+ .feature-icon{font-size:29px;margin-bottom:10px}
+ .feature-card h3{font-size:13px}
+ .feature-card p{font-size:11px}
+ .footer{margin-bottom:12px}
+}
