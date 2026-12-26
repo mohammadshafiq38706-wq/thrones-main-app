@@ -371,12 +371,10 @@ export default function ProfilePage() {
             <p>Videos and moments shared with your community</p>
           </div>
 
-          <Link
-            href="/create"
-            className="th-create-btn"
-          >
-            + Create
-          </Link>
+          <div className="th-content-actions">
+            <Link href="/profile/content" className="th-manage-content-btn">Manage content</Link>
+            <Link href="/create" className="th-create-btn">+ Create</Link>
+          </div>
 
         </div>
 
