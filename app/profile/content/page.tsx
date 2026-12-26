@@ -16,6 +16,8 @@ type Item = {
   media_type: string;
   created_at: string;
   category?: string;
+  views?: number;
+  likes?: number;
 };
 
 const tabs: { id: Kind; label: string }[] = [
@@ -35,6 +37,7 @@ export default function CreatorContentPage() {
   const [notice, setNotice] = useState("");
   const [editing, setEditing] = useState<Item | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Item | null>(null);
+  const [insightId, setInsightId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -45,14 +48,21 @@ export default function CreatorContentPage() {
       setUserId(user.id);
       const [posts, videos, stories] = await Promise.all([
         supabase.from("social_posts").select("id,caption,media_url,media_type,created_at").eq("user_id", user.id).order("created_at", { ascending: false }),
-        supabase.from("videos").select("id,title,description,video_url,thumbnail_url,category,created_at,is_short").eq("user_id", user.id).order("created_at", { ascending: false }),
+        supabase.from("videos").select("id,title,description,video_url,thumbnail_url,category,created_at,is_short,views").eq("user_id", user.id).order("created_at", { ascending: false }),
         supabase.from("stories").select("id,caption,media_url,media_type,created_at").eq("user_id", user.id).order("created_at", { ascending: false }),
       ]);
       if (posts.error) throw posts.error;
       if (videos.error) throw videos.error;
       if (stories.error) throw stories.error;
       const postItems: Item[] = (posts.data || []).map((x: any) => ({ id:x.id, kind:"posts", title:x.caption || "Creator post", description:x.caption || "", media_url:x.media_url, media_type:x.media_type, created_at:x.created_at }));
-      const videoItems: Item[] = (videos.data || []).map((x: any) => ({ id:x.id, kind:x.is_short ? "shorts" : "videos", title:x.title || "", description:x.description || "", media_url:x.thumbnail_url || x.video_url, media_type:"video", created_at:x.created_at, category:x.category || "" }));
+      const videoIds = (videos.data || []).map((x: any) => x.id);
+      const { data: likesData, error: likesError } = videoIds.length
+        ? await supabase.from("video_likes").select("video_id").in("video_id", videoIds)
+        : { data: [], error: null };
+      if (likesError) throw likesError;
+      const likesByVideo = new Map<string, number>();
+      (likesData || []).forEach((like: any) => likesByVideo.set(like.video_id, (likesByVideo.get(like.video_id) || 0) + 1));
+      const videoItems: Item[] = (videos.data || []).map((x: any) => ({ id:x.id, kind:x.is_short ? "shorts" : "videos", title:x.title || "", description:x.description || "", media_url:x.thumbnail_url || x.video_url, media_type:"video", created_at:x.created_at, category:x.category || "", views:Number(x.views || 0), likes:likesByVideo.get(x.id) || 0 }));
       const storyItems: Item[] = (stories.data || []).map((x: any) => ({ id:x.id, kind:"stories", title:x.caption || "Story", description:x.caption || "", media_url:x.media_url, media_type:x.media_type, created_at:x.created_at }));
       setItems([...postItems, ...videoItems, ...storyItems].sort((a,b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()));
     } catch (e) { setError(e instanceof Error ? e.message : "Content could not be loaded."); }
@@ -101,7 +111,8 @@ export default function CreatorContentPage() {
         <div className="cc-list">{shown.map(item=><article className="cc-item" key={item.kind+item.id}>
           <div className="cc-thumb">{item.media_type==="video" && item.kind==="posts" ? <video src={item.media_url} muted /> : <img src={item.media_url} alt="" loading="lazy" />}</div>
           <div className="cc-details"><span className="cc-kind">{item.kind.slice(0,-1).toUpperCase()} · {new Date(item.created_at).toLocaleDateString()}</span><h2>{item.title || "Untitled"}</h2><p>{item.description || "No caption or description"}</p></div>
-          <div className="cc-actions"><button onClick={()=>setEditing({...item})}>✎ Edit</button><button className="danger" onClick={()=>setConfirmDelete(item)}>Delete</button></div>
+          <div className="cc-actions">{["shorts","videos"].includes(item.kind) && <button onClick={()=>setInsightId(insightId===item.id?null:item.id)}>◉ Insights</button>}<button onClick={()=>setEditing({...item})}>✎ Edit</button><button className="danger" onClick={()=>setConfirmDelete(item)}>Delete</button></div>
+          {insightId===item.id && <div className="cc-insights"><b>Content insights</b><span>Views <strong>{(item.views || 0).toLocaleString()}</strong></span><span>Likes <strong>{(item.likes || 0).toLocaleString()}</strong></span></div>}
         </article>)}</div>}
     </section>
     {editing && <div className="cc-overlay" role="presentation"><section className="cc-dialog" role="dialog" aria-modal="true" aria-labelledby="cc-edit-title"><button className="cc-close" onClick={()=>setEditing(null)} aria-label="Close">×</button><span>EDIT {editing.kind.toUpperCase()}</span><h2 id="cc-edit-title">Update your content</h2>{!["posts","stories"].includes(editing.kind) && <label>Title<input value={editing.title} maxLength={150} onChange={e=>setEditing({...editing,title:e.target.value})}/></label>}<label>{editing.kind==="posts"||editing.kind==="stories"?"Caption":"Description"}<textarea value={editing.description} maxLength={5000} onChange={e=>setEditing({...editing,description:e.target.value})}/></label>{["shorts","videos"].includes(editing.kind) && <label>Category<input value={editing.category || ""} maxLength={60} onChange={e=>setEditing({...editing,category:e.target.value})}/></label>}<div className="cc-dialog-actions"><button onClick={()=>setEditing(null)}>Cancel</button><button className="primary" disabled={busy} onClick={saveEdit}>{busy?"Saving…":"Save changes"}</button></div></section></div>}
