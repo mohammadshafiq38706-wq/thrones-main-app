@@ -15,7 +15,7 @@ type Profile = {
   avatar_url: string | null;
 };
 
-type Video = {
+type SocialPost = { id: string; caption: string; media_url: string; media_type: string; created_at: string; };\n\ntype Video = {
   id: string;
   title: string;
   video_url: string;
@@ -28,7 +28,7 @@ type Tab = "posts" | "shorts" | "liked";
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [videos, setVideos] = useState<Video[]>([]);
+  const [videos, setVideos] = useState<Video[]>([]);\n  const [socialPosts, setSocialPosts] = useState<SocialPost[]>([]);
   const [likedVideos, setLikedVideos] = useState<Video[]>([]);
 
   const [followers, setFollowers] = useState(0);
@@ -103,6 +103,14 @@ export default function ProfilePage() {
 
       setVideos(videoData || []);
 
+      const { data: socialPostData, error: socialPostError } = await supabase
+        .from("social_posts")
+        .select("id,caption,media_url,media_type,created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+      if (socialPostError) throw socialPostError;
+      setSocialPosts(socialPostData || []);
+
       // FOLLOWERS
       const { count: followerCount, error: followerError } =
         await supabase
@@ -111,7 +119,7 @@ export default function ProfilePage() {
             count: "exact",
             head: true,
           })
-          .eq("creator_id", user.id);
+          .eq("creator_id", user.id)\n          .eq("status", "accepted");
 
       if (followerError) {
         throw followerError;
@@ -127,7 +135,7 @@ export default function ProfilePage() {
             count: "exact",
             head: true,
           })
-          .eq("follower_id", user.id);
+          .eq("follower_id", user.id)\n          .eq("status", "accepted");
 
       if (followingError) {
         throw followingError;
@@ -317,7 +325,7 @@ export default function ProfilePage() {
             )}
           </div>
           <div className="social-profile-stats">
-            <div><strong>{posts.length.toLocaleString()}</strong><span>posts</span></div>
+            <div><strong>{(posts.length + socialPosts.length).toLocaleString()}</strong><span>posts</span></div>
             <Link href="/profile/followers"><strong>{followers.toLocaleString()}</strong><span>followers</span></Link>
             <Link href="/profile/following"><strong>{following.toLocaleString()}</strong><span>following</span></Link>
           </div>
@@ -442,6 +450,16 @@ export default function ProfilePage() {
 
           /* VIDEO GRID */
           <div className="th-profile-grid">
+
+            {activeTab === "posts" && socialPosts.map((post) => (
+              <Link href="/create" key={post.id} className="th-video-card">
+                <div className="th-video-thumb">
+                  {post.media_type === "video" ? <video src={post.media_url} muted playsInline preload="metadata" /> : <img src={post.media_url} alt={post.caption || "Post"} loading="lazy" />}
+                  <span className="th-video-play">▦</span>
+                </div>
+                <div className="th-video-info"><h3>{post.caption || "Creator post"}</h3><span>{new Date(post.created_at).toLocaleDateString()}</span></div>
+              </Link>
+            ))}
 
             {visibleVideos.map((video) => (
 
