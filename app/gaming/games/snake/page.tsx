@@ -77,7 +77,7 @@ export default function WormsArenaPage() {
       const def=FOOD_DEFINITIONS.find(item=>item.type===type)||FOOD_DEFINITIONS[FOOD_DEFINITIONS.length-1];
       return {id:String(f.id||index),type:def.type,x:Number(f.x||0),y:Number(f.y||0),radius:def.radius,points:Number(f.points??def.points),growth:def.growth,color:def.color,rotation:0,pulse:0};
     });
-    const next:GameState={...gameState,status:"playing",gameOver:false,mode:"hourly_contest",arena:{width:5000,height:5000},player:toWorm(local),remotePlayers:sourcePlayers.filter(p=>String(p.userId)!==userId).map(toWorm),foods,totalScore:Number(local.score||0),elapsedTime:currentState.elapsedTime,kills:Number(local.verifiedKills||0)};
+    const next:GameState={...gameState,status:"playing",gameOver:false,mode:"hourly_contest",arena:{width:5000,height:5000},player:toWorm(local),remotePlayers:sourcePlayers.filter(p=>String(p.userId)!==userId).map(toWorm),foods,camera:currentState.camera??{x:Number(local.x||0),y:Number(local.y||0),zoom:1,targetZoom:1},totalScore:Number(local.score||0),elapsedTime:currentState.elapsedTime,kills:Number(local.verifiedKills||0)};
     applyAuthoritativeState(next);
   },[userId,applyAuthoritativeState]);
 
