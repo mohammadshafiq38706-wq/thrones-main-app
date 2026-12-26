@@ -9,6 +9,8 @@ import { supabase } from "./lib/supabase";
 import VideoFeed from "./components/VideoFeed";
 import NotificationBell from "./components/NotificationBell";
 
+type StoryItem = { id: string; user_id: string; media_url: string; media_type: "image" | "video"; caption: string; created_at: string; creator: string; avatar_url: string | null; };
+
 type UserProfile = {
   username: string | null;
   display_name: string | null;
@@ -62,6 +64,8 @@ export default function Home() {
 
   const [category, setCategory] = useState("All");
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [stories, setStories] = useState<StoryItem[]>([]);
+  const [activeStory, setActiveStory] = useState<StoryItem | null>(null);
 
   useEffect(() => {
     async function loadProfile() {
@@ -81,6 +85,17 @@ export default function Home() {
     }
 
     loadProfile();
+    async function loadStories() {
+      const { data } = await supabase.from("stories").select("id,user_id,media_url,media_type,caption,created_at").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(60);
+      if (!data?.length) return;
+      const ids = [...new Set(data.map((item) => item.user_id))];
+      const { data: profiles } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", ids);
+      setStories(data.map((item) => {
+        const creator = profiles?.find((p: any) => p.id === item.user_id);
+        return { ...item, creator: creator?.display_name || creator?.username || "THRONES Creator", avatar_url: creator?.avatar_url || null } as StoryItem;
+      }));
+    }
+    loadStories();
   }, []);
 
   const displayName = profile?.display_name || "THRONES User";
@@ -135,6 +150,17 @@ export default function Home() {
         </Link>
       </section>
 
+      {/* STORIES — 24-hour creator moments */}
+      <section className="home-stories-section">
+        <div className="home-stories-heading"><strong>Stories</strong><span>Moments · 24 hours</span></div>
+        <div className="home-stories-row">
+          <Link href="/create" className="home-story-item home-story-add"><span className="home-story-ring"><span className="home-story-add-icon">＋</span></span><small>Your story</small></Link>
+          {stories.map((story) => <button type="button" className="home-story-item" key={story.id} onClick={() => setActiveStory(story)}>
+            <span className="home-story-ring">{story.avatar_url ? <img src={story.avatar_url} alt="" /> : <span>{story.creator.charAt(0).toUpperCase()}</span>}</span><small>{story.creator}</small>
+          </button>)}
+        </div>
+      </section>
+
       {/* CATEGORIES */}
       <section className="categories">
 
@@ -174,6 +200,14 @@ export default function Home() {
 
       {/* VIDEO FEED */}
       <VideoFeed />
+
+      {activeStory && <div className="home-story-viewer" onClick={() => setActiveStory(null)}>
+        <section className="home-story-viewer-card" onClick={(event) => event.stopPropagation()}>
+          <div className="home-story-viewer-top"><span>{activeStory.creator}</span><button type="button" onClick={() => setActiveStory(null)}>×</button></div>
+          {activeStory.media_type === "video" ? <video src={activeStory.media_url} autoPlay controls playsInline onEnded={() => setActiveStory(null)} /> : <img src={activeStory.media_url} alt={activeStory.caption || "Story"} />}
+          {activeStory.caption && <p>{activeStory.caption}</p>}
+        </section>
+      </div>}
 
       {/* PREMIUM FLOATING NAVIGATION */}
       <nav className="thrones-bottom-nav">
