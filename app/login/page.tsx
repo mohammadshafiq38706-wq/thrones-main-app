@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "../lib/supabase";
 
@@ -10,7 +10,7 @@ function safeNextPath(value: string | null) {
   return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
 }
 
-export default function LoginPage() {
+function LoginContent() {
   const searchParams = useSearchParams();
   const nextPath = safeNextPath(searchParams.get("next"));
   const [mode, setMode] = useState<AuthMode>("login");
@@ -140,5 +140,14 @@ export default function LoginPage() {
         <a href="/" className="back-home">← Back to Home</a>
       </div>
     </main>
+  );
+}
+
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<main className="login-page"><div className="login-card">Loading THRONES...</div></main>}>
+      <LoginContent />
+    </Suspense>
   );
 }
