@@ -448,7 +448,8 @@
 /* Midnight Royal shared theme alignment */
 .explore-page{background:#090D18;color:#F4F7FF}
 .explore-header{background:rgba(9,13,24,.96);border-color:rgba(152,165,188,.18)}
-.explore-logo span,.explore-heading span,.explore-search span{color:#63E6BE}
+.explore-logo span,.explore-search span{color:#8B7CFF}
+.explore-heading span{display:inline-block;color:#B9B4E8;font-size:11px;font-weight:700;letter-spacing:2.2px;line-height:1.5;text-transform:uppercase}
 .explore-profile{border-color:#8B7CFF;color:#F4F7FF}
 .explore-search,.explore-categories button,.explore-card,.explore-grid article{background:#151F31;border-color:rgba(152,165,188,.18);color:#F4F7FF}
 .explore-categories button.selected,.explore-categories button.active{background:rgba(139,124,255,.2);border-color:#8B7CFF;color:#F4F7FF}
@@ -458,3 +459,6 @@
 .explore-feed-section{padding-bottom:30px;}
 .explore-instagram-grid{grid-auto-rows:clamp(112px,18vw,190px);}
 @media(max-width:600px){.explore-instagram-grid{grid-auto-rows:clamp(105px,31vw,145px);}}
+
+/* Clean, understated Explore eyebrow label */
+.explore-heading span{color:#B9B4E8;text-shadow:none;}
