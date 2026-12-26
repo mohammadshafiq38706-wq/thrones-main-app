@@ -17,6 +17,7 @@ type Video = {
   category: string | null;
   views: number;
   likes_count: number;
+  is_short: boolean;
   created_at: string;
   creator?: string;
   avatar?: string | null;
@@ -60,6 +61,7 @@ export default function ExplorePage() {
         category,
         views,
         likes_count,
+        is_short,
         created_at
       `)
       .eq("status", "published")
@@ -272,7 +274,7 @@ export default function ExplorePage() {
               {filteredVideos.map((video, index) => (
 
                 <Link
-                  href={`/watch/${video.id}`}
+                  href={video.is_short ? `/shorts?id=${video.id}` : `/watch/${video.id}`}
                   className={`explore-tile tile-${index % 10}`}
                   key={video.id}
                   title={video.title}
