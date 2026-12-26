@@ -654,7 +654,7 @@ function ShortsContent() {
   async function searchGifs(query = gifSearch) {
     setGifLoading(true);
     try {
-      const response = await fetch(query.trim() ? `/api/giphy?q=${encodeURIComponent(query.trim())}` : "/api/giphy?trending=1");
+      const response = await fetch(query.trim() ? `/api/giphy?type=search&q=${encodeURIComponent(query.trim())}` : "/api/giphy?type=trending");
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "GIF search is unavailable.");
       setGifResults(payload.gifs || []);
