@@ -5,7 +5,7 @@
 }
 
 .playlist-back-link {
-  color: #00e5a8;
+  color: #63E6BE;
   text-decoration: none;
   font-size: 14px;
 }
@@ -22,7 +22,7 @@
 }
 
 .create-playlist-heading h1 span {
-  color: #356bff;
+  color: #8B7CFF;
 }
 
 .create-playlist-heading p {
@@ -50,8 +50,8 @@
   width: 100%;
   box-sizing: border-box;
   padding: 15px;
-  background: #0b0d12;
-  border: 1px solid #303849;
+  background: #090D18;
+  border: 1px solid #26334A;
   border-radius: 9px;
   color: #fff;
   outline: none;
@@ -61,7 +61,7 @@
 
 .create-playlist-form input:focus,
 .create-playlist-form textarea:focus {
-  border-color: #356bff;
+  border-color: #8B7CFF;
 }
 
 .create-playlist-form textarea {
@@ -82,8 +82,8 @@
 }
 
 .playlist-visibility-options button {
-  background: #0b0d12;
-  border: 1px solid #303849;
+  background: #090D18;
+  border: 1px solid #26334A;
   border-radius: 12px;
   padding: 17px;
   text-align: left;
@@ -95,7 +95,7 @@
 }
 
 .playlist-visibility-options button.selected {
-  border-color: #00e5a8;
+  border-color: #63E6BE;
   background: #10251f;
 }
 
@@ -118,7 +118,7 @@
   padding: 16px;
   border: none;
   border-radius: 10px;
-  background: #356bff;
+  background: #8B7CFF;
   color: #fff;
   font-weight: 900;
   font-size: 14px;
