@@ -78,7 +78,7 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
   }, []);
 
   const visibleVideos = useMemo(() => {
-    const filtered = category === "All"
+    const filtered = category === "All" || category === "Trending"
       ? [...videos]
       : videos.filter((video) => (video.category || "").toLowerCase() === category.toLowerCase());
 
