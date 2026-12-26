@@ -512,7 +512,7 @@ function ShortsContent() {
         user_id: c.user_id,
         created_at: c.created_at,
         creator: profile?.display_name || profile?.username || "User",
-        isGif: /(?:^|\s)GIF:https?:\/\/\S+\.(?:gif|webp)(?:\?\S*)?/i.test(c.content),
+        isGif: /(?:^|\s)GIF:https?:\/\/\S+\.(?:gif|webp)(?:\?\S*)?/i.test(c.comment_text),
         parent_id: c.parent_comment_id || null,
       };
     });
