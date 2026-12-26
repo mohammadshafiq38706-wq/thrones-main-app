@@ -1,6 +1,7 @@
 "use client";
 
 import BottomNavigation from "../components/BottomNavigation";
+import NotificationBell from "../components/NotificationBell";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
@@ -293,13 +294,16 @@ export default function ProfilePage() {
           THRONES<span>.</span>
         </Link>
 
-        <Link
+        <div className="th-profile-header-actions">
+          <NotificationBell />
+          <Link
           href="/profile/settings"
           className="th-settings-btn"
           aria-label="Settings"
         >
           ⚙
-        </Link>
+          </Link>
+        </div>
       </header>
 
       {/* PROFILE CARD */}
