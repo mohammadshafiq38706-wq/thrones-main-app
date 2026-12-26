@@ -11,7 +11,7 @@
   --th-text: #F4F7FF;
   --th-muted: #98A5BC;
   --th-accent: #8B7CFF;
-  --th-accent-2: #63E6BE;
+  --th-accent-2: #8B7CFF;
   --th-accent-soft: rgba(139, 124, 255, 0.25);
   --th-like: #ff5277;
   --th-line: rgba(255, 255, 255, 0.1);
@@ -628,3 +628,6 @@ html:has(.shorts-page) {
     scroll-snap-type: none;
   }
 }
+
+.short-comment-gif{display:block;max-width:min(240px,100%);max-height:220px;object-fit:contain;border-radius:13px;margin:8px 0;background:#090D18;border:1px solid rgba(244,247,255,.1);}
+.short-comment-content p{overflow-wrap:anywhere;line-height:1.5;}
