@@ -104,6 +104,7 @@ export default function CreatorContentPage() {
     <header className="cc-header"><Link href="/profile" aria-label="Back to profile">←</Link><div><span>THRONES CREATOR STUDIO</span><h1>Manage content</h1></div><Link href="/create" className="cc-new">＋ Create</Link></header>
     <section className="cc-shell">
       <p className="cc-intro">Edit, organize or remove content you have shared with your community.</p>
+      <Link href="/profile/content/comments" className="cc-new" style={{display:"inline-flex",marginBottom:16}}>💬 Manage comments</Link>
       <nav className="cc-tabs">{tabs.map(t => <button key={t.id} className={active===t.id?"active":""} onClick={()=>setActive(t.id)}>{t.label}<small>{items.filter(x=>x.kind===t.id).length}</small></button>)}</nav>
       {error && <div className="cc-message error">{error}</div>}
       {notice && <div className="cc-message">{notice}</div>}
