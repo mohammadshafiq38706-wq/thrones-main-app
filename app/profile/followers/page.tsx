@@ -60,8 +60,13 @@ export default function FollowersPage() {
         setFollowingIds((prev) => prev.filter((id) => id !== personId));
         setPendingIds((prev) => prev.filter((id) => id !== personId));
       } else {
-        const { data: isPrivate, error: privacyError } = await supabase.rpc("get_profile_privacy", { target_user_id: personId });
+        const [{ data: isPrivate, error: privacyError }, { data: canFollow, error: canFollowError }] = await Promise.all([
+          supabase.rpc("get_profile_privacy", { target_user_id: personId }),
+          supabase.rpc("can_receive_follows", { target_user_id: personId }),
+        ]);
         if (privacyError) throw privacyError;
+        if (canFollowError) throw canFollowError;
+        if (canFollow === false) throw new Error("This creator is not accepting new followers.");
         const status = isPrivate ? "pending" : "accepted";
         const { error: insertError } = await supabase.from("creator_follows").insert({ follower_id: viewerId, creator_id: personId, status });
         if (insertError) throw insertError;
