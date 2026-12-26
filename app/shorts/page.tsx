@@ -769,10 +769,7 @@ function ShortsContent() {
                 {/* PLAY / PAUSE */}
 
                 {playing !== video.id && (
-                  <div
-                    className="short-play-icon"
-                    onClick={() => handleVideoTap(video)}
-                  >
+                  <div className="short-play-icon" aria-hidden="true">
                     <Icon name="play" />
                   </div>
                 )}
