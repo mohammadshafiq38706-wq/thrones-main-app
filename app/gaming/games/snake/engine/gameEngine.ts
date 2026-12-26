@@ -172,7 +172,7 @@ export function updateGame(
     foods = dropPlayerFood(player, foods);
   }
 
-  const remotePlayers = state.remotePlayers;
+  let remotePlayers = state.remotePlayers;
 
   const kills = state.kills;
 
@@ -302,16 +302,51 @@ export function updateGame(
       remotePlayers
     );
 
-    if (
-      collision.collided &&
-      collision.victim?.id === player.id
-    ) {
-      player = killWorm(player);
+    if (collision.collided) {
+      // Head-to-head: both worms die.
+      if (collision.headToHead) {
+        const opponent = collision.killer;
 
-      foods = dropPlayerFood(
-        player,
-        foods
-      );
+        if (opponent) {
+          remotePlayers = remotePlayers.map(remote =>
+            remote.id === opponent.id
+              ? killWorm(remote)
+              : remote
+          );
+
+          foods = limitFoodCount([
+            ...foods,
+            ...createDroppedFood(
+              opponent,
+              Math.min(opponent.length, MAX_FOOD_DROPS)
+            ),
+          ]);
+        }
+
+        player = killWorm(player);
+        foods = dropPlayerFood(player, foods);
+      } else if (collision.victim?.id === player.id) {
+        // Player head hits another player's body: this player dies.
+        player = killWorm(player);
+        foods = dropPlayerFood(player, foods);
+      } else if (collision.victim) {
+        // Another player's head hits this player's body: attacker dies.
+        const victimId = collision.victim.id;
+
+        remotePlayers = remotePlayers.map(remote =>
+          remote.id === victimId
+            ? killWorm(remote)
+            : remote
+        );
+
+        foods = limitFoodCount([
+          ...foods,
+          ...createDroppedFood(
+            collision.victim,
+            Math.min(collision.victim.length, MAX_FOOD_DROPS)
+          ),
+        ]);
+      }
     }
 
     /*
