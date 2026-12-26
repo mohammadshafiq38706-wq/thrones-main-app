@@ -15,7 +15,9 @@ type Profile = {
   avatar_url: string | null;
 };
 
-type SocialPost = { id: string; caption: string; media_url: string; media_type: string; created_at: string; };\n\ntype Video = {
+type SocialPost = { id: string; caption: string; media_url: string; media_type: string; created_at: string; };
+
+type Video = {
   id: string;
   title: string;
   video_url: string;
@@ -28,7 +30,8 @@ type Tab = "posts" | "shorts" | "liked";
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [videos, setVideos] = useState<Video[]>([]);\n  const [socialPosts, setSocialPosts] = useState<SocialPost[]>([]);
+  const [videos, setVideos] = useState<Video[]>([]);
+  const [socialPosts, setSocialPosts] = useState<SocialPost[]>([]);
   const [likedVideos, setLikedVideos] = useState<Video[]>([]);
 
   const [followers, setFollowers] = useState(0);
@@ -119,7 +122,8 @@ export default function ProfilePage() {
             count: "exact",
             head: true,
           })
-          .eq("creator_id", user.id)\n          .eq("status", "accepted");
+          .eq("creator_id", user.id)
+          .eq("status", "accepted");
 
       if (followerError) {
         throw followerError;
@@ -135,7 +139,8 @@ export default function ProfilePage() {
             count: "exact",
             head: true,
           })
-          .eq("follower_id", user.id)\n          .eq("status", "accepted");
+          .eq("follower_id", user.id)
+          .eq("status", "accepted");
 
       if (followingError) {
         throw followingError;
