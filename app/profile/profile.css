@@ -927,3 +927,6 @@
 .th-empty-content a,.th-empty-content button{background:#8B7CFF;color:#fff;}
 .th-profile-page .th-profile-glow{opacity:.1;}
 @media(max-width:600px){.th-profile-card{width:100%;margin:0 auto 20px;border-radius:0;border-left:0;border-right:0;}.th-profile-cover{height:82px;}.th-profile-main{padding:0 16px 18px;}.th-profile-avatar{width:92px;height:92px;margin-top:-43px;}.th-profile-name-row h1{font-size:20px;}.th-profile-content{padding:0 3px;margin-top:20px;}.th-profile-grid{gap:2px;}.th-video-info{display:none;}.th-video-thumb{aspect-ratio:1/1.22;}.th-content-heading{padding:0 12px;}}
+
+.th-profile-header-actions{display:flex;align-items:center;gap:12px;}
+.th-profile-header-actions .th-settings-btn{flex-shrink:0;}
