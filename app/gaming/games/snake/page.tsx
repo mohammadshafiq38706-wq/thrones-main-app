@@ -1,353 +1,142 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useState,
-} from "react";
-
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
-
-import { useMultiplayerSync } from "./hooks/useMultiplayerSync";
 import { useGameEngine } from "./hooks/useGameEngine";
 import { useGameControls } from "./hooks/useGameControls";
-
+import { useArenaConnection } from "./hooks/useArenaConnection";
 import GameArena from "./components/GameArena";
 import GameHUD from "./components/GameHUD";
 import MobileControls from "./components/MobileControls";
 import FullscreenButton from "./components/FullscreenButton";
 import OrientationGuard from "./components/OrientationGuard";
-import PauseMenu from "./components/PauseMenu";
 import GameOver from "./components/GameOver";
-import MultiplayerHub from "./components/MultiplayerHub";
-
-import { WormRoom } from "./multiplayer/multiplayerTypes";
-
+import ArenaContestLobby from "./components/ArenaContestLobby";
+import { FOOD_DEFINITIONS } from "./config/gameConfig";
+import type { Food, FoodType, GameState, Worm } from "./config/gameTypes";
 import "./page.css";
-import "./components/MultiplayerLobby.css";
 
 export default function WormsArenaPage() {
-  const [userId, setUserId] = useState<string | null>(null);
+  const router = useRouter();
+  const [userId,setUserId]=useState<string|null>(null);
+  const [playerName,setPlayerName]=useState("Player");
+  const [authReady,setAuthReady]=useState(false);
+  const [isMobile,setIsMobile]=useState(false);
+  const [showContestHub,setShowContestHub]=useState(true);
+  const directionRef=useRef<number|null>(null);
+  const boostRef=useRef(false);
 
-  const [playerName, setPlayerName] = useState("Player");
-
-  const [authReady, setAuthReady] = useState(false);
-
-  const [isMobile, setIsMobile] = useState(false);
-
-  const [showMultiplayer, setShowMultiplayer] = useState(false);
-
-  const [activeRoom, setActiveRoom] = useState<WormRoom | null>(null);
-
-  const [multiplayerNotice, setMultiplayerNotice] = useState("");
-
-  // DEVICE DETECTION + USER AUTHENTICATION
-
-  useEffect(() => {
-    const mobile = window.matchMedia(
-      "(max-width: 900px), (pointer: coarse)"
-    ).matches;
-
-    setIsMobile(mobile);
-
-    async function loadUser() {
-      try {
-        const {
-          data: { user },
-          error,
-        } = await supabase.auth.getUser();
-
-        if (error) throw error;
-
-        if (user) {
+  useEffect(()=>{
+    setIsMobile(window.matchMedia("(max-width: 900px), (pointer: coarse)").matches);
+    async function loadUser(){
+      try{
+        const {data:{user},error}=await supabase.auth.getUser();
+        if(error)throw error;
+        if(user){
           setUserId(user.id);
-
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("username, full_name")
-            .eq("id", user.id)
-            .maybeSingle();
-
-          setPlayerName(
-            profile?.username ||
-              profile?.full_name ||
-              user.email?.split("@")[0] ||
-              "Player"
-          );
+          const {data:profile}=await supabase.from("profiles").select("username,full_name").eq("id",user.id).maybeSingle();
+          setPlayerName(profile?.username||profile?.full_name||user.email?.split("@")[0]||"Player");
         }
-      } catch (error) {
-        console.error("User loading error:", error);
-      } finally {
-        setAuthReady(true);
-      }
+      }catch(e){console.error("Worms Arena auth error:",e);}
+      finally{setAuthReady(true);}
     }
-
     void loadUser();
-  }, []);
-
-  // GAME ENGINE
+  },[]);
 
   const {
-    gameState,
-    viewport,
-    startGame,
-    setDirection,
-    setBoosting,
-    pause,
-    resume,
-  } = useGameEngine({
-    userId,
-    playerName,
-    isMobile,
-  });
+    gameState,viewport,startGame,setDirection,setBoosting,pause,resume,
+    applyAuthoritativeState,setAuthoritativeMode
+  }=useGameEngine({userId,playerName,isMobile});
 
-  // MULTIPLAYER POSITION SYNCHRONIZATION
+  const arena=useArenaConnection();
 
-  const {
-    remotePositions,
-    syncError,
-  } = useMultiplayerSync({
-    roomId: activeRoom?.id || null,
-    gameState,
-    enabled: Boolean(activeRoom && !showMultiplayer),
-  });
+  useEffect(()=>{
+    if(authReady&&viewport.width>0&&viewport.height>0&&!gameState)startGame();
+  },[authReady,viewport.width,viewport.height,gameState,startGame]);
 
-  // AUTOMATIC SOLO GAME START
+  useEffect(()=>{setAuthoritativeMode(true);},[setAuthoritativeMode]);
 
-  useEffect(() => {
-    if (
-      authReady &&
-      viewport.width > 0 &&
-      viewport.height > 0 &&
-      !gameState
-    ) {
-      startGame();
+  const handleSnapshot=useCallback((snapshot:Record<string,unknown>)=>{
+    if(!gameState)return;
+    const sourcePlayers=Array.isArray(snapshot.players)?snapshot.players as Array<Record<string,unknown>>:[];
+    const local=sourcePlayers.find(p=>String(p.userId)===userId);
+    if(!local)return;
+    const template=gameState.player;
+    const toWorm=(p:Record<string,unknown>):Worm=>{
+      const body=Array.isArray(p.body)?p.body as Array<{x:number;y:number}>:[];
+      const segments=body.length?body.map(point=>({x:Number(point.x),y:Number(point.y)})):template.segments;
+      return {...template,id:String(p.userId),userId:String(p.userId),name:String(p.username||"Player"),x:Number(p.x||0),y:Number(p.y||0),angle:Number(p.angle||0),targetAngle:Number(p.angle||0),alive:Boolean(p.alive),boosting:Boolean(p.boosting),score:Number(p.score||0),length:Math.max(10,segments.length),segments,kills:0};
+    };
+    const serverFoods=Array.isArray(snapshot.foods)?snapshot.foods as Array<Record<string,unknown>>:[];
+    const foods:Food[]=serverFoods.map((f,index)=>{
+      const type=String(f.type||"pellet") as FoodType;
+      const def=FOOD_DEFINITIONS.find(item=>item.type===type)||FOOD_DEFINITIONS[FOOD_DEFINITIONS.length-1];
+      return {id:String(f.id||index),type:def.type,x:Number(f.x||0),y:Number(f.y||0),radius:def.radius,points:Number(f.points??def.points),growth:def.growth,color:def.color,rotation:0,pulse:0};
+    });
+    const next:GameState={...gameState,status:"playing",gameOver:false,mode:"hourly_contest",arena:{width:5000,height:5000},player:toWorm(local),remotePlayers:sourcePlayers.filter(p=>String(p.userId)!==userId).map(toWorm),foods,totalScore:Number(local.score||0),elapsedTime:gameState.elapsedTime,kills:Number(local.verifiedKills||0)};
+    applyAuthoritativeState(next);
+  },[gameState,userId,applyAuthoritativeState]);
+
+  useEffect(()=>{
+    if(arena.lastSnapshot)handleSnapshot(arena.lastSnapshot);
+  },[arena.lastSnapshot,handleSnapshot]);
+
+  useEffect(()=>{
+    if(arena.status==="playing"&&arena.lastSnapshot)setShowContestHub(false);
+  },[arena.status,arena.lastSnapshot]);
+
+  useEffect(()=>{
+    if(arena.gameOver&&gameState){
+      const next:GameState={...gameState,status:"gameover",gameOver:true};
+      applyAuthoritativeState(next);
     }
-  }, [
-    authReady,
-    viewport.width,
-    viewport.height,
-    gameState,
-    startGame,
-  ]);
+  },[arena.gameOver,gameState,applyAuthoritativeState]);
 
-  // PAUSE CONTROL
+  const handleDirection=useCallback((angle:number|null)=>{
+    directionRef.current=angle;
+    setDirection(angle);
+    if(angle!==null)arena.sendInput(angle,boostRef.current);
+  },[setDirection,arena.sendInput]);
 
-  const togglePause = useCallback(() => {
-    if (!gameState) return;
-
-    if (gameState.status === "playing") {
-      pause();
-    } else if (gameState.status === "paused") {
-      resume();
-    }
-  }, [gameState, pause, resume]);
-
-  // KEYBOARD CONTROLS
+  const handleBoost=useCallback((boosting:boolean)=>{
+    boostRef.current=boosting;
+    setBoosting(boosting);
+    const angle=directionRef.current??gameState?.player.angle??0;
+    arena.sendInput(angle,boosting);
+  },[setBoosting,arena.sendInput,gameState]);
 
   useGameControls({
-    enabled: Boolean(
-      gameState?.status === "playing" &&
-        !isMobile &&
-        !showMultiplayer
-    ),
-    onDirection: setDirection,
-    onBoost: setBoosting,
-    onPause: togglePause,
+    enabled:Boolean(!showContestHub&&arena.status==="playing"&&gameState?.status==="playing"&&!isMobile),
+    onDirection:handleDirection,
+    onBoost:handleBoost,
+    onPause:()=>{ if(gameState?.status==="playing")pause(); else if(gameState?.status==="paused")resume(); }
   });
 
-  // OPEN MULTIPLAYER
-
-  const openMultiplayer = useCallback(() => {
-    if (gameState?.status === "playing") {
-      pause();
-    }
-
-    setMultiplayerNotice("");
-    setShowMultiplayer(true);
-  }, [gameState, pause]);
-
-  // BACK FROM MULTIPLAYER
-
-  const closeMultiplayer = useCallback(() => {
-    setShowMultiplayer(false);
-
-    if (gameState?.status === "paused") {
-      resume();
-    }
-  }, [gameState, resume]);
-
-  // MULTIPLAYER ROOM START
-
-  const handleMultiplayerStart = useCallback(
-    (room: WormRoom) => {
-      setActiveRoom(room);
-      setShowMultiplayer(false);
-
-      setMultiplayerNotice(
-        `Room ${room.room_code} started. Position synchronization is enabled.`
-      );
-    },
-    []
-  );
-
-  // LOADING SCREEN
-
-  if (!authReady || !gameState) {
-    return (
-      <main className="worms-loading">
-        <div className="worms-loading-logo">♛</div>
-
-        <h1>THRONES</h1>
-
-        <p>Preparing Your Arena...</p>
-
-        <div className="worms-loading-bar">
-          <span />
-        </div>
-      </main>
-    );
+  if(!authReady||!gameState){
+    return <main className="worms-loading"><div className="worms-loading-logo">♛</div><h1>THRONES</h1><p>Preparing Your Arena...</p><div className="worms-loading-bar"><span/></div></main>;
   }
 
-  return (
-    <main className="thrones-worms-page">
-
-      <OrientationGuard />
-
-      {/* GAME ARENA + REMOTE PLAYERS */}
-
-      <div className="worms-arena-wrapper">
-        <GameArena
-          gameState={gameState}
-          width={viewport.width}
-          height={viewport.height}
-          remotePositions={remotePositions}
-        />
-      </div>
-
-      {/* MULTIPLAYER BUTTON */}
-
-      {!showMultiplayer && (
-        <button
-          type="button"
-          className="worms-open-multiplayer"
-          onClick={openMultiplayer}
-        >
-          <span className="worms-multiplayer-icon">
-            🌐
-          </span>
-
-          <span className="worms-multiplayer-text">
-            MULTIPLAYER
-            <small>PLAY WITH REAL PLAYERS</small>
-          </span>
-
-          <span className="worms-multiplayer-arrow">
-            →
-          </span>
-        </button>
-      )}
-
-      {/* POSITION SYNC STATUS */}
-
-      {activeRoom && !showMultiplayer && (
-        <div className="worms-sync-status">
-          <span className="worms-sync-dot" />
-
-          POSITION SYNC
-
-          <small>
-            {remotePositions.length + 1} PLAYERS
-          </small>
-        </div>
-      )}
-
-      {/* SYNC ERROR */}
-
-      {syncError && activeRoom && (
-        <div className="worms-sync-error">
-          Sync Error: {syncError}
-        </div>
-      )}
-
-      {/* ROOM INFORMATION */}
-
-      {activeRoom && !showMultiplayer && (
-        <div className="worms-active-room">
-          ROOM: {activeRoom.room_code}
-        </div>
-      )}
-
-      {/* MULTIPLAYER NOTICE */}
-
-      {multiplayerNotice && !showMultiplayer && (
-        <div className="worms-multiplayer-notice">
-          <strong>THRONES MULTIPLAYER</strong>
-
-          <p>{multiplayerNotice}</p>
-
-          <button
-            type="button"
-            onClick={() => setMultiplayerNotice("")}
-          >
-            CLOSE
-          </button>
-        </div>
-      )}
-
-      {/* GAME HUD */}
-
-      {gameState.status === "playing" && (
-        <>
-          <GameHUD
-            gameState={gameState}
-            onPause={pause}
-          />
-
-          {isMobile && (
-            <MobileControls
-              onDirection={setDirection}
-              onBoost={setBoosting}
-              joystickSide="left"
-            />
-          )}
-
-          <FullscreenButton />
-        </>
-      )}
-
-      {/* PAUSE MENU */}
-
-      {gameState.status === "paused" && !showMultiplayer && (
-        <PauseMenu
-          onResume={resume}
-          onExit={() => {
-            window.location.href = "/gaming";
-          }}
-        />
-      )}
-
-      {/* GAME OVER */}
-
-      {gameState.status === "gameover" && !showMultiplayer && (
-        <GameOver
-          score={gameState.player.score}
-          length={gameState.player.length}
-          onExit={() => {
-            window.location.href = "/gaming";
-          }}
-        />
-      )}
-
-      {/* MULTIPLAYER HUB */}
-
-      {showMultiplayer && (
-        <MultiplayerHub
-          onBack={closeMultiplayer}
-          onGameStart={handleMultiplayerStart}
-        />
-      )}
-
-    </main>
-  );
+  return <main className="thrones-worms-page">
+    <OrientationGuard/>
+    <div className="worms-arena-wrapper">
+      <GameArena gameState={gameState} width={viewport.width} height={viewport.height} remotePositions={arena.remotePositions}/>
+    </div>
+    {arena.status==="playing"&&gameState.status==="playing"&&!showContestHub&&<>
+      <GameHUD gameState={gameState} onPause={pause}/>
+      {isMobile&&<MobileControls onDirection={handleDirection} onBoost={handleBoost} joystickSide="left"/>}
+      <FullscreenButton/>
+    </>}
+    {gameState.status==="gameover"&&!showContestHub&&<GameOver score={gameState.player.score} length={gameState.player.length} onExit={()=>router.push("/gaming")}/>}
+    {showContestHub&&<ArenaContestLobby
+      onBack={()=>{arena.disconnect();router.push("/gaming");}}
+      onJoin={(contestId)=>{setAuthoritativeMode(true);void arena.joinContest(contestId);}}
+      busy={["connecting","authenticating","joining"].includes(arena.status)}
+      error={arena.error}
+      notice={arena.notice}
+      countdown={arena.countdown}
+    />}
+    {!showContestHub&&arena.notice&&arena.status!=="playing"&&<div className="worms-multiplayer-notice"><strong>THRONES ARENA</strong><p>{arena.notice}</p></div>}
+    {!showContestHub&&arena.error&&<div className="worms-sync-error" role="alert">{arena.error}</div>}
+  </main>;
 }
