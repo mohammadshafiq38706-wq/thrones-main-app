@@ -1,6 +1,6 @@
 .thrones-search {
   min-height: 100vh;
-  background: #0B0D12;
+  background: #090D18;
   color: #FFFFFF;
   padding-bottom: 100px;
 }
@@ -11,7 +11,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #191D27;
+  border-bottom: 1px solid #151F31;
 }
 
 .search-logo {
@@ -22,11 +22,11 @@
 }
 
 .search-logo span {
-  color: #356BFF;
+  color: #8B7CFF;
 }
 
 .search-profile {
-  color: #00E5A8;
+  color: #63E6BE;
   text-decoration: none;
 }
 
@@ -36,7 +36,7 @@
 }
 
 .search-heading span {
-  color: #00E5A8;
+  color: #63E6BE;
   font-size: 12px;
   letter-spacing: 3px;
   font-weight: 800;
@@ -48,19 +48,19 @@
 }
 
 .search-heading h1 span {
-  color: #356BFF;
+  color: #8B7CFF;
 }
 
 .search-heading p {
-  color: #9299A8;
+  color: #98A5BC;
 }
 
 .search-form {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #191D27;
-  border: 1px solid #303747;
+  background: #151F31;
+  border: 1px solid #26334A;
   border-radius: 15px;
   padding: 10px 14px;
   margin-top: 30px;
@@ -68,7 +68,7 @@
 
 .search-form > span {
   font-size: 25px;
-  color: #00E5A8;
+  color: #63E6BE;
 }
 
 .search-form input {
@@ -82,7 +82,7 @@
 }
 
 .search-form button {
-  background: #356BFF;
+  background: #8B7CFF;
   color: white;
   border: none;
   padding: 13px 22px;
@@ -100,18 +100,18 @@
 
 .search-categories button {
   flex-shrink: 0;
-  background: #191D27;
+  background: #151F31;
   color: #AAB1C0;
-  border: 1px solid #303747;
+  border: 1px solid #26334A;
   border-radius: 30px;
   padding: 10px 18px;
   cursor: pointer;
 }
 
 .search-categories button.active {
-  background: #356BFF;
+  background: #8B7CFF;
   color: white;
-  border-color: #356BFF;
+  border-color: #8B7CFF;
 }
 
 .search-section-title {
@@ -121,7 +121,7 @@
 }
 
 .search-section-title button {
-  color: #00E5A8;
+  color: #63E6BE;
   background: none;
   border: none;
   cursor: pointer;
@@ -135,9 +135,9 @@
 }
 
 .recent-search-list button {
-  background: #191D27;
+  background: #151F31;
   color: white;
-  border: 1px solid #303747;
+  border: 1px solid #26334A;
   border-radius: 30px;
   padding: 10px 16px;
   cursor: pointer;
@@ -160,8 +160,8 @@
 }
 
 .search-video-card {
-  background: #191D27;
-  border: 1px solid #303747;
+  background: #151F31;
+  border: 1px solid #26334A;
   border-radius: 14px;
   overflow: hidden;
   text-decoration: none;
@@ -188,7 +188,7 @@
 }
 
 .search-video-info p {
-  color: #9299A8;
+  color: #98A5BC;
   font-size: 12px;
 }
 
@@ -203,8 +203,8 @@
   align-items: center;
   gap: 15px;
   padding: 16px;
-  background: #191D27;
-  border: 1px solid #303747;
+  background: #151F31;
+  border: 1px solid #26334A;
   border-radius: 14px;
   color: white;
   text-decoration: none;
@@ -221,7 +221,7 @@
 .search-creator-placeholder {
   display: grid;
   place-items: center;
-  background: #356BFF;
+  background: #8B7CFF;
   font-size: 22px;
   font-weight: 900;
 }
@@ -233,26 +233,26 @@
 
 .search-creator-card p {
   margin: 0;
-  color: #00E5A8;
+  color: #63E6BE;
   font-size: 13px;
 }
 
 .search-empty {
-  color: #9299A8;
+  color: #98A5BC;
   padding: 15px 0;
 }
 
 .search-loading {
   text-align: center;
   padding: 50px;
-  color: #9299A8;
+  color: #98A5BC;
 }
 
 .search-spinner {
   width: 35px;
   height: 35px;
-  border: 3px solid #303747;
-  border-top-color: #00E5A8;
+  border: 3px solid #26334A;
+  border-top-color: #63E6BE;
   border-radius: 50%;
   margin: auto;
   animation: searchSpin 0.8s linear infinite;
@@ -272,19 +272,19 @@
   display: flex;
   justify-content: space-around;
   padding: 17px 5px;
-  background: #0B0D12;
-  border-top: 1px solid #303747;
+  background: #090D18;
+  border-top: 1px solid #26334A;
   z-index: 100;
 }
 
 .search-bottom-nav a {
-  color: #9299A8;
+  color: #98A5BC;
   text-decoration: none;
   font-size: 13px;
 }
 
 .search-bottom-nav a.active {
-  color: #00E5A8;
+  color: #63E6BE;
 }
 
 @media (max-width: 700px) {
