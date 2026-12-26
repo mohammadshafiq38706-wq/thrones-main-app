@@ -10,9 +10,9 @@
   --th-card-2: #202B40;
   --th-text: #F4F7FF;
   --th-muted: #98A5BC;
-  --th-accent: #2f66ff;          /* main blue (same as home page) */
-  --th-accent-2: #19e0a4;        /* teal highlight */
-  --th-accent-soft: rgba(47, 102, 255, 0.25);
+  --th-accent: #8B7CFF;
+  --th-accent-2: #63E6BE;
+  --th-accent-soft: rgba(139, 124, 255, 0.25);
   --th-like: #ff5277;
   --th-line: rgba(255, 255, 255, 0.1);
   --th-nav-space: 110px;         /* room for the floating bottom nav */
