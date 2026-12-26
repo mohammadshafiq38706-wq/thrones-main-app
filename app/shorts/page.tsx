@@ -22,6 +22,7 @@ type Video = {
   avatar: string | null;
   liked: boolean;
   saved: boolean;
+  following: boolean;
   likes: number;
   comments: number;
   shares: number;
@@ -229,7 +230,7 @@ function ShortsContent() {
 
     const userIds = [...new Set(rows.map((v) => v.user_id))];
 
-    const [profiles, likes, commentsResult, saves, shares] = await Promise.all([
+    const [profiles, likes, commentsResult, saves, shares, follows] = await Promise.all([
       userIds.length
         ? supabase
             .from("profiles")
@@ -265,6 +266,14 @@ function ShortsContent() {
             .select("video_id")
             .in("video_id", ids)
         : Promise.resolve({ data: [] }),
+
+      uid && userIds.length
+        ? supabase
+            .from("creator_follows")
+            .select("creator_id")
+            .eq("follower_id", uid)
+            .in("creator_id", userIds)
+        : Promise.resolve({ data: [] }),
     ]);
 
     const formatted: Video[] = rows.map((v) => {
@@ -283,6 +292,7 @@ function ShortsContent() {
         ),
 
         saved: !!saves.data?.some((s: any) => s.video_id === v.id),
+        following: !!follows.data?.some((f: any) => f.creator_id === v.user_id),
 
         likes:
           likes.data?.filter((l: any) => l.video_id === v.id).length || 0,
@@ -397,6 +407,21 @@ function ShortsContent() {
       setVideos((prev) =>
         prev.map((v) => (v.id === video.id ? { ...v, saved: true } : v))
       );
+    }
+  }
+
+  // FOLLOW / UNFOLLOW CREATOR
+  async function toggleFollow(video: Video) {
+    if (!userId) { setMessage("Please login to follow creators."); return; }
+    if (video.user_id === userId) return;
+    const wasFollowing = video.following;
+    setVideos((prev) => prev.map((v) => v.user_id === video.user_id ? { ...v, following: !wasFollowing } : v));
+    const result = wasFollowing
+      ? await supabase.from("creator_follows").delete().eq("creator_id", video.user_id).eq("follower_id", userId)
+      : await supabase.from("creator_follows").insert({ creator_id: video.user_id, follower_id: userId });
+    if (result.error) {
+      setVideos((prev) => prev.map((v) => v.user_id === video.user_id ? { ...v, following: wasFollowing } : v));
+      setMessage(result.error.message);
     }
   }
 
@@ -766,7 +791,7 @@ function ShortsContent() {
 
                 <div className="short-details">
                   <Link
-                    href={`/profile/${video.user_id}`}
+                    href={`/user/${video.user_id}`}
                     className="short-creator"
                   >
                     {video.avatar ? (
@@ -778,6 +803,11 @@ function ShortsContent() {
                     )}
 
                     <strong>{video.creator}</strong>
+                    {userId && userId !== video.user_id && (
+                      <button type="button" className="short-follow-button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); toggleFollow(video); }}>
+                        {video.following ? "Following" : "Follow"}
+                      </button>
+                    )}
                   </Link>
 
                   <h3>{video.title}</h3>
