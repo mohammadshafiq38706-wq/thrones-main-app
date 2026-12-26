@@ -473,7 +473,7 @@ function ShortsContent() {
         user_id: c.user_id,
         created_at: c.created_at,
         creator: profile?.display_name || profile?.username || "User",
-        isGif: /^https?:\\/\\/.+\\.(gif|webp)(\\?.*)?$/i.test(c.content),
+        isGif: /^https?:\/\/.+\.(gif|webp)(\?.*)?$/i.test(c.content),
       };
     });
 
@@ -531,7 +531,7 @@ function ShortsContent() {
       user_id: data.user_id,
       created_at: data.created_at,
       creator: profile?.display_name || profile?.username || "You",
-      isGif: /^https?:\\/\\/.+\\.(gif|webp)(\\?.*)?$/i.test(data.content),
+      isGif: /^https?:\/\/.+\.(gif|webp)(\?.*)?$/i.test(data.content),
     };
 
     setComments((prev) => [...prev, newComment]);
