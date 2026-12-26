@@ -252,7 +252,7 @@ export default function Home() {
 
               <span className="card-arrow">↗</span>
 
-            </article>
+            </Link>
           ))}
 
         </div>
