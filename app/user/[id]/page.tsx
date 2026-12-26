@@ -29,7 +29,7 @@ type Video = {
   created_at: string;
 };
 
-type FollowRequest = {
+type SocialPost = { id: string; caption: string; media_url: string; media_type: string; created_at: string; };\n\ntype FollowRequest = {
   id: string;
   follower_id: string;
   profile?: Profile;
@@ -46,7 +46,7 @@ export default function PublicCreatorProfile() {
   const creatorId = params.id as string;
 
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [videos, setVideos] = useState<Video[]>([]);
+  const [videos, setVideos] = useState<Video[]>([]);\n  const [socialPosts, setSocialPosts] = useState<SocialPost[]>([]);
   const [followRequests, setFollowRequests] = useState<FollowRequest[]>([]);
 
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -124,13 +124,9 @@ export default function PublicCreatorProfile() {
       // PRIVACY SETTINGS
       // ----------------------------------
 
-      const { data: privacyData } = await supabase
-        .from("user_privacy_settings")
-        .select("is_private")
-        .eq("user_id", creatorId)
-        .maybeSingle();
-
-      const privateAccount = privacyData?.is_private === true;
+      const { data: privacyData, error: privacyError } = await supabase.rpc("get_profile_privacy", { target_user_id: creatorId });
+      if (privacyError) throw privacyError;
+      const privateAccount = privacyData === true;
 
       setIsPrivate(privateAccount);
 
@@ -235,8 +231,16 @@ export default function PublicCreatorProfile() {
         }
 
         setVideos(videoData || []);
+        const { data: postData, error: postError } = await supabase
+          .from("social_posts")
+          .select("id,caption,media_url,media_type,created_at")
+          .eq("user_id", creatorId)
+          .order("created_at", { ascending: false });
+        if (postError) console.error("Social posts loading error:", postError);
+        setSocialPosts(postData || []);
       } else {
         setVideos([]);
+        setSocialPosts([]);
       }
 
       // ----------------------------------
@@ -581,7 +585,7 @@ export default function PublicCreatorProfile() {
   // ----------------------------------
 
   return (
-    <main style={styles.page}>
+    <main className="th-public-profile" style={styles.page}>
       <div style={styles.backgroundGlow} />
 
       {/* TOP NAVIGATION */}
@@ -852,7 +856,7 @@ export default function PublicCreatorProfile() {
               </button>
             </div>
 
-            {filteredVideos.length === 0 ? (
+            {(activeTab === "posts" ? socialPosts.length + filteredVideos.length : filteredVideos.length) === 0 ? (
               <div style={styles.emptyState}>
                 <div style={styles.emptyIcon}>
                   {activeTab === "shorts" ? "▶" : "▦"}
@@ -870,7 +874,7 @@ export default function PublicCreatorProfile() {
                 {filteredVideos.map((video) => (
                   <Link
                     key={video.id}
-                    href={`/watch/${video.id}`}
+                    href={video.is_short ? `/shorts?id=${video.id}` : `/watch/${video.id}`}
                     style={styles.videoCard}
                   >
                     <div style={styles.thumbnailWrapper}>
@@ -1136,7 +1140,7 @@ avatarPlaceholder: {
     flexWrap: "wrap",
   },
 
-  statItem: {
+  statLink: { display: "flex", flexDirection: "column", gap: "5px", minWidth: "65px", color: "#F4F7FF", textDecoration: "none", cursor: "pointer" },\n  statItem: {
     display: "flex",
     flexDirection: "column",
     gap: "5px",
