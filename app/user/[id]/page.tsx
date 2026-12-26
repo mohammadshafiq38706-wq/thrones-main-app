@@ -57,7 +57,7 @@ export default function PublicCreatorProfile() {
   const [followStatus, setFollowStatus] =
     useState<FollowStatus>("none");
 
-  const [isPrivate, setIsPrivate] = useState(false);
+  const [isPrivate, setIsPrivate] = useState(false);\n  const [allowFollowers, setAllowFollowers] = useState(true);
   const [isBlocked, setIsBlocked] = useState(false);
 
   const [followersCount, setFollowersCount] = useState(0);
@@ -128,11 +128,15 @@ export default function PublicCreatorProfile() {
       // PRIVACY SETTINGS
       // ----------------------------------
 
-      const { data: privacyData, error: privacyError } = await supabase.rpc("get_profile_privacy", { target_user_id: creatorId });
+      const [{ data: privacyData, error: privacyError }, { data: canFollow, error: canFollowError }] = await Promise.all([
+        supabase.rpc("get_profile_privacy", { target_user_id: creatorId }),
+        supabase.rpc("can_receive_follows", { target_user_id: creatorId }),
+      ]);
       if (privacyError) throw privacyError;
+      if (canFollowError) throw canFollowError;
       const privateAccount = privacyData === true;
-
       setIsPrivate(privateAccount);
+      setAllowFollowers(canFollow !== false);
 
       // ----------------------------------
       // BLOCK STATUS
@@ -140,25 +144,11 @@ export default function PublicCreatorProfile() {
       // ----------------------------------
 
       let blocked = false;
-
       if (viewerId && viewerId !== creatorId) {
-        const { data: viewerBlock } = await supabase
-          .from("user_blocks")
-          .select("id")
-          .eq("blocker_id", viewerId)
-          .eq("blocked_user_id", creatorId)
-          .maybeSingle();
-
-        const { data: creatorBlock } = await supabase
-          .from("user_blocks")
-          .select("id")
-          .eq("blocker_id", creatorId)
-          .eq("blocked_user_id", viewerId)
-          .maybeSingle();
-
-        blocked = !!viewerBlock || !!creatorBlock;
+        const { data: blockStatus, error: blockError } = await supabase.rpc("get_profile_block_status", { target_user_id: creatorId });
+        if (blockError) throw blockError;
+        blocked = blockStatus === true;
       }
-
       setIsBlocked(blocked);
 
       // ----------------------------------
@@ -320,7 +310,7 @@ export default function PublicCreatorProfile() {
       return;
     }
 
-    if (currentUserId === creatorId || isBlocked) return;
+    if (currentUserId === creatorId || isBlocked || !allowFollowers) return;
 
     try {
       setActionLoading(true);
