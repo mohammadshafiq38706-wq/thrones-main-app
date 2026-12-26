@@ -2825,3 +2825,49 @@ button {
     font-size: 14px;
   }
 }
+
+
+/* =========================================================
+   THRONES GLOBAL DESIGN SYSTEM — MIDNIGHT ROYAL
+   Shared tokens and compatibility layer for legacy screens.
+========================================================= */
+:root {
+  color-scheme: dark;
+  --th-bg: #090D18;
+  --th-surface: #151F31;
+  --th-surface-raised: #1B2940;
+  --th-purple: #8B7CFF;
+  --th-mint: #63E6BE;
+  --th-text: #F4F7FF;
+  --th-muted: #98A5BC;
+  --th-border: rgba(152,165,188,.18);
+  --th-danger: #FF7185;
+  --th-shadow: 0 16px 45px rgba(0,0,0,.28);
+}
+html, body { background: var(--th-bg); color: var(--th-text); }
+body { accent-color: var(--th-mint); }
+::selection { background: rgba(139,124,255,.35); color: var(--th-text); }
+:where(input, textarea, select) { color-scheme: dark; }
+:where(input, textarea, select):focus-visible,
+:where(button, a):focus-visible { outline: 2px solid var(--th-mint); outline-offset: 3px; }
+
+/* Legacy home + shared navigation */
+.topbar, .bottom-nav, .feature-card, .video-card, .empty-feed,
+.search, .categories .category, .footer { background-color: var(--th-surface); }
+.topbar, .footer { border-color: var(--th-border); }
+.logo-icon, .avatar, .primary, .active-category, .play-button,
+.login-logo, .login-submit { background: var(--th-purple); }
+.eyebrow, .section-label, .version, .feature-icon, .card-arrow,
+.live-indicator, .footer p, .bottom-nav button.active,
+.login-card > p, .login-switch button { color: var(--th-mint); }
+.welcome h1 span { color: var(--th-purple); text-shadow: 0 0 35px rgba(139,124,255,.35); }
+.welcome { background: radial-gradient(circle at 80% 50%, rgba(139,124,255,.18), transparent 35%), linear-gradient(120deg, var(--th-surface), var(--th-bg)); border-color: var(--th-border); }
+.primary { color: var(--th-text); box-shadow: 0 5px 25px rgba(139,124,255,.22); }
+.secondary { color: var(--th-mint); border-color: var(--th-mint); background: var(--th-surface); }
+.active-category { border-color: var(--th-purple); color: var(--th-text); }
+.feature-card:hover, .video-card:hover { border-color: var(--th-purple); box-shadow: 0 10px 35px rgba(139,124,255,.12); }
+.bottom-nav { border-color: var(--th-border); }
+.login-page, .profile-page { background: var(--th-bg); }
+.login-card, .profile-card { background: var(--th-surface); border-color: var(--th-border); }
+.login-card input { background: var(--th-bg); border-color: var(--th-border); }
+.login-submit { color: var(--th-text); }
