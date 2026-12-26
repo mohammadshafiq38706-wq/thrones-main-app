@@ -99,7 +99,8 @@ export default function PublicCreatorProfile() {
 
       const viewerId = user?.id || null;
 
-      setCurrentUserId(viewerId);\n      if (viewerId === creatorId) { router.replace("/profile"); return; }
+      setCurrentUserId(viewerId);
+      if (viewerId === creatorId) { router.replace("/profile"); return; }
 
       // Creator profile
       const { data: profileData, error: profileError } =
