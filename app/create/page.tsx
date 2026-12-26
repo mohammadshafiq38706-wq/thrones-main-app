@@ -99,6 +99,8 @@ export default function CreatePage() {
     }
 
     setLoading(true);
+    let uploadedBucket: string | null = null;
+    let uploadedPath: string | null = null;
     try {
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError || !auth.user) throw new Error("Please log in before publishing.");
@@ -110,6 +112,8 @@ export default function CreatePage() {
       setMessage("Uploading your media...");
       const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false });
       if (uploadError) throw uploadError;
+      uploadedBucket = bucket;
+      uploadedPath = path;
       const { data: publicData } = supabase.storage.from(bucket).getPublicUrl(path);
       const mediaUrl = publicData.publicUrl;
       const mediaType = file.type.startsWith("video/") ? "video" : "image";
@@ -120,7 +124,8 @@ export default function CreatePage() {
         if (error) throw error;
         setMessage("Your post is live!");
       } else if (mode === "story") {
-        const { error } = await supabase.from("stories").insert({ user_id: user.id, caption: caption.trim(), media_url: mediaUrl, media_type: mediaType });
+        const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+        const { error } = await supabase.from("stories").insert({ user_id: user.id, caption: caption.trim(), media_url: mediaUrl, media_type: mediaType, expires_at: expiresAt });
         if (error) throw error;
         setMessage("Story shared! It will disappear after 24 hours.");
       } else {
@@ -135,10 +140,16 @@ export default function CreatePage() {
         if (error) throw error;
         setMessage(mode === "reel" ? "Your Reel is published!" : "Your video is published!");
       }
+      uploadedBucket = null;
+      uploadedPath = null;
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       setFile(null); setPreviewUrl(""); setCaption(""); setTitle("");
       if (fileInput.current) fileInput.current.value = "";
     } catch (error) {
+      if (uploadedBucket && uploadedPath) {
+        const { error: cleanupError } = await supabase.storage.from(uploadedBucket).remove([uploadedPath]);
+        if (cleanupError) console.error("Failed to clean up unpublished media:", cleanupError.message);
+      }
       setMessage(error instanceof Error ? error.message : "Upload failed. Please try again.");
     } finally { setLoading(false); }
   }
