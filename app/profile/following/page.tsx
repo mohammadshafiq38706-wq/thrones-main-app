@@ -1,129 +1,92 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
+import "./follow-list.css";
 
-type Person = {
-  id: string;
-  username: string | null;
-  display_name: string | null;
-  avatar_url: string | null;
-};
+type Person = { id: string; username: string | null; display_name: string | null; avatar_url: string | null; };
 
 export default function FollowingPage() {
   const [people, setPeople] = useState<Person[]>([]);
+  const [followingIds, setFollowingIds] = useState<string[]>([]);
+  const [pendingIds, setPendingIds] = useState<string[]>([]);
+  const [viewerId, setViewerId] = useState("");
+  const [targetId, setTargetId] = useState("");
+  const [targetName, setTargetName] = useState("Creator");
   const [loading, setLoading] = useState(true);
-  const [myId, setMyId] = useState("");
+  const [busyId, setBusyId] = useState("");
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    loadFollowing();
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      const requestedId = new URLSearchParams(window.location.search).get("user") || user?.id || "";
+      if (!requestedId) { window.location.href = "/login"; return; }
+      setViewerId(user?.id || ""); setTargetId(requestedId);
+      const { data: target } = await supabase.from("profiles").select("display_name,username").eq("id", requestedId).maybeSingle();
+      setTargetName(target?.display_name || target?.username || "Creator");
+      const { data: follows, error: followsError } = await supabase.from("creator_follows").select("creator_id").eq("follower_id", requestedId).eq("status", "accepted").order("created_at", { ascending: false });
+      if (followsError) throw followsError;
+      const ids = [...new Set((follows || []).map((row) => row.creator_id))];
+      if (!ids.length) { setPeople([]); setFollowingIds([]); setPendingIds([]); return; }
+      const [{ data: profiles, error: profileError }, relationResult] = await Promise.all([
+        supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", ids),
+        user ? supabase.from("creator_follows").select("creator_id,status").eq("follower_id", user.id).in("creator_id", ids) : Promise.resolve({ data: [], error: null })
+      ]);
+      if (profileError) throw profileError;
+      setPeople(ids.map((id) => profiles?.find((person) => person.id === id)).filter(Boolean) as Person[]);
+      setFollowingIds((relationResult.data || []).filter((row: any) => row.status === "accepted").map((row: any) => row.creator_id));
+      setPendingIds((relationResult.data || []).filter((row: any) => row.status === "pending").map((row: any) => row.creator_id));
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load following."); }
+    finally { setLoading(false); }
   }, []);
 
-  async function loadFollowing() {
-    setLoading(true);
+  useEffect(() => { void load(); }, [load]);
 
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-
-    setMyId(user.id);
-
-    const { data: follows } = await supabase
-      .from("creator_follows")
-      .select("creator_id")
-      .eq("follower_id", user.id);
-
-    const ids = [...new Set((follows || []).map(x => x.creator_id))];
-
-    if (ids.length === 0) {
-      setPeople([]);
-      setLoading(false);
-      return;
-    }
-
-    const { data: profiles } = await supabase
-      .from("profiles")
-      .select("id,username,display_name,avatar_url")
-      .in("id", ids);
-
-    setPeople(profiles || []);
-    setLoading(false);
+  async function toggleFollow(personId: string) {
+    if (!viewerId) { window.location.href = "/login"; return; }
+    if (viewerId === personId || busyId) return;
+    setBusyId(personId);
+    try {
+      const { data: existing, error: readError } = await supabase.from("creator_follows").select("status").eq("follower_id", viewerId).eq("creator_id", personId).maybeSingle();
+      if (readError) throw readError;
+      if (existing) {
+        const { error: deleteError } = await supabase.from("creator_follows").delete().eq("follower_id", viewerId).eq("creator_id", personId);
+        if (deleteError) throw deleteError;
+        setFollowingIds((prev) => prev.filter((id) => id !== personId));
+        setPendingIds((prev) => prev.filter((id) => id !== personId));
+      } else {
+        const { data: isPrivate, error: privacyError } = await supabase.rpc("get_profile_privacy", { target_user_id: personId });
+        if (privacyError) throw privacyError;
+        const status = isPrivate ? "pending" : "accepted";
+        const { error: insertError } = await supabase.from("creator_follows").insert({ follower_id: viewerId, creator_id: personId, status });
+        if (insertError) throw insertError;
+        if (status === "accepted") setFollowingIds((prev) => [...prev, personId]);
+        else setPendingIds((prev) => [...prev, personId]);
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : "Follow action failed."); }
+    finally { setBusyId(""); }
   }
 
-  async function unfollow(personId: string) {
-    const { error } = await supabase
-      .from("creator_follows")
-      .delete()
-      .eq("follower_id", myId)
-      .eq("creator_id", personId);
-
-    if (error) {
-      alert(error.message);
-      return;
-    }
-
-    setPeople(prev => prev.filter(person => person.id !== personId));
-  }
-
-  return (
-    <main className="th-list-page">
-
-      <header className="th-list-header">
-        <Link href="/profile" className="th-list-back">←</Link>
-        <h1>Following</h1>
-      </header>
-
-      <p className="th-list-subtitle">
-        Creators you follow on THRONES.
-      </p>
-
-      {loading ? (
-        <p className="th-list-message">Loading following...</p>
-      ) : people.length === 0 ? (
-        <div className="th-list-empty">
-          <h2>Not Following Anyone</h2>
-          <p>Discover creators and follow their journey.</p>
-          <Link href="/explore">Explore Creators</Link>
-        </div>
-      ) : (
-        <div className="th-people-list">
-          {people.map(person => (
-            <div className="th-person-card" key={person.id}>
-
-              <Link
-                href={`/user/${person.id}`}
-                className="th-person-info"
-              >
-                {person.avatar_url ? (
-                  <img src={person.avatar_url} alt="" />
-                ) : (
-                  <div className="th-person-avatar">
-                    {(person.display_name || "U").charAt(0).toUpperCase()}
-                  </div>
-                )}
-
-                <div>
-                  <strong>{person.display_name || "THRONES User"}</strong>
-                  <span>@{person.username || "user"}</span>
-                </div>
-              </Link>
-
-              <button
-                className="th-following-btn"
-                onClick={() => unfollow(person.id)}
-              >
-                Following
-              </button>
-
-            </div>
-          ))}
-        </div>
-      )}
-
-    </main>
-  );
+  return <main className="th-follow-list-page">
+    <header className="th-follow-list-header">
+      <Link href={viewerId === targetId ? "/profile" : `/user/${targetId}`} className="th-follow-back" aria-label="Back">←</Link>
+      <div><span>THRONES COMMUNITY</span><h1>Following</h1><p>{targetName}</p></div>
+      <span className="th-follow-count">{people.length.toLocaleString()}</span>
+    </header>
+    {error && <div className="th-follow-error">{error}</div>}
+    {loading ? <div className="th-follow-state"><i />Loading following…</div> : !people.length ? <div className="th-follow-empty"><b>⌕</b><h2>Not following anyone</h2><p>Creators this account follows will appear here.</p><Link href="/explore">Explore creators</Link></div> :
+      <section className="th-follow-list">{people.map((person) => {
+        const followed = followingIds.includes(person.id); const pending = pendingIds.includes(person.id);
+        return <article className="th-follow-person" key={person.id}>
+          <Link href={`/user/${person.id}`} className="th-follow-person-link">
+            {person.avatar_url ? <img src={person.avatar_url} alt="" /> : <span className="th-follow-avatar">{(person.display_name || person.username || "T").charAt(0).toUpperCase()}</span>}
+            <span className="th-follow-person-copy"><strong>{person.display_name || "THRONES User"}</strong><small>@{person.username || "creator"}</small></span>
+          </Link>
+          {viewerId !== person.id && (viewerId ? <button disabled={busyId === person.id} className={followed || pending ? "th-follow-state-btn is-following" : "th-follow-state-btn"} onClick={() => toggleFollow(person.id)}>{busyId === person.id ? "…" : pending ? "Requested" : followed ? "Following" : "Follow"}</button> : <Link className="th-follow-state-btn" href="/login">Follow</Link>)}
+        </article>;
+      })}</section>}
+  </main>;
 }
