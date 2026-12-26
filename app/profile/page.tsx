@@ -459,7 +459,7 @@ export default function ProfilePage() {
           <div className="th-profile-grid">
 
             {activeTab === "posts" && socialPosts.map((post) => (
-              <article key={post.id} className="th-video-card">
+              <article key={post.id} className={`th-video-card th-profile-social-card ${post.media_type === "video" ? "is-video" : "is-image"}`}>
                 <div className="th-video-thumb">
                   {post.media_type === "video" ? <video src={post.media_url} muted playsInline preload="metadata" /> : <img src={post.media_url} alt={post.caption || "Post"} loading="lazy" />}
                   <span className="th-video-play">▦</span>
@@ -473,7 +473,7 @@ export default function ProfilePage() {
               <Link
                 href={video.is_short ? `/shorts?id=${video.id}` : `/watch/${video.id}`}
                 key={video.id}
-                className="th-video-card"
+                className={`th-video-card ${video.is_short ? "th-profile-short-card" : "th-profile-regular-card"}`}
               >
 
                 <div className="th-video-thumb">
