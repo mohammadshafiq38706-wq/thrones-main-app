@@ -26,6 +26,26 @@ export default function FollowingPage() {
       const requestedId = new URLSearchParams(window.location.search).get("user") || user?.id || "";
       if (!requestedId) { window.location.href = "/login"; return; }
       setViewerId(user?.id || ""); setTargetId(requestedId);
+
+      // Private creators' social graph is visible only to the owner
+      // and followers whose requests have been accepted.
+      if (user?.id !== requestedId) {
+        const [{ data: isPrivate, error: privacyError }, { data: acceptedFollow, error: followError }] = await Promise.all([
+          supabase.rpc("get_profile_privacy", { target_user_id: requestedId }),
+          user
+            ? supabase.from("creator_follows").select("id").eq("follower_id", user.id).eq("creator_id", requestedId).eq("status", "accepted").maybeSingle()
+            : Promise.resolve({ data: null, error: null }),
+        ]);
+        if (privacyError) throw privacyError;
+        if (followError) throw followError;
+        if (isPrivate && !acceptedFollow) {
+          setPeople([]);
+          setFollowingIds([]);
+          setPendingIds([]);
+          setError("This account is private. Follow the creator to see this list.");
+          return;
+        }
+      }
       const { data: target } = await supabase.from("profiles").select("display_name,username").eq("id", requestedId).maybeSingle();
       setTargetName(target?.display_name || target?.username || "Creator");
       const { data: follows, error: followsError } = await supabase.from("creator_follows").select("creator_id").eq("follower_id", requestedId).eq("status", "accepted").order("created_at", { ascending: false });
