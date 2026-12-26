@@ -753,3 +753,109 @@ html:has(.shorts-page) {
  .short-comments-panel{width:100%;height:min(86dvh,820px);min-height:340px;border-radius:23px 23px 0 0}
 }
 @media(min-width:900px){.shorts-feed{max-width:560px}.short-card{height:min(82dvh,820px)}}
+
+
+/* =========================================================
+   SHORTS FEED LAYOUT REBUILD — viewport based, not page scroll
+   Keep the fixed THRONES bottom navigation outside the feed.
+========================================================= */
+html:has(.shorts-page){height:100%;overflow:hidden;scroll-snap-type:none}
+body:has(.shorts-page){height:100%;overflow:hidden}
+.shorts-page{
+  height:100dvh;min-height:0;max-height:100dvh;box-sizing:border-box;
+  padding:0!important;margin:0;display:flex;flex-direction:column;
+  overflow:hidden;background:#070B14;
+}
+.shorts-header{
+  position:relative;top:auto;left:auto;right:auto;z-index:20;
+  flex:0 0 54px;height:54px;min-height:54px;
+  padding:0 16px;background:rgba(9,13,24,.97);
+}
+.shorts-logo{font-size:18px;letter-spacing:2px}
+.shorts-header>strong{font-size:11px;letter-spacing:2px}
+.shorts-header-actions{gap:15px}
+.shorts-header-actions a{display:flex;align-items:center;justify-content:center;min-width:34px;min-height:40px}
+.shorts-message{flex:0 0 auto;max-width:100%;box-sizing:border-box}
+.shorts-loading,.shorts-empty{flex:1;min-height:0}
+.shorts-feed{
+  flex:1 1 auto;min-height:0;height:auto;width:100%;max-width:none;
+  margin:0;padding:10px 0 108px;box-sizing:border-box;
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;
+  scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;
+}
+.short-card{
+  flex:0 0 auto;width:min(100%,520px);
+  height:calc(100dvh - 172px);min-height:360px;max-height:820px;
+  margin:0;border-radius:20px;overflow:hidden;position:relative;
+  scroll-snap-align:start;scroll-snap-stop:always;scroll-margin:0;
+  background:#02040A;border:1px solid rgba(169,158,255,.22);
+  isolation:isolate;
+}
+.short-video-container{position:absolute;inset:0;overflow:hidden;background:#02040A}
+.short-video{
+  position:absolute;inset:0;width:100%;height:100%;display:block;
+  object-fit:contain;object-position:center center;background:#02040A;
+  touch-action:manipulation;
+}
+.short-video-container:after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.18) 0%,transparent 23%,transparent 48%,rgba(0,0,0,.12) 60%,rgba(0,0,0,.82) 100%);
+}
+.short-play-icon{z-index:3;pointer-events:none}
+.short-heart-animation{z-index:4}
+.short-actions{
+  position:absolute;z-index:8;right:10px;bottom:112px;top:auto;
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+}
+.short-actions>button{
+  display:flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;
+  width:48px;min-height:48px;padding:2px 0;gap:3px;
+  border:0;border-radius:0;background:transparent;color:#fff;
+  text-shadow:0 2px 6px rgba(0,0,0,.9);cursor:pointer;touch-action:manipulation;
+}
+.short-actions>button svg{width:27px;height:27px;filter:drop-shadow(0 2px 4px #000)}
+.short-actions>button span{font-size:10px;line-height:1.1;font-weight:800;color:#fff}
+.short-actions>button.active{color:#FF5277}
+.short-actions>button.active svg{fill:currentColor}
+.short-actions>button:active{transform:scale(.9)}
+.short-details{
+  position:absolute;z-index:6;left:15px;right:70px;bottom:18px;
+  max-height:38%;overflow:hidden;
+}
+.short-creator-row{display:flex;align-items:center;gap:9px;margin:0 0 9px}
+.short-creator{display:flex;align-items:center;gap:9px;min-width:0;max-width:calc(100% - 80px);margin:0;color:#fff}
+.short-creator img,.short-avatar-placeholder{
+  width:37px;height:37px;flex:0 0 37px;border-radius:50%;object-fit:cover;
+  display:grid;place-items:center;border:2px solid #C5BFFF;background:#282344;color:#fff;font-weight:800;
+}
+.short-creator strong{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.short-follow-button{
+  flex:0 0 auto;min-height:31px;padding:0 13px;border:1px solid rgba(255,255,255,.75);
+  border-radius:8px;background:rgba(9,13,24,.45);color:#fff;font-size:11px;font-weight:800;
+}
+.short-details h3{margin:7px 0 5px;font-size:15px;line-height:1.3}
+.short-details p{margin:0;color:#E0E3EF;font-size:12px;line-height:1.4;-webkit-line-clamp:2}
+.short-music{margin:7px 0 0;color:#D2CCFF;font-size:11px}
+.thrones-bottom-nav{z-index:9999}
+.short-comments-backdrop{z-index:10020}
+@media(max-width:600px){
+  .shorts-header{flex-basis:52px;height:52px;min-height:52px;padding:0 13px}
+  .shorts-feed{padding:8px 0 108px;gap:10px}
+  .short-card{
+    width:100%;height:calc(100dvh - 166px);min-height:340px;max-height:none;
+    border-radius:16px;border-left:0;border-right:0;
+  }
+  .short-actions{right:7px;bottom:106px;gap:10px}
+  .short-actions>button{width:44px;min-height:46px}
+  .short-actions>button svg{width:25px;height:25px}
+  .short-actions>button span{font-size:10px}
+  .short-details{left:13px;right:61px;bottom:15px;max-height:36%}
+  .short-creator img,.short-avatar-placeholder{width:34px;height:34px;flex-basis:34px}
+  .short-details h3{font-size:14px}
+  .short-details p{font-size:11px}
+  .short-follow-button{min-height:29px;padding:0 10px}
+}
+@media(min-width:768px){
+  .short-card{width:min(520px,calc((100dvh - 172px)*.5625));}
+}
