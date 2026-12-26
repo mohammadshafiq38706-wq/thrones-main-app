@@ -99,7 +99,7 @@ export default function PublicCreatorProfile() {
 
       const viewerId = user?.id || null;
 
-      setCurrentUserId(viewerId);
+      setCurrentUserId(viewerId);\n      if (viewerId === creatorId) { router.replace("/profile"); return; }
 
       // Creator profile
       const { data: profileData, error: profileError } =
@@ -594,7 +594,7 @@ export default function PublicCreatorProfile() {
 
       {/* TOP NAVIGATION */}
 
-      <header style={styles.topBar}>
+      <header className="th-public-topbar" style={styles.topBar}>
         <button
           onClick={() => router.back()}
           style={styles.backIcon}
@@ -616,11 +616,11 @@ export default function PublicCreatorProfile() {
 
       {/* PROFILE CONTAINER */}
 
-      <section style={styles.profileContainer}>
+      <section className="th-public-profile-container" style={styles.profileContainer}>
         {/* PROFILE HEADER */}
 
-        <div style={styles.profileHeader}>
-          <div style={styles.avatarWrapper}>
+        <div className="th-public-profile-header" style={styles.profileHeader}>
+          <div className="th-public-avatar" style={styles.avatarWrapper}>
             {profile.avatar_url ? (
               <img
                 src={profile.avatar_url}
@@ -636,7 +636,7 @@ export default function PublicCreatorProfile() {
             <div style={styles.onlineRing} />
           </div>
 
-          <div style={styles.profileIdentity}>
+          <div className="th-public-identity" style={styles.profileIdentity}>
             <h1 style={styles.displayName}>{displayName}</h1>
 
             <p style={styles.username}>
@@ -659,13 +659,13 @@ export default function PublicCreatorProfile() {
 
         {/* PROFILE STATS */}
 
-        <div style={styles.statsContainer}>
+        <div className="th-public-stats" style={styles.statsContainer}>
           <div style={styles.statItem}>
             <strong>{(socialPosts.length + videos.filter((video) => !video.is_short).length).toLocaleString()}</strong>
             <span>Posts</span>
           </div>
 
-          <Link href={`/profile/followers?user=${creatorId}`} style={styles.statLink}>
+          <Link href={`/profile/followers?user=${creatorId}`} className="th-public-stat" style={styles.statLink}>
             <strong>{followersCount.toLocaleString()}</strong>
             <span>Followers</span>
           </Link>
@@ -687,7 +687,7 @@ export default function PublicCreatorProfile() {
         {/* ACTION BUTTONS */}
 
         {!isOwnProfile && currentUserId && !isBlocked && (
-          <div style={styles.actionButtons}>
+          <div className="th-public-actions" style={styles.actionButtons}>
             <button
               onClick={toggleFollow}
               disabled={actionLoading}
@@ -834,7 +834,7 @@ export default function PublicCreatorProfile() {
 
         {canViewContent && !isBlocked && (
           <>
-            <div style={styles.tabs}>
+            <div className="th-public-tabs" style={styles.tabs}>
               <button
                 onClick={() => setActiveTab("posts")}
                 style={{
@@ -874,7 +874,7 @@ export default function PublicCreatorProfile() {
                 </p>
               </div>
             ) : (
-              <div style={styles.videoGrid}>
+              <div className="th-public-grid" style={styles.videoGrid}>
                 {activeTab === "posts" && socialPosts.map((post) => (
                   <Link key={post.id} href={`/user/${creatorId}`} style={styles.videoCard}>
                     <div style={styles.thumbnailWrapper}>
