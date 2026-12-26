@@ -790,6 +790,7 @@ function ShortsContent() {
                 {/* VIDEO DETAILS */}
 
                 <div className="short-details">
+                  <div className="short-creator-row">
                   <Link
                     href={`/user/${video.user_id}`}
                     className="short-creator"
@@ -803,12 +804,13 @@ function ShortsContent() {
                     )}
 
                     <strong>{video.creator}</strong>
-                    {userId && userId !== video.user_id && (
-                      <button type="button" className="short-follow-button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); toggleFollow(video); }}>
-                        {video.following ? "Following" : "Follow"}
-                      </button>
-                    )}
                   </Link>
+                  {userId && userId !== video.user_id && (
+                    <button type="button" className="short-follow-button" onClick={() => toggleFollow(video)}>
+                      {video.following ? "Following" : "Follow"}
+                    </button>
+                  )}
+                  </div>
 
                   <h3>{video.title}</h3>
 
