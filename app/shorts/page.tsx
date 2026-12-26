@@ -504,7 +504,7 @@ function ShortsContent() {
         user_id: c.user_id,
         created_at: c.created_at,
         creator: profile?.display_name || profile?.username || "User",
-        isGif: /^(GIF:)?https?:\/\/.+\.(gif|webp)(\?.*)?$/i.test(c.content),
+        isGif: /(?:^|\s)GIF:https?:\/\/\S+\.(?:gif|webp)(?:\?\S*)?/i.test(c.content),
         parent_id: c.parent_id || null,
       };
     });
@@ -894,7 +894,7 @@ function ShortsContent() {
                   <div className="short-comment">
                     <div className="short-comment-avatar">{comment.creator.charAt(0).toUpperCase()}</div>
                     <div className="short-comment-content"><strong>{comment.creator}</strong>
-                      {comment.isGif ? <img className="short-comment-gif" src={comment.comment.replace(/^GIF:/, "")} alt="GIF comment" loading="lazy" /> : <p>{comment.comment}</p>}
+                      {comment.isGif ? <><p>{comment.comment.replace(/\s*GIF:https?:\/\/\S+\.(?:gif|webp)(?:\?\S*)?/i, "").trim()}</p><img className="short-comment-gif" src={(comment.comment.match(/GIF:(https?:\/\/\S+\.(?:gif|webp)(?:\?\S*)?)/i)?.[1]) || ""} alt="GIF comment" loading="lazy" /></> : <p>{comment.comment}</p>}
                       <small>{new Date(comment.created_at).toLocaleString()}</small>
                       {userId && <button className="short-reply-button" onClick={() => { setReplyingTo(comment); setCommentText(""); }}>Reply</button>}
                     </div>
@@ -903,7 +903,7 @@ function ShortsContent() {
                     <div className="short-comment short-reply" key={reply.id}>
                       <div className="short-comment-avatar">{reply.creator.charAt(0).toUpperCase()}</div>
                       <div className="short-comment-content"><strong>{reply.creator}</strong>
-                        {reply.isGif ? <img className="short-comment-gif" src={reply.comment.replace(/^GIF:/, "")} alt="GIF reply" loading="lazy" /> : <p>{reply.comment}</p>}
+                        {reply.isGif ? <><p>{reply.comment.replace(/\s*GIF:https?:\/\/\S+\.(?:gif|webp)(?:\?\S*)?/i, "").trim()}</p><img className="short-comment-gif" src={(reply.comment.match(/GIF:(https?:\/\/\S+\.(?:gif|webp)(?:\?\S*)?)/i)?.[1]) || ""} alt="GIF reply" loading="lazy" /></> : <p>{reply.comment}</p>}
                         <small>{new Date(reply.created_at).toLocaleString()}</small>
                       </div>
                     </div>
