@@ -29,7 +29,9 @@ type Video = {
   created_at: string;
 };
 
-type SocialPost = { id: string; caption: string; media_url: string; media_type: string; created_at: string; };\n\ntype FollowRequest = {
+type SocialPost = { id: string; caption: string; media_url: string; media_type: string; created_at: string; };
+
+type FollowRequest = {
   id: string;
   follower_id: string;
   profile?: Profile;
@@ -46,7 +48,8 @@ export default function PublicCreatorProfile() {
   const creatorId = params.id as string;
 
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [videos, setVideos] = useState<Video[]>([]);\n  const [socialPosts, setSocialPosts] = useState<SocialPost[]>([]);
+  const [videos, setVideos] = useState<Video[]>([]);
+  const [socialPosts, setSocialPosts] = useState<SocialPost[]>([]);
   const [followRequests, setFollowRequests] = useState<FollowRequest[]>([]);
 
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -354,6 +357,7 @@ export default function PublicCreatorProfile() {
           .insert({
             follower_id: currentUserId,
             creator_id: creatorId,
+            status: isPrivate ? "pending" : "accepted",
           });
 
         if (error) throw error;
@@ -657,19 +661,19 @@ export default function PublicCreatorProfile() {
 
         <div style={styles.statsContainer}>
           <div style={styles.statItem}>
-            <strong>{videos.length}</strong>
+            <strong>{(socialPosts.length + videos.filter((video) => !video.is_short).length).toLocaleString()}</strong>
             <span>Posts</span>
           </div>
 
-          <div style={styles.statItem}>
-            <strong>{followersCount}</strong>
+          <Link href={`/profile/followers?user=${creatorId}`} style={styles.statLink}>
+            <strong>{followersCount.toLocaleString()}</strong>
             <span>Followers</span>
-          </div>
+          </Link>
 
-          <div style={styles.statItem}>
-            <strong>{followingCount}</strong>
+          <Link href={`/profile/following?user=${creatorId}`} style={styles.statLink}>
+            <strong>{followingCount.toLocaleString()}</strong>
             <span>Following</span>
-          </div>
+          </Link>
         </div>
 
         {/* BIO */}
@@ -871,6 +875,14 @@ export default function PublicCreatorProfile() {
               </div>
             ) : (
               <div style={styles.videoGrid}>
+                {activeTab === "posts" && socialPosts.map((post) => (
+                  <Link key={post.id} href={`/user/${creatorId}`} style={styles.videoCard}>
+                    <div style={styles.thumbnailWrapper}>
+                      {post.media_type === "video" ? <video src={post.media_url} muted playsInline preload="metadata" style={styles.thumbnail} /> : <img src={post.media_url} alt={post.caption || "Post"} style={styles.thumbnail} />}
+                    </div>
+                    <div style={styles.videoInfo}><h3 style={styles.videoTitle}>{post.caption || "Creator post"}</h3><p style={styles.videoDate}>{new Date(post.created_at).toLocaleDateString()}</p></div>
+                  </Link>
+                ))}
                 {filteredVideos.map((video) => (
                   <Link
                     key={video.id}
@@ -1140,7 +1152,8 @@ avatarPlaceholder: {
     flexWrap: "wrap",
   },
 
-  statLink: { display: "flex", flexDirection: "column", gap: "5px", minWidth: "65px", color: "#F4F7FF", textDecoration: "none", cursor: "pointer" },\n  statItem: {
+  statLink: { display: "flex", flexDirection: "column", gap: "5px", minWidth: "65px", color: "#F4F7FF", textDecoration: "none", cursor: "pointer" },
+  statItem: {
     display: "flex",
     flexDirection: "column",
     gap: "5px",
