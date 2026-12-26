@@ -473,6 +473,7 @@ function ShortsContent() {
         user_id: c.user_id,
         created_at: c.created_at,
         creator: profile?.display_name || profile?.username || "User",
+        isGif: /^https?:\\/\\/.+\\.(gif|webp)(\\?.*)?$/i.test(c.content),
       };
     });
 
@@ -530,6 +531,7 @@ function ShortsContent() {
       user_id: data.user_id,
       created_at: data.created_at,
       creator: profile?.display_name || profile?.username || "You",
+      isGif: /^https?:\\/\\/.+\\.(gif|webp)(\\?.*)?$/i.test(data.content),
     };
 
     setComments((prev) => [...prev, newComment]);
@@ -841,7 +843,11 @@ function ShortsContent() {
 
                     <div className="short-comment-content">
                       <strong>{comment.creator}</strong>
-                      <p>{comment.comment}</p>
+                      {comment.isGif ? (
+                        <img className="short-comment-gif" src={comment.comment} alt="GIF comment" loading="lazy" />
+                      ) : (
+                        <p>{comment.comment}</p>
+                      )}
                       <small>
                         {new Date(comment.created_at).toLocaleString()}
                       </small>
