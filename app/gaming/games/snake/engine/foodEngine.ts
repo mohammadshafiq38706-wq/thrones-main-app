@@ -207,13 +207,19 @@ export function createDroppedFood(
       type: definition.type as FoodType,
 
       x: Math.max(
-        worm.radius,
-        worm.x + spreadX
+        definition.radius,
+        Math.min(
+          GAME_CONFIG.arena.width - definition.radius,
+          worm.x + spreadX
+        )
       ),
 
       y: Math.max(
-        worm.radius,
-        worm.y + spreadY
+        definition.radius,
+        Math.min(
+          GAME_CONFIG.arena.height - definition.radius,
+          worm.y + spreadY
+        )
       ),
 
       radius: definition.radius,
