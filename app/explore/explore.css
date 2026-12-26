@@ -452,3 +452,9 @@
 .explore-profile{border-color:#8B7CFF;color:#F4F7FF}
 .explore-search,.explore-categories button,.explore-card,.explore-grid article{background:#151F31;border-color:rgba(152,165,188,.18);color:#F4F7FF}
 .explore-categories button.selected,.explore-categories button.active{background:rgba(139,124,255,.2);border-color:#8B7CFF;color:#F4F7FF}
+
+/* Explore spacing and shared bottom navigation */
+.explore-page{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));}
+.explore-feed-section{padding-bottom:30px;}
+.explore-instagram-grid{grid-auto-rows:clamp(112px,18vw,190px);}
+@media(max-width:600px){.explore-instagram-grid{grid-auto-rows:clamp(105px,31vw,145px);}}
