@@ -164,7 +164,7 @@ export default function ExplorePage() {
       <section className="explore-top">
 
         <div className="explore-heading">
-          <span>DISCOVER YOUR UNIVERSE</span>
+          <span>DISCOVER MORE OF YOUR UNIVERSE</span>
           <h1>Explore</h1>
         </div>
 
