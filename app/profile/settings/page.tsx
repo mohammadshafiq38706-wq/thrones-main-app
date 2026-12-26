@@ -214,7 +214,14 @@ export default function ProfileSettings() {
 
   // ACCOUNT
   const [email, setEmail] = useState("");
+  const [newEmail, setNewEmail] = useState("");
   const [userId, setUserId] = useState("");
+  const [sessionExpiry, setSessionExpiry] = useState<number | null>(null);
+  const [authProvider, setAuthProvider] = useState("email");
+  const [lastSignIn, setLastSignIn] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [updatingPassword, setUpdatingPassword] = useState(false);
 
   // LOADING
   const [loading, setLoading] = useState(true);
@@ -294,7 +301,12 @@ export default function ProfileSettings() {
       }
 
       setEmail(user.email || "");
+      setNewEmail(user.email || "");
       setUserId(user.id);
+      setAuthProvider(String(user.app_metadata?.provider || "email"));
+      setLastSignIn(user.last_sign_in_at || "");
+      const { data: sessionData } = await supabase.auth.getSession();
+      setSessionExpiry(sessionData.session?.expires_at || null);
 
       const results = await Promise.all([
         loadAccountSettings(user.id),
@@ -556,6 +568,32 @@ export default function ProfileSettings() {
     }
   }
 
+  async function changeEmail() {
+    const next = newEmail.trim().toLowerCase();
+    if (!next || next === email.toLowerCase()) { showMessage("Enter a different email address.", "error"); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) { showMessage("Enter a valid email address.", "error"); return; }
+    setSaving(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ email: next });
+      if (error) throw error;
+      showMessage("Confirmation link sent to your new email. Confirm it to finish changing your address.", "success");
+    } catch (error) { showMessage(error instanceof Error ? error.message : "Could not update email.", "error"); }
+    finally { setSaving(false); }
+  }
+
+  async function updatePassword() {
+    if (newPassword.length < 8) { showMessage("Use at least 8 characters for your password.", "error"); return; }
+    if (newPassword !== confirmPassword) { showMessage("Passwords do not match.", "error"); return; }
+    setUpdatingPassword(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      setNewPassword(""); setConfirmPassword("");
+      showMessage("Password updated successfully.", "success");
+    } catch (error) { showMessage(error instanceof Error ? error.message : "Could not update password.", "error"); }
+    finally { setUpdatingPassword(false); }
+  }
+
   // =====================================
   // FIND USER (username ya user ID se)
   // =====================================
@@ -739,11 +777,14 @@ export default function ProfileSettings() {
           ←
         </Link>
 
-        <div>
-          <h1>Settings</h1>
-          <p>Manage your THRONES account</p>
+        <div className="th-settings-heading-copy">
+          <span className="th-settings-eyebrow">YOUR ACCOUNT · YOUR CONTROL</span>
+          <h1>Settings & privacy</h1>
+          <p>Personalise your experience and protect your account.</p>
         </div>
       </header>
+
+      <nav className="th-settings-quicknav" aria-label="Settings sections"><a href="#settings-account">Account</a><a href="#settings-privacy">Privacy</a><a href="#settings-notifications">Notifications</a><a href="#settings-security">Security</a></nav>
 
       {message && (
         <div className={`th-settings-message ${messageType}`}>
@@ -753,8 +794,8 @@ export default function ProfileSettings() {
 
       {/* ACCOUNT SETTINGS */}
 
-      <section className="th-settings-section">
-        <h2>ACCOUNT SETTINGS</h2>
+      <section className="th-settings-section" id="settings-account">
+        <h2><span>01</span> ACCOUNT</h2>
 
         <Link href="/profile/edit" className="th-settings-item">
           <div className="th-settings-icon">✎</div>
@@ -823,8 +864,8 @@ export default function ProfileSettings() {
 
       {/* PRIVACY SETTINGS */}
 
-      <section className="th-settings-section">
-        <h2>PRIVACY</h2>
+      <section className="th-settings-section" id="settings-privacy">
+        <h2><span>02</span> PRIVACY & VISIBILITY</h2>
 
         {privacyItems.map((item) => (
           <SettingToggle
@@ -840,8 +881,8 @@ export default function ProfileSettings() {
 
       {/* NOTIFICATION SETTINGS */}
 
-      <section className="th-settings-section">
-        <h2>NOTIFICATION PREFERENCES</h2>
+      <section className="th-settings-section" id="settings-notifications">
+        <h2><span>03</span> NOTIFICATIONS</h2>
 
         {notificationItems.map((item) => (
           <SettingToggle
@@ -858,8 +899,8 @@ export default function ProfileSettings() {
 
       {/* BLOCKED USERS */}
 
-      <section className="th-settings-section">
-        <h2>BLOCKED USERS</h2>
+      <section className="th-settings-section" id="settings-blocked">
+        <h2><span>04</span> BLOCKED ACCOUNTS</h2>
 
         <div className="th-blocked-form">
           <input
@@ -921,8 +962,13 @@ export default function ProfileSettings() {
 
       {/* SECURITY */}
 
-      <section className="th-settings-section">
-        <h2>SECURITY</h2>
+      <section className="th-settings-section" id="settings-security">
+        <h2><span>05</span> LOGIN & SECURITY</h2>
+
+        <div className="th-session-card"><div className="th-session-icon">⌁</div><div><strong>Current login session</strong><span>Signed in with {authProvider === "google" ? "Google" : "email and password"} · This device</span><small>{sessionExpiry ? `Session token expires ${new Date(sessionExpiry * 1000).toLocaleString()}` : "Session active"}</small></div><i>ACTIVE</i></div>
+        {lastSignIn && <p className="th-security-note">Last successful sign-in: {new Date(lastSignIn).toLocaleString()}</p>}
+        <div className="th-security-form"><h3>Change password</h3><p>Choose a strong password with at least 8 characters.</p><input type="password" autoComplete="new-password" placeholder="New password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8}/><input type="password" autoComplete="new-password" placeholder="Confirm new password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={8}/><button type="button" className="th-settings-secondary" onClick={updatePassword} disabled={updatingPassword || newPassword.length < 8 || !confirmPassword}>{updatingPassword ? "Updating…" : "Update password"}</button></div>
+        <div className="th-security-form"><h3>Change email address</h3><p>We will send a confirmation link to your new email address.</p><input type="email" autoComplete="email" placeholder="New email address" value={newEmail} onChange={(e) => setNewEmail(e.target.value)}/><button type="button" className="th-settings-secondary" onClick={changeEmail} disabled={saving || !newEmail.trim() || newEmail.toLowerCase() === email.toLowerCase()}>Send confirmation</button></div>
 
         <button
           type="button"
