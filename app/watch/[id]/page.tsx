@@ -23,6 +23,8 @@ type Video = {
   thumbnail_url?: string | null;
   category?: string | null;
   created_at?: string;
+  views?: number | null;
+  is_short?: boolean | null;
 };
 
 type Profile = {
@@ -59,8 +61,12 @@ export default function WatchPage() {
   const videoId = params.id as string;
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const watchedSecondsRef = useRef(0);
+  const lastPlaybackTimeRef = useRef<number | null>(null);
+  const viewRecordedRef = useRef(false);
 
   const [video, setVideo] = useState<Video | null>(null);
+  const [views, setViews] = useState(0);
   const [creator, setCreator] = useState<Profile | null>(null);
 
   const [comments, setComments] = useState<Comment[]>([]);
@@ -128,6 +134,10 @@ export default function WatchPage() {
 
   async function loadVideo() {
     setLoading(true);
+    watchedSecondsRef.current = 0;
+    lastPlaybackTimeRef.current = null;
+    viewRecordedRef.current = false;
+    setViews(0);
     setVideo(null);
     setCreator(null);
     setComments([]);
@@ -155,6 +165,7 @@ export default function WatchPage() {
       }
 
       setVideo(videoData as Video);
+      setViews(Number(videoData.views || 0));
 
       const { data: creatorData, error: creatorError } = await supabase
         .from("profiles")
@@ -236,6 +247,60 @@ export default function WatchPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  // -----------------------------
+  // SECURE VIEW TRACKING
+  // -----------------------------
+
+  function handleVideoPlay() {
+    const player = videoRef.current;
+    if (player) lastPlaybackTimeRef.current = player.currentTime;
+  }
+
+  function handleVideoPause() {
+    lastPlaybackTimeRef.current = null;
+  }
+
+  async function handleVideoTimeUpdate() {
+    const player = videoRef.current;
+    if (!player || !video || viewRecordedRef.current || !Number.isFinite(player.duration)) return;
+
+    const currentTime = player.currentTime;
+    const previousTime = lastPlaybackTimeRef.current;
+    lastPlaybackTimeRef.current = currentTime;
+
+    // Count only continuous playback progress; large jumps/seeks do not add watch time.
+    if (previousTime !== null) {
+      const delta = currentTime - previousTime;
+      if (delta > 0 && delta <= 1.5) {
+        watchedSecondsRef.current += delta;
+      }
+    }
+
+    const duration = player.duration;
+    const isShort = Boolean(video.is_short);
+    const thresholdReached = isShort
+      ? watchedSecondsRef.current >= duration * 0.9 && currentTime >= duration * 0.9
+      : watchedSecondsRef.current >= 15;
+
+    if (!thresholdReached) return;
+
+    viewRecordedRef.current = true;
+    const { data, error } = await supabase.rpc("record_video_view", {
+      p_video_id: video.id,
+      p_watched_seconds: Number(watchedSecondsRef.current.toFixed(2)),
+      p_duration_seconds: Number(duration.toFixed(2)),
+      p_current_time_seconds: Number(currentTime.toFixed(2)),
+    });
+
+    if (error) {
+      console.error("Video view tracking error:", error);
+      viewRecordedRef.current = false;
+      return;
+    }
+
+    if (data === true) setViews((count) => count + 1);
   }
 
   // -----------------------------
@@ -1287,6 +1352,9 @@ export default function WatchPage() {
               controls
               playsInline
               preload="metadata"
+              onPlay={handleVideoPlay}
+              onPause={handleVideoPause}
+              onTimeUpdate={handleVideoTimeUpdate}
             />
           </div>
 
@@ -1296,6 +1364,7 @@ export default function WatchPage() {
             <h1>{video.title}</h1>
 
             <div className="thrones-video-meta">
+              <span>{views.toLocaleString()} views</span>
               {video.category && <span>{video.category}</span>}
 
               {video.created_at && (
