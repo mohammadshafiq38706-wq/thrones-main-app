@@ -34,3 +34,5 @@
 .social-create-footer button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .social-create-footnote{text-align:center;color:#74839B;font-size:11px;margin:20px auto;line-height:1.6}
 @media(max-width:600px){.social-create-shell{width:calc(100% - 22px);margin-top:24px}.social-create-tabs{gap:6px}.social-create-tabs button{min-height:64px;border-radius:12px;font-size:11px}.social-create-card{padding:16px;border-radius:18px}.social-upload-dropzone{min-height:190px}.social-create-footer{align-items:stretch;flex-direction:column}.social-create-footer button{width:100%;min-height:48px}}
+
+.social-create-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.social-create-actions .social-save-draft{background:rgba(99,230,190,.12);color:#63E6BE;border:1px solid rgba(99,230,190,.35);box-shadow:none}.social-create-actions button{white-space:nowrap}@media(max-width:600px){.social-create-actions{display:grid;grid-template-columns:1fr;width:100%}}
