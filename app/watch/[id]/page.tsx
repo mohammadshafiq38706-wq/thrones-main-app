@@ -498,7 +498,8 @@ export default function WatchPage() {
       .update({
         is_pinned: !comment.is_pinned,
       })
-      .eq("id", comment.id);
+      .eq("id", comment.id)
+      .eq("video_id", video.id);
 
     if (error) {
       setCommentMessage(
