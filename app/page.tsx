@@ -234,6 +234,15 @@ export default function Home() {
         <Link href="/explore">Explore feed ↗</Link>
       </section>
 
+      {/* THRONES PARTNER PROGRAM */}
+      <section className="home-partner-promo">
+        <Link href="/partner-program" className="home-partner-card">
+          <span className="home-partner-crown">♛</span>
+          <span className="home-partner-copy"><small>WATCH · CREATE · EARN</small><strong>THRONES Partner Program</strong><em>Everyone can join · Explore rewards</em></span>
+          <b>↗</b>
+        </Link>
+      </section>
+
       {/* VIDEO FEED */}
       <VideoFeed category={category} />
 
@@ -334,3 +343,12 @@ export default function Home() {
     </main>
   );
 }
+/* THRONES PARTNER PROGRAM HOME PROMO */
+.home-partner-promo{max-width:1120px;margin:18px auto 26px;padding:0 18px}
+.home-partner-card{display:flex;align-items:center;gap:15px;padding:17px 19px;border-radius:17px;text-decoration:none;color:#fff;background:linear-gradient(105deg,#282015,#171d2d 60%,#19273a);border:1px solid rgba(226,181,91,.32);box-shadow:0 12px 34px rgba(0,0,0,.18)}
+.home-partner-crown{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#ffe6a0,#b77a22);color:#3b2608;font-size:29px}
+.home-partner-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.home-partner-copy small{font-size:9px;letter-spacing:1.7px;color:#e8c77f;font-weight:850}
+.home-partner-copy strong{font-size:16px}.home-partner-copy em{font-size:11px;color:#aeb9cc;font-style:normal}
+.home-partner-card>b{color:#efc873;font-size:20px}
+@media(max-width:600px){.home-partner-promo{padding:0 12px;margin:14px auto 20px}.home-partner-card{padding:14px;gap:12px}.home-partner-copy strong{font-size:14px}.home-partner-copy em{font-size:10px}}
