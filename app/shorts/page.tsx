@@ -293,6 +293,13 @@ function ShortsContent() {
         : Promise.resolve({ data: [] }),
     ]);
 
+    if (profiles.error) {
+      setVideos([]);
+      setMessage("Creator details load nahi ho sake. Dobara try karein.");
+      setLoading(false);
+      return;
+    }
+
     const formatted: Video[] = rows
       .filter((video) => profiles.data?.some((profile: any) => profile.id === video.user_id))
       .map((v) => {
