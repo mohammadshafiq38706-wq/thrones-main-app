@@ -309,9 +309,14 @@ export default function ProfilePage() {
 
       {/* HEADER */}
       <header className="th-profile-header">
-        <Link href="/" className="th-profile-logo">
-          THRONES<span>.</span>
-        </Link>
+        <div className="th-profile-brand-row">
+          <Link href="/" className="th-profile-logo">
+            THRONES<span>.</span>
+          </Link>
+          <Link href="/partner-program" className="profile-partner-top" aria-label="THRONES Partner Program">
+            <span>♛</span><small>Partner</small>
+          </Link>
+        </div>
 
         <div className="th-profile-header-actions">
           <NotificationBell />
@@ -357,7 +362,6 @@ export default function ProfilePage() {
         </div>
 
         <nav className="profile-highlights" aria-label="Creator shortcuts">
-          <Link href="/partner-program" className="profile-highlight profile-partner-highlight"><span className="highlight-ring"><b>♛</b></span><small>Partner</small></Link>
           <Link href="/create" className="profile-highlight"><span className="highlight-ring"><b>＋</b></span><small>New</small></Link>
           <Link href="/shorts" className="profile-highlight"><span className="highlight-ring"><b>▶</b></span><small>Shorts</small></Link>
           <Link href="/explore" className="profile-highlight"><span className="highlight-ring"><b>⌕</b></span><small>Explore</small></Link>
