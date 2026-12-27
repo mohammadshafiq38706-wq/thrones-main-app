@@ -779,7 +779,7 @@ function ShortsContent() {
           <Link href="/search" aria-label="Search">
             <Icon name="search" />
           </Link>
-
+          <Link href="/viewer-rewards" className="short-rewards-link" aria-label="Viewer Rewards">₹</Link>
           <NotificationBell />
         </div>
       </header>
@@ -822,6 +822,7 @@ function ShortsContent() {
               {/* VIDEO */}
 
               <div className="short-video-container">
+                <Link href="/viewer-rewards" className="vr-reel-coin" aria-label="Open Viewer Rewards"><b>₹</b><small>Earn on valid view</small></Link>
                 <video
                   ref={(el) => {
                     videoRefs.current[video.id] = el;
