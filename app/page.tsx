@@ -159,7 +159,7 @@ export default function Home() {
 
           {/* THRONES PARTNER SHORTCUT — replaces the header profile avatar */}
           <Link href="/partner-program" className="home-thrones-shortcut" aria-label="THRONES Partner Program">
-            THRONES
+            <span className="home-thrones-crown" aria-hidden="true">♛</span><span>THRONES</span>
           </Link>
 
         </div>
