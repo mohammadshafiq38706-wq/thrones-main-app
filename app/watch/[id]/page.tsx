@@ -128,6 +128,10 @@ export default function WatchPage() {
 
   async function loadVideo() {
     setLoading(true);
+    setVideo(null);
+    setCreator(null);
+    setComments([]);
+    setRelatedVideos([]);
 
     try {
       const {
@@ -310,6 +314,7 @@ export default function WatchPage() {
       setComments(finalComments);
     } catch (error) {
       console.error("Comments loading error:", error);
+      setComments([]);
     } finally {
       setCommentLoading(false);
     }
