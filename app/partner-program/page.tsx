@@ -27,8 +27,7 @@ export default function PartnerProgramPage() {
       if (!active) return;
       if (!user) { setLoading(false); return; }
       setUserId(user.id);
-      const { data: app } = await supabase.from("thrones_partner_applications").select("status").eq("user_id", user.id).maybeSingle();
-      if (active && app) setApplication(app as Application);
+      // Wallet data is exposed through the user's scoped RPC.
       const { data: walletData } = await supabase.rpc("get_thrones_reward_wallets");
       if (active && walletData) setWallets(walletData as Wallet[]);
       setLoading(false);
@@ -52,38 +51,66 @@ export default function PartnerProgramPage() {
   const creator = wallets.find(w => w.wallet_type === "creator_earnings");
 
   return <main className="partner-page">
-    <header className="partner-top"><Link href="/" className="partner-back">‹ <span>THRONES</span></Link><span className="partner-top-label">REWARDS & CREATOR PROGRAM</span></header>
+    <header className="partner-top">
+      <Link href="/" className="partner-back"><span className="partner-back-arrow">‹</span><span className="partner-brand-crown">♛</span><span className="partner-brand-name">THRONES</span></Link>
+      <span className="partner-top-label"><i /> OFFICIAL REWARDS PROGRAM</span>
+    </header>
+
     <section className="partner-hero">
-      <div className="partner-orbit"><div className="partner-crown">♛</div></div>
-      <span className="partner-eyebrow">YOUR EFFORT. YOUR REWARD.</span>
-      <h1>THRONES <em>Partner</em><br/>Program</h1>
-      <p>Create, watch and grow. Every eligible creator can apply, and viewers can earn from valid Reel watching.</p>
+      <div className="partner-hero-glow" aria-hidden="true" />
+      <div className="partner-orbit"><div className="partner-crown">♛</div><span className="partner-orbit-star">✦</span></div>
+      <span className="partner-eyebrow"><i /> YOUR CREATIVITY. YOUR COMMUNITY. YOUR REWARDS.</span>
+      <h1>Make your world.<br /><em>Earn your worth.</em></h1>
+      <p>Welcome to the THRONES Partner Program — a place where creators and viewers are rewarded for genuine participation.</p>
       <div className="partner-hero-actions">
-        {!application && <button onClick={joinProgram} disabled={loading || submitting}>{submitting ? "Submitting…" : "Join the Program"} <span>↗</span></button>}
+        {!application && <button onClick={joinProgram} disabled={loading || submitting}>{loading ? "Checking…" : submitting ? "Submitting…" : "Join the Program"} <span>↗</span></button>}
         {application?.status === "pending" && <span className="partner-status pending">◷ Application under review</span>}
         {application?.status === "approved" && <span className="partner-status approved">♛ THRONES Partner</span>}
         {(application?.status === "rejected" || application?.status === "suspended") && <button onClick={joinProgram} disabled={submitting}>Apply again <span>↗</span></button>}
-        {!userId && !loading && <small>Sign in to apply. No follower or view target required.</small>}
+        {!userId && !loading && <small>Free to join · No follower or view target required</small>}
       </div>
       {message && <div className="partner-message" role="status">{message}</div>}
+      <div className="partner-hero-proof"><span>✦ Free to join</span><span>✦ No follower minimum</span><span>✦ Genuine activity only</span></div>
     </section>
 
     <section className="partner-wallets">
-      <div className="partner-section-title"><span>YOUR REWARDS</span><h2>Two ways to earn</h2><p>Separate balances and transaction records.</p></div>
+      <div className="partner-section-title"><span>01 / TWO WAYS TO EARN</span><h2>Your passion has <em>value.</em></h2><p>Two separate reward wallets. Clear rates. Transparent history.</p></div>
       <div className="partner-wallet-grid">
-        <article className="partner-wallet viewer"><div className="wallet-icon">▶</div><span className="wallet-label">VIEWER REWARDS</span><strong>{money(viewer?.balance || 0)}</strong><small>Available balance</small><div className="wallet-rate">₹10 <span>/ 1,000 valid Reel views</span></div><div className="wallet-foot"><span>Lifetime earned</span><b>{money(viewer?.lifetime_earned || 0)}</b></div></article>
-        <article className="partner-wallet creator"><div className="wallet-icon">✦</div><span className="wallet-label">CREATOR EARNINGS</span><strong>{money(creator?.balance || 0)}</strong><small>Available balance</small><div className="wallet-rate">₹3 <span>/ 1,000 valid views</span></div><div className="wallet-foot"><span>Lifetime earned</span><b>{money(creator?.lifetime_earned || 0)}</b></div></article>
+        <article className="partner-wallet viewer">
+          <div className="wallet-card-top"><div className="wallet-icon">▶</div><span className="wallet-chip">FOR VIEWERS</span></div>
+          <span className="wallet-label">VIEWER REWARDS</span><strong>{money(viewer?.balance || 0)}</strong><small>Available balance</small>
+          <div className="wallet-rate"><b>₹10</b><span>per 1,000 valid Reel views</span></div>
+          <div className="wallet-foot"><span>Lifetime earned</span><b>{money(viewer?.lifetime_earned || 0)}</b></div>
+          <div className="wallet-card-shine" aria-hidden="true" />
+        </article>
+        <article className="partner-wallet creator">
+          <div className="wallet-card-top"><div className="wallet-icon">✦</div><span className="wallet-chip">FOR CREATORS</span></div>
+          <span className="wallet-label">CREATOR EARNINGS</span><strong>{money(creator?.balance || 0)}</strong><small>Available balance</small>
+          <div className="wallet-rate"><b>₹3</b><span>per 1,000 valid views</span></div>
+          <div className="wallet-foot"><span>Lifetime earned</span><b>{money(creator?.lifetime_earned || 0)}</b></div>
+          <div className="wallet-card-shine" aria-hidden="true" />
+        </article>
       </div>
-      <div className="partner-wallet-note">Balances show verified credits only. Reward calculation keeps fractional paise accurately.</div>
-      <Link href="/partner-program/wallet" className="partner-history-link">View wallet & transaction history <span>→</span></Link>
+      <div className="partner-wallet-note"><span>◈</span> Balances reflect verified credits only. Fractional paise are calculated accurately.</div>
+      <Link href="/partner-program/wallet" className="partner-history-link">Explore wallets & transaction history <span>→</span></Link>
     </section>
 
     <section className="partner-steps">
-      <div className="partner-section-title"><span>SIMPLE & OPEN</span><h2>Everyone gets a chance</h2><p>No minimum followers. No minimum views. No account-age requirement.</p></div>
-      <div className="partner-step-grid"><article><b>01</b><h3>Join free</h3><p>Sign in and accept the program terms. That’s all to apply.</p></article><article><b>02</b><h3>Stay genuine</h3><p>Only real, eligible activity counts. Bots, fake views and manipulation are excluded.</p></article><article><b>03</b><h3>Get rewarded</h3><p>Track your viewer rewards and creator earnings separately.</p></article></div>
+      <div className="partner-section-title"><span>02 / HOW IT WORKS</span><h2>Simple by design. <em>Fair by default.</em></h2><p>Everyone starts with the same opportunity.</p></div>
+      <div className="partner-step-grid">
+        <article><div className="step-number">01</div><div className="step-symbol">♛</div><h3>Join the program</h3><p>Sign in, accept the terms and send your free application. No follower or view threshold.</p></article>
+        <article><div className="step-number">02</div><div className="step-symbol">◎</div><h3>Be authentic</h3><p>Watch Reels or publish original content. Only eligible, verified activity is counted.</p></article>
+        <article><div className="step-number">03</div><div className="step-symbol">✧</div><h3>Track your rewards</h3><p>See viewer rewards and creator earnings separately, with their own transaction history.</p></article>
+      </div>
     </section>
 
-    <section className="partner-payout"><div><span>PAYOUT INFORMATION</span><h2>Withdraw from ₹3,000</h2><p>PAN and bank verification are requested securely when you apply for a withdrawal. Every payout is reviewed before payment.</p></div><div className="payout-amount">₹3,000<small>minimum withdrawal</small></div></section>
-    <footer className="partner-disclaimer">Valid views are subject to playback verification, eligibility rules and anti-fraud checks. Rewards are not guaranteed for every play.</footer>
+    <section className="partner-payout">
+      <div className="payout-icon">↗</div>
+      <div className="payout-copy"><span>03 / SECURE PAYOUTS</span><h2>Your rewards, handled with care.</h2><p>Minimum withdrawal is ₹3,000. PAN, identity and bank verification are requested securely at withdrawal — never during sign-up. Every request goes through review.</p></div>
+      <div className="payout-amount">₹3,000<small>minimum withdrawal</small></div>
+    </section>
+
+    <section className="partner-integrity"><span className="integrity-icon">◇</span><div><b>Built around genuine engagement</b><p>Automated traffic, fake views and repeated manipulation are excluded. Rewards depend on verified activity and program eligibility; every play is not guaranteed to earn.</p></div></section>
+    <footer className="partner-disclaimer"><span className="footer-crown">♛</span><b>THRONES</b> — Beyond Entertainment <span className="footer-dot">·</span> Create Your World</footer>
   </main>;
 }
