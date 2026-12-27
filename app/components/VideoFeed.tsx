@@ -14,6 +14,7 @@ type Video = {
   category: string | null;
   views: number | null;
   created_at: string;
+  is_short: boolean | null;
   creator: string;
   avatar: string | null;
 };
@@ -38,7 +39,7 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
 
       const { data, error: videosError } = await supabase
         .from("videos")
-        .select("id,user_id,title,description,video_url,thumbnail_url,category,views,created_at")
+        .select("id,user_id,title,description,video_url,thumbnail_url,category,views,created_at,is_short")
         .eq("status", "published")
         .order("created_at", { ascending: false })
         .limit(60);
@@ -51,20 +52,23 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
         return;
       }
 
-      const rows = data || [];
+      // Home Discover Videos is for regular videos only. Shorts belong in /shorts.
+      const rows = (data || []).filter((video) => video.is_short !== true && Boolean(video.user_id) && Boolean(video.video_url));
       const userIds = [...new Set(rows.map((video) => video.user_id))];
       const { data: profileRows } = userIds.length
         ? await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id", userIds)
         : { data: [] };
 
       const profiles = new Map((profileRows || []).map((profile) => [profile.id, profile]));
-      const result = rows.map((video) => {
+      // Do not display demo/orphan rows without a real creator profile.
+      const result = rows.flatMap((video) => {
         const profile = profiles.get(video.user_id);
-        return {
+        if (!profile) return [];
+        return [{
           ...video,
-          creator: profile?.display_name || profile?.username || "THRONES Creator",
-          avatar: profile?.avatar_url || null,
-        } as Video;
+          creator: profile.display_name || profile.username || "Creator",
+          avatar: profile.avatar_url || null,
+        } as Video];
       });
 
       if (active) {
