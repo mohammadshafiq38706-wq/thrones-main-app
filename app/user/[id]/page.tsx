@@ -576,6 +576,23 @@ export default function PublicCreatorProfile() {
     );
   }
 
+  // Fail closed: if privacy, follow-permission, or block checks fail,
+  // never render profile actions or creator content using default state.
+  if (error) {
+    return (
+      <div style={styles.loadingPage}>
+        <h2>Profile Temporarily Unavailable</h2>
+        <p>We could not verify this creator's privacy and access settings. Please try again.</p>
+        <button onClick={() => loadProfile()} style={styles.backButton}>
+          Try Again
+        </button>
+        <Link href="/" style={styles.backButton}>
+          Go Home
+        </Link>
+      </div>
+    );
+  }
+
   // ----------------------------------
   // MAIN PROFILE UI
   // ----------------------------------
