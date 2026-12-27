@@ -5,7 +5,7 @@ import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 import "./wallet.css";
 
-type Wallet = { wallet_type: string; balance: number; lifetime_earned: number; lifetime_paid: number };
+type Wallet = { wallet_type: string; balance: number; pending_balance?: number; lifetime_earned: number; lifetime_paid: number };
 type Activity = { id: string; wallet_type: string; entry_type: string; amount: number; description: string | null; source_video_id: string | null; created_at: string };
 
 const fmt = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
@@ -58,7 +58,7 @@ export default function PartnerWalletPage() {
           <span>{type === "viewer_rewards" ? "VIEWER REWARDS" : "CREATOR EARNINGS"}</span>
           <strong>{loading ? "—" : fmt(item?.balance || 0)}</strong>
           <small>Available balance</small>
-          <div><label>Lifetime earned</label><b>{fmt(item?.lifetime_earned || 0)}</b></div>
+          <div><label>Pending verification</label><b>{fmt(item?.pending_balance || 0)}</b></div><div><label>Lifetime earned</label><b>{fmt(item?.lifetime_earned || 0)}</b></div>
           <div><label>Lifetime paid</label><b>{fmt(item?.lifetime_paid || 0)}</b></div>
           <p>{type === "viewer_rewards" ? "₹10 per 1,000 verified Shorts views" : "₹3 per 1,000 verified video views"}</p>
         </article>;
