@@ -180,7 +180,7 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
               </div>
 
               <div className="video-actions">
-                <Link href={`/watch/${video.id}`}>▶ Watch</Link>
+                <Link href={video.is_short ? `/shorts?id=${video.id}` : `/watch/${video.id}`}>{video.is_short ? "▶ Watch Short" : "▶ Watch"}</Link>
                 <button type="button" onClick={() => shareVideo(video)}>↗ Share</button>
                 <Link href={video.is_short ? `/shorts?id=${video.id}` : `/watch/${video.id}#comments`}>💬 Comment</Link>
               </div>
