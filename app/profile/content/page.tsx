@@ -13,6 +13,7 @@ type Item = {
   title: string;
   description: string;
   media_url: string;
+  source_url?: string;
   media_type: string;
   created_at: string;
   category?: string;
@@ -62,7 +63,7 @@ export default function CreatorContentPage() {
       if (likesError) throw likesError;
       const likesByVideo = new Map<string, number>();
       (likesData || []).forEach((like: any) => likesByVideo.set(like.video_id, (likesByVideo.get(like.video_id) || 0) + 1));
-      const videoItems: Item[] = (videos.data || []).map((x: any) => ({ id:x.id, kind:x.is_short ? "shorts" : "videos", title:x.title || "", description:x.description || "", media_url:x.thumbnail_url || x.video_url, media_type:"video", created_at:x.created_at, category:x.category || "", views:Number(x.views || 0), likes:likesByVideo.get(x.id) || 0 }));
+      const videoItems: Item[] = (videos.data || []).map((x: any) => ({ id:x.id, kind:x.is_short ? "shorts" : "videos", title:x.title || "", description:x.description || "", media_url:x.thumbnail_url || x.video_url, source_url:x.video_url, media_type:"video", created_at:x.created_at, category:x.category || "", views:Number(x.views || 0), likes:likesByVideo.get(x.id) || 0 }));
       const storyItems: Item[] = (stories.data || []).map((x: any) => ({ id:x.id, kind:"stories", title:x.caption || "Story", description:x.caption || "", media_url:x.media_url, media_type:x.media_type, created_at:x.created_at }));
       setItems([...postItems, ...videoItems, ...storyItems].sort((a,b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()));
     } catch (e) { setError(e instanceof Error ? e.message : "Content could not be loaded."); }
@@ -92,8 +93,24 @@ export default function CreatorContentPage() {
       const table = confirmDelete.kind === "posts" ? "social_posts" : confirmDelete.kind === "stories" ? "stories" : "videos";
       const { error: deleteError } = await supabase.from(table).delete().eq("id", confirmDelete.id).eq("user_id", userId);
       if (deleteError) throw deleteError;
+      const mediaUrl = confirmDelete.source_url || confirmDelete.media_url;
+      let cleanupWarning = "";
+      try {
+        const parsed = new URL(mediaUrl);
+        const match = parsed.pathname.match(/\\/storage\\/v1\\/object\\/public\\/([^/]+)\\/(.+)$/);
+        if (match) {
+          const bucket = match[1];
+          const objectPath = decodeURIComponent(match[2]);
+          if (objectPath.startsWith(`${userId}/`)) {
+            const { error: storageError } = await supabase.storage.from(bucket).remove([objectPath]);
+            if (storageError) cleanupWarning = " The media file could not be removed from storage.";
+          }
+        }
+      } catch {
+        cleanupWarning = " The media file could not be removed from storage.";
+      }
       setItems((old) => old.filter((x) => !(x.id === confirmDelete.id && x.kind === confirmDelete.kind)));
-      setConfirmDelete(null); setNotice("Content deleted from THRONES.");
+      setConfirmDelete(null); setNotice("Content deleted from THRONES." + cleanupWarning);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not delete content."); }
     finally { setBusy(false); }
   }
