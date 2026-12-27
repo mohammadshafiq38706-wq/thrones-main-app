@@ -90,110 +90,100 @@ export default function MusicPage() {
       alert("Music title aur audio file required hai.");
       return;
     }
-
     if (!audioFile.type.startsWith("audio/")) {
       alert("Please valid audio file select karein.");
       return;
     }
-
     if (audioFile.size > 20 * 1024 * 1024) {
       alert("Audio file maximum 20 MB honi chahiye.");
       return;
     }
-
+    if (coverFile && !coverFile.type.startsWith("image/")) {
+      alert("Please valid cover image select karein.");
+      return;
+    }
     if (coverFile && coverFile.size > 5 * 1024 * 1024) {
       alert("Cover image maximum 5 MB honi chahiye.");
       return;
     }
 
     setUploading(true);
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      alert("Music upload karne ke liye login karein.");
-      setUploading(false);
-      router.push("/login");
-      return;
-    }
-
-    const safeName = (name: string) =>
-      name.replace(/[^a-zA-Z0-9._-]/g, "_");
-
-    const audioPath =
-      `${user.id}/${Date.now()}-${safeName(audioFile.name)}`;
-
-    const { error: audioError } = await supabase.storage
-      .from("thrones-music")
-      .upload(audioPath, audioFile);
-
-    if (audioError) {
-      alert(audioError.message);
-      setUploading(false);
-      return;
-    }
-
-    const {
-      data: { publicUrl: audioUrl },
-    } = supabase.storage
-      .from("thrones-music")
-      .getPublicUrl(audioPath);
-
-    let coverUrl: string | null = null;
-
-    if (coverFile) {
-      const coverPath =
-        `${user.id}/${Date.now()}-${safeName(coverFile.name)}`;
-
-      const { error: coverError } = await supabase.storage
-        .from("thrones-music-covers")
-        .upload(coverPath, coverFile);
-
-      if (coverError) {
-        alert(coverError.message);
-        setUploading(false);
-        return;
+    const uploadedObjects: { bucket: string; path: string }[] = [];
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      const user = authData.user;
+      if (!user) {
+        router.push("/login");
+        throw new Error("Music upload karne ke liye login karein.");
       }
 
-      const { data } = supabase.storage
-        .from("thrones-music-covers")
-        .getPublicUrl(coverPath);
+      const safeName = (name: string) =>
+        name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120);
+      const audioPath = `${user.id}/${crypto.randomUUID()}-${safeName(audioFile.name)}`;
+      const { error: audioError } = await supabase.storage
+        .from("thrones-music")
+        .upload(audioPath, audioFile, { contentType: audioFile.type, upsert: false });
+      if (audioError) throw audioError;
+      uploadedObjects.push({ bucket: "thrones-music", path: audioPath });
 
-      coverUrl = data.publicUrl;
-    }
+      const { data: audioPublic } = supabase.storage
+        .from("thrones-music")
+        .getPublicUrl(audioPath);
+      let coverUrl: string | null = null;
 
-    const { error: dbError } = await supabase
-      .from("music_tracks")
-      .insert({
-        owner_id: user.id,
-        title: title.trim(),
-        artist: artist.trim() || "Unknown Artist",
-        audio_url: audioUrl,
-        cover_url: coverUrl,
-        license_type: license,
-        category: "Original Audio",
-        status: "published",
-      });
+      if (coverFile) {
+        const coverPath = `${user.id}/${crypto.randomUUID()}-${safeName(coverFile.name)}`;
+        const { error: coverError } = await supabase.storage
+          .from("thrones-music-covers")
+          .upload(coverPath, coverFile, { contentType: coverFile.type, upsert: false });
+        if (coverError) throw coverError;
+        uploadedObjects.push({ bucket: "thrones-music-covers", path: coverPath });
+        const { data: coverPublic } = supabase.storage
+          .from("thrones-music-covers")
+          .getPublicUrl(coverPath);
+        coverUrl = coverPublic.publicUrl;
+      }
 
-    if (dbError) {
-      alert(dbError.message);
+      const { error: dbError } = await supabase
+        .from("music_tracks")
+        .insert({
+          owner_id: user.id,
+          title: title.trim(),
+          artist: artist.trim() || "Unknown Artist",
+          audio_url: audioPublic.publicUrl,
+          cover_url: coverUrl,
+          license_type: license,
+          category: "Original Audio",
+          status: "published",
+        });
+      if (dbError) throw dbError;
+
+      // Database row now owns these objects; do not delete them.
+      uploadedObjects.length = 0;
+      alert("Music successfully uploaded!");
+      setTitle("");
+      setArtist("");
+      setAudioFile(null);
+      setCoverFile(null);
+      setLicense("original");
+      setShowUpload(false);
+      await loadMusic();
+    } catch (error) {
+      if (uploadedObjects.length) {
+        const cleanup = await Promise.all(
+          uploadedObjects.map(({ bucket, path }) =>
+            supabase.storage.from(bucket).remove([path])
+          )
+        );
+        cleanup.forEach((result) => {
+          if (result.error) console.error("Music upload cleanup failed:", result.error.message);
+        });
+      }
+      alert(error instanceof Error ? error.message : "Music upload failed. Please try again.");
+    } finally {
       setUploading(false);
-      return;
     }
-
-    alert("Music successfully uploaded!");
-
-    setTitle("");
-    setArtist("");
-    setAudioFile(null);
-    setCoverFile(null);
-    setLicense("original");
-    setShowUpload(false);
-
-    await loadMusic();
-    setUploading(false);
   }
 
   const filteredTracks = tracks.filter((track) => {
