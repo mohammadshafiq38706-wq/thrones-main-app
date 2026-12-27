@@ -1130,3 +1130,28 @@
  .th-profile-page .th-profile-grid .th-video-info span{font-size:9px}
  .th-profile-page .th-profile-tabs{top:0}
 }
+
+
+/* PROFILE ACTIONS — keep all four controls in one balanced row */
+.th-profile-page .social-profile-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+.th-profile-page .social-profile-actions > * {
+  min-width: 0;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.th-profile-page .social-profile-actions .social-profile-settings {
+  width: auto;
+}
+@media (max-width: 600px) {
+  .th-profile-page .social-profile-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .th-profile-page .social-profile-actions > * {
+    min-height: 42px;
+  }
+}
