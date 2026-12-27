@@ -52,8 +52,8 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
         return;
       }
 
-      // Home Discover Videos is for regular videos only. Shorts belong in /shorts.
-      const rows = (data || []).filter((video) => video.is_short !== true && Boolean(video.user_id) && Boolean(video.video_url));
+      // Show both regular videos and Shorts in the home feed; each gets its own layout and destination.
+      const rows = (data || []).filter((video) => Boolean(video.user_id) && Boolean(video.video_url));
       const userIds = [...new Set(rows.map((video) => video.user_id))];
       const { data: profileRows } = userIds.length
         ? await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id", userIds)
@@ -114,7 +114,7 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
   }
 
   async function shareVideo(video: Video) {
-    const url = `${window.location.origin}/watch/${video.id}`;
+    const url = `${window.location.origin}${video.is_short ? `/shorts?id=${video.id}` : `/watch/${video.id}`}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: video.title, url });
@@ -148,8 +148,9 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
       ) : (
         <div className="video-grid">
           {visibleVideos.map((video) => (
-            <article className="video-card" key={video.id}>
-              <div className="video-thumbnail">
+            <article className={`video-card home-media-card ${video.is_short ? "home-short-card" : "home-regular-card"}`} key={video.id}>
+              <div className={`video-thumbnail ${video.is_short ? "home-short-thumbnail" : "home-regular-thumbnail"}`}>
+                {video.is_short && <span className="home-media-badge">SHORT</span> }
                 <video
                   ref={(element) => { playerRefs.current[video.id] = element; }}
                   src={video.video_url}
@@ -171,7 +172,7 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
                   {video.avatar ? <img src={video.avatar} alt="" /> : video.creator.charAt(0).toUpperCase()}
                 </div>
                 <div className="video-details">
-                  <h3><Link href={`/watch/${video.id}`}>{video.title}</Link></h3>
+                  <h3><Link href={video.is_short ? `/shorts?id=${video.id}` : `/watch/${video.id}`}>{video.title || (video.is_short ? "Untitled Short" : "Untitled video")}</Link></h3>
                   <p>{video.creator}</p>
                   <p>{Number(video.views || 0).toLocaleString()} views · {new Date(video.created_at).toLocaleDateString()}</p>
                   {video.category && <p>{video.category}</p>}
@@ -181,7 +182,7 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
               <div className="video-actions">
                 <Link href={`/watch/${video.id}`}>▶ Watch</Link>
                 <button type="button" onClick={() => shareVideo(video)}>↗ Share</button>
-                <Link href={`/watch/${video.id}#comments`}>💬 Comment</Link>
+                <Link href={video.is_short ? `/shorts?id=${video.id}` : `/watch/${video.id}#comments`}>💬 Comment</Link>
               </div>
             </article>
           ))}
