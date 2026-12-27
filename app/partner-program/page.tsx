@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
 import "./partner-program.css";
 
-type Wallet = { wallet_type: "viewer_rewards" | "creator_earnings"; balance: number; lifetime_earned: number; lifetime_paid: number };
+type Wallet = { wallet_type: "viewer_rewards" | "creator_earnings"; balance: number; pending_balance?: number; lifetime_earned: number; lifetime_paid: number };
 type Application = { status: "pending" | "approved" | "rejected" | "suspended" };
 
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value || 0);
@@ -91,14 +91,14 @@ export default function PartnerProgramPage() {
           <div className="wallet-card-top"><div className="wallet-icon">▶</div><span className="wallet-chip">FOR VIEWERS</span></div>
           <span className="wallet-label">VIEWER REWARDS</span><strong>{money(viewer?.balance || 0)}</strong><small>Available balance</small>
           <div className="wallet-rate"><b>₹10</b><span>per 1,000 valid Reel views</span></div>
-          <div className="wallet-foot"><span>Lifetime earned</span><b>{money(viewer?.lifetime_earned || 0)}</b></div>
+          <div className="wallet-foot"><span>Pending verification</span><b>{money(viewer?.pending_balance || 0)}</b></div><div className="wallet-foot"><span>Lifetime earned</span><b>{money(viewer?.lifetime_earned || 0)}</b></div>
           <div className="wallet-card-shine" aria-hidden="true" />
         </article>
         <article className="partner-wallet creator">
           <div className="wallet-card-top"><div className="wallet-icon">✦</div><span className="wallet-chip">FOR CREATORS</span></div>
           <span className="wallet-label">CREATOR EARNINGS</span><strong>{money(creator?.balance || 0)}</strong><small>Available balance</small>
           <div className="wallet-rate"><b>₹3</b><span>per 1,000 valid views</span></div>
-          <div className="wallet-foot"><span>Lifetime earned</span><b>{money(creator?.lifetime_earned || 0)}</b></div>
+          <div className="wallet-foot"><span>Pending verification</span><b>{money(creator?.pending_balance || 0)}</b></div><div className="wallet-foot"><span>Lifetime earned</span><b>{money(creator?.lifetime_earned || 0)}</b></div>
           <div className="wallet-card-shine" aria-hidden="true" />
         </article>
       </div>
