@@ -161,6 +161,7 @@ function ShortsContent() {
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const lastTap = useRef(0);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shortWatchProgressRef = useRef<Record<string, { watched: number; last: number | null; recorded: boolean }>>({});
 
   // LOAD SHORTS
 
@@ -610,6 +611,58 @@ function ShortsContent() {
     setShowEmojiPicker(false);
   }
 
+  // QUALIFIED SHORT VIEW TRACKING (90% watched, with seek jumps excluded)
+  function handleShortPlay(videoId: string, element: HTMLVideoElement | null) {
+    if (!element) return;
+    const progress = shortWatchProgressRef.current[videoId] || { watched: 0, last: null, recorded: false };
+    progress.last = element.currentTime;
+    shortWatchProgressRef.current[videoId] = progress;
+  }
+
+  function handleShortPause(videoId: string) {
+    const progress = shortWatchProgressRef.current[videoId];
+    if (progress) progress.last = null;
+  }
+
+  async function handleShortTimeUpdate(videoId: string, element: HTMLVideoElement | null) {
+    if (!userId || !element || !Number.isFinite(element.duration) || element.duration <= 0) return;
+
+    const progress = shortWatchProgressRef.current[videoId] || { watched: 0, last: null, recorded: false };
+    const currentTime = element.currentTime;
+    const previousTime = progress.last;
+    progress.last = currentTime;
+
+    if (previousTime !== null) {
+      const delta = currentTime - previousTime;
+      if (delta > 0 && delta <= 1.5) progress.watched += delta;
+    }
+
+    if (progress.recorded || progress.watched < element.duration * 0.9 || currentTime < element.duration * 0.9) {
+      shortWatchProgressRef.current[videoId] = progress;
+      return;
+    }
+
+    progress.recorded = true;
+    shortWatchProgressRef.current[videoId] = progress;
+
+    const { data, error } = await supabase.rpc("record_video_view", {
+      p_video_id: videoId,
+      p_watched_seconds: Number(progress.watched.toFixed(2)),
+      p_duration_seconds: Number(element.duration.toFixed(2)),
+      p_current_time_seconds: Number(currentTime.toFixed(2)),
+    });
+
+    if (error) {
+      console.error("Short view tracking error:", error);
+      progress.recorded = false;
+      return;
+    }
+
+    if (data === true) {
+      setVideos((previous) => previous.map((item) => item.id === videoId ? { ...item, views: Number(item.views || 0) + 1 } : item));
+    }
+  }
+
   // VIDEO TAP / DOUBLE TAP
 
   function handleVideoTap(video: Video) {
@@ -780,7 +833,9 @@ function ShortsContent() {
                   playsInline
                   muted
                   preload="auto"
-                  onPlay={() => setPlaying(video.id)}
+                  onPlay={(event) => { setPlaying(video.id); handleShortPlay(video.id, event.currentTarget); }}
+                  onPause={() => handleShortPause(video.id)}
+                  onTimeUpdate={(event) => handleShortTimeUpdate(video.id, event.currentTarget)}
                   onError={() => setMessage("This Short could not be played. Please try another video.")}
 
                   onClick={() => handleVideoTap(video)}
@@ -866,6 +921,7 @@ function ShortsContent() {
                   </div>
 
                   <h3>{video.title}</h3>
+                  <small>{formatCount(Number(video.views || 0))} views</small>
 
                   {video.description && <p>{video.description}</p>}
 
