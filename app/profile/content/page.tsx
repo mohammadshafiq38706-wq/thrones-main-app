@@ -97,7 +97,12 @@ export default function CreatorContentPage() {
       let cleanupWarning = "";
       try {
         const parsed = new URL(mediaUrl);
-        const match = parsed.pathname.match(/\\/storage\\/v1\\/object\\/public\\/([^/]+)\\/(.+)$/);
+        const marker = "/storage/v1/object/public/";
+        const markerIndex = parsed.pathname.indexOf(marker);
+        if (markerIndex >= 0) {
+          const objectParts = parsed.pathname.slice(markerIndex + marker.length).split("/");
+          const bucket = objectParts.shift() || "";
+          const objectPath = decodeURIComponent(objectParts.join("/"));
         if (match) {
           const bucket = match[1];
           const objectPath = decodeURIComponent(match[2]);
