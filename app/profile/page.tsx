@@ -444,20 +444,26 @@ export default function ProfilePage() {
             <h3>
               {activeTab === "posts"
                 ? "No Posts Yet"
-                : activeTab === "shorts"
-                  ? "No Shorts Yet"
-                  : "No Liked Videos"}
+                : activeTab === "videos"
+                  ? "No Videos Yet"
+                  : activeTab === "shorts"
+                    ? "No Shorts Yet"
+                    : "No Liked Content Yet"}
             </h3>
 
             <p>
               {activeTab === "liked"
-                ? "Videos you like will appear here."
-                : "Your creative journey starts here."}
+                ? "Videos and Shorts you like will appear here."
+                : activeTab === "posts"
+                  ? "Share a photo or moment with your community."
+                  : activeTab === "shorts"
+                    ? "Your published Shorts will appear here."
+                    : "Your published videos will appear here."}
             </p>
 
             {activeTab !== "liked" && (
               <Link href="/create">
-                Upload Your First Video
+                {activeTab === "posts" ? "Create Your First Post" : "Upload Your First Video"}
               </Link>
             )}
 
