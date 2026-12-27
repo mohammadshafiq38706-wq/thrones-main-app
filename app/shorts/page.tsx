@@ -239,7 +239,9 @@ function ShortsContent() {
       return;
     }
 
-    const rows = data || [];
+    const rows = (data || []).filter(
+      (video) => !!video.user_id && !!video.video_url
+    );
 
     const ids = rows.map((v) => v.id);
 
@@ -291,14 +293,16 @@ function ShortsContent() {
         : Promise.resolve({ data: [] }),
     ]);
 
-    const formatted: Video[] = rows.map((v) => {
+    const formatted: Video[] = rows
+      .filter((video) => profiles.data?.some((profile: any) => profile.id === video.user_id))
+      .map((v) => {
       const profile = profiles.data?.find((p: any) => p.id === v.user_id);
 
       return {
         ...v,
 
         creator:
-          profile?.display_name || profile?.username || "THRONES Creator",
+          profile?.display_name || profile?.username || "Creator",
 
         avatar: profile?.avatar_url || null,
 
