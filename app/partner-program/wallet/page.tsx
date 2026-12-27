@@ -1,7 +1,7 @@
 "use client";
 import { useEffect,useState } from "react";
 import Link from "next/link";
-import { supabase } from "../../../lib/supabase";
+import { supabase } from "../../lib/supabase";
 import "./wallet.css";
 type Wallet={wallet_type:string;balance:number;lifetime_earned:number;lifetime_paid:number};
 export default function PartnerWalletPage(){
