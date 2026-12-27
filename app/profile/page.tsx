@@ -543,6 +543,3 @@ export default function ProfilePage() {
     </main>
   );
 }
-.profile-partner-highlight .highlight-ring{border-color:#d8aa52;background:linear-gradient(145deg,#352817,#171d2d);box-shadow:0 0 18px rgba(216,170,82,.14)}
-.profile-partner-highlight .highlight-ring b{color:#f0c66e;background:rgba(216,170,82,.12)}
-.profile-partner-highlight small{color:#e8c77f}
