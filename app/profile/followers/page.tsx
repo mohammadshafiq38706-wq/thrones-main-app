@@ -19,6 +19,7 @@ export default function FollowersPage() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -98,6 +99,11 @@ export default function FollowersPage() {
     finally { setBusyId(""); }
   }
 
+  const filteredPeople = people.filter((person) => {
+    const query = search.trim().toLowerCase();
+    return !query || (person.display_name || "").toLowerCase().includes(query) || (person.username || "").toLowerCase().includes(query);
+  });
+
   return <main className="th-follow-list-page">
     <header className="th-follow-list-header">
       <Link href={viewerId === targetId ? "/profile" : `/user/${targetId}`} className="th-follow-back" aria-label="Back">←</Link>
@@ -105,8 +111,9 @@ export default function FollowersPage() {
       <span className="th-follow-count">{people.length.toLocaleString()}</span>
     </header>
     {error && <div className="th-follow-error">{error}</div>}
-    {loading ? <div className="th-follow-state"><i />Loading followers…</div> : !people.length ? <div className="th-follow-empty"><b>♧</b><h2>No followers yet</h2><p>When people follow this creator, they will appear here.</p></div> :
-      <section className="th-follow-list">{people.map((person) => {
+    {!loading && people.length > 0 && <div className="th-follow-search"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or username" aria-label="Search people" /></div>}
+    {loading ? <div className="th-follow-state"><i />Loading followers…</div> : !filteredPeople.length ? <div className="th-follow-empty"><b>♧</b><h2>{search ? "No matching people" : "No followers yet"}</h2><p>{search ? "Try another name or username." : "When people follow this creator, they will appear here."}</p></div> :
+      <section className="th-follow-list">{filteredPeople.map((person) => {
         const followed = followingIds.includes(person.id); const pending = pendingIds.includes(person.id);
         return <article className="th-follow-person" key={person.id}>
           <Link href={`/user/${person.id}`} className="th-follow-person-link">
