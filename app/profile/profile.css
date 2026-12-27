@@ -1155,3 +1155,177 @@
     min-height: 42px;
   }
 }
+
+
+/* =====================================================
+   THRONES PROFILE — Premium creator identity refresh
+   ===================================================== */
+.th-profile-page{
+  min-height:100dvh;
+  background:
+    radial-gradient(ellipse at 50% -8%,rgba(139,124,255,.20),transparent 38%),
+    radial-gradient(ellipse at 100% 35%,rgba(99,230,190,.055),transparent 32%),
+    #090D18;
+}
+.th-profile-header{
+  position:sticky;top:0;z-index:20;height:62px;
+  background:rgba(9,13,24,.86);
+  border-bottom:1px solid rgba(152,165,188,.13);
+  backdrop-filter:blur(20px) saturate(150%);
+  -webkit-backdrop-filter:blur(20px) saturate(150%);
+}
+.th-profile-logo{font-size:19px;letter-spacing:2.5px;font-weight:950;text-decoration:none;color:#F4F7FF}
+.th-profile-logo span{color:#8B7CFF}
+.profile-partner-top{box-shadow:0 5px 18px rgba(226,181,91,.10)}
+.th-profile-header-actions{gap:10px}
+.th-settings-btn{
+  width:38px;height:38px;display:grid;place-items:center;border-radius:12px;
+  border:1px solid rgba(152,165,188,.18);background:#151F31;color:#DCE3F1;
+}
+.social-profile{
+  max-width:900px;margin:18px auto 0;padding:clamp(18px,3vw,30px);
+  border:1px solid rgba(139,124,255,.20);border-radius:26px;
+  background:
+    radial-gradient(circle at 94% 0%,rgba(139,124,255,.17),transparent 33%),
+    linear-gradient(145deg,rgba(21,31,49,.97),rgba(12,19,32,.97));
+  box-shadow:0 20px 55px rgba(0,0,0,.25);
+  overflow:hidden;
+}
+.social-profile-identity{grid-template-columns:158px 1fr;gap:30px}
+.social-profile-avatar-ring{
+  width:144px;height:144px;padding:4px;
+  background:conic-gradient(from 20deg,#63E6BE,#8B7CFF,#E8C77F,#63E6BE);
+  box-shadow:0 0 0 7px rgba(139,124,255,.07),0 12px 32px rgba(0,0,0,.28);
+}
+.social-profile-avatar{border:4px solid #111A2B}
+.social-avatar-placeholder{background:linear-gradient(145deg,#30285D,#142A37);font-size:48px}
+.social-profile-stats{gap:8px}
+.social-profile-stats>a,.social-profile-stats>div{
+  min-height:70px;justify-content:center;border:1px solid rgba(152,165,188,.13);
+  border-radius:15px;background:rgba(9,13,24,.28);
+}
+.social-profile-stats strong{font-size:22px;letter-spacing:-.5px}
+.social-profile-stats span{font-size:11px;letter-spacing:.2px}
+.social-profile-stats>a:hover{border-color:rgba(99,230,190,.4);background:rgba(99,230,190,.06)}
+.social-profile-bio{margin:20px 0 0 2px}
+.social-profile-bio h1{font-size:clamp(20px,3vw,25px);letter-spacing:-.6px}
+.social-profile-handle{color:#AFA8E8}
+.social-profile-handle b{color:#63E6BE}
+.social-profile-description{max-width:650px;color:#C4CDDC;line-height:1.7}
+.social-profile-public{
+  display:inline-flex;align-items:center;gap:6px;margin-top:3px;
+  color:#AFA8FF;font-weight:750;
+}
+.social-profile-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:21px 0}
+.social-profile-actions a,.social-profile-actions button{
+  min-height:44px;border-radius:12px;border-color:rgba(152,165,188,.17);
+  background:rgba(31,43,65,.9);font-size:12px;
+}
+.social-profile-actions .social-edit-profile{
+  background:linear-gradient(110deg,#8B7CFF,#7062E8);border-color:transparent;
+  box-shadow:0 8px 22px rgba(139,124,255,.20);
+}
+.social-profile-actions .social-share-profile:hover,.social-profile-actions .social-profile-settings:hover{
+  border-color:rgba(99,230,190,.42);background:rgba(99,230,190,.09);
+}
+.profile-highlights{gap:25px;padding:5px 2px 8px}
+.profile-highlight{min-width:68px;gap:8px}
+.highlight-ring{
+  width:64px;height:64px;padding:2px;
+  border:1px solid rgba(139,124,255,.55);
+  background:linear-gradient(145deg,rgba(139,124,255,.20),rgba(21,31,49,.96));
+  box-shadow:0 6px 18px rgba(0,0,0,.18);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.highlight-ring b{background:rgba(139,124,255,.13);color:#D0CAFF}
+.profile-highlight:hover .highlight-ring{
+  transform:translateY(-3px);border-color:rgba(99,230,190,.7);
+  box-shadow:0 9px 22px rgba(99,230,190,.10);
+}
+.profile-highlight small{font-size:10px;color:#B7C2D5}
+.th-profile-page .th-profile-content{
+  max-width:1040px;margin:23px auto 0;padding:0 20px calc(125px + env(safe-area-inset-bottom));
+}
+.th-profile-page .th-profile-tabs{
+  border:1px solid rgba(152,165,188,.14);border-radius:15px;
+  padding:4px;margin:0 0 16px;gap:4px;
+  background:rgba(17,26,43,.90);
+  box-shadow:0 10px 28px rgba(0,0,0,.16);
+}
+.th-profile-page .th-profile-tabs button{
+  min-height:43px;border:0;border-radius:11px;color:#9EABC0;
+  background:transparent;font-size:12px;
+}
+.th-profile-page .th-profile-tabs button.active{
+  color:#F4F7FF;background:linear-gradient(110deg,rgba(139,124,255,.27),rgba(99,230,190,.08));
+  box-shadow:inset 0 0 0 1px rgba(139,124,255,.27);
+}
+.th-profile-page .th-profile-grid{gap:12px}
+.th-profile-page .th-profile-grid .th-video-card{
+  border:1px solid rgba(152,165,188,.13);border-radius:14px;
+  background:linear-gradient(155deg,#17243A,#101827);
+  box-shadow:0 8px 22px rgba(0,0,0,.14);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.th-profile-page .th-profile-grid .th-video-card:hover{
+  transform:translateY(-3px);border-color:rgba(139,124,255,.42);
+  box-shadow:0 14px 30px rgba(0,0,0,.24);
+}
+.th-profile-page .th-profile-grid .th-video-thumb{background:#080D17}
+.th-profile-page .th-profile-grid .th-video-info{padding:10px 11px 12px}
+.th-profile-page .th-profile-grid .th-video-info h3{font-size:12px;line-height:1.45}
+.th-profile-page .th-profile-grid .th-video-info span{font-size:10px;color:#9AA8BF}
+.th-profile-page .th-empty-content{
+  border:1px solid rgba(139,124,255,.2);border-radius:20px;
+  background:radial-gradient(circle at 50% 0%,rgba(139,124,255,.14),transparent 55%),#111A2B;
+  padding:34px 20px;
+}
+.th-profile-page .th-empty-content h3{color:#F4F7FF}
+.th-profile-page .th-empty-content p{color:#AAB6CA;line-height:1.6}
+.th-profile-page .th-empty-content a,.th-profile-page .th-empty-content button{
+  border-radius:11px;padding:12px 17px;font-weight:850;
+}
+@media(max-width:700px){
+  .th-profile-header{height:58px;padding-inline:13px}
+  .th-profile-logo{font-size:17px;letter-spacing:2px}
+  .social-profile{
+    width:calc(100% - 20px);margin:12px auto 0;padding:17px 15px 13px;
+    border-radius:21px;
+  }
+  .social-profile-identity{grid-template-columns:100px 1fr;gap:13px}
+  .social-profile-avatar-ring{width:94px;height:94px;padding:3px}
+  .social-profile-avatar{border-width:3px}
+  .social-avatar-placeholder{font-size:34px}
+  .social-profile-stats{gap:5px}
+  .social-profile-stats>a,.social-profile-stats>div{min-height:58px;border-radius:11px;gap:3px}
+  .social-profile-stats strong{font-size:16px}
+  .social-profile-stats span{font-size:9px}
+  .social-profile-bio{margin-top:15px}
+  .social-profile-bio h1{font-size:19px}
+  .social-profile-description{font-size:12px}
+  .social-profile-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:15px 0}
+  .social-profile-actions a,.social-profile-actions button{min-height:41px;font-size:11px}
+  .social-profile-actions .social-profile-settings{min-height:41px}
+  .profile-highlights{gap:17px;padding:3px 1px 4px}
+  .profile-highlight{min-width:59px}
+  .highlight-ring{width:55px;height:55px}
+  .th-profile-page .th-profile-content{
+    width:100%;margin:17px auto 0;padding:0 10px calc(125px + env(safe-area-inset-bottom));
+  }
+  .th-profile-page .th-profile-tabs{border-radius:12px;margin-bottom:12px}
+  .th-profile-page .th-profile-tabs button{min-height:42px;font-size:10px;gap:4px}
+  .th-profile-page .th-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .th-profile-page .th-profile-grid .th-video-card{border:1px solid rgba(152,165,188,.12);border-radius:11px}
+  .th-profile-page .th-profile-grid .th-video-thumb{aspect-ratio:16/10}
+  .th-profile-page .th-profile-grid .th-profile-short-card .th-video-thumb{aspect-ratio:9/14}
+  .th-profile-page .th-profile-grid .th-profile-social-card .th-video-thumb{aspect-ratio:1/1}
+  .th-profile-page .th-profile-grid .th-video-info{padding:7px 7px 9px}
+  .th-profile-page .th-profile-grid .th-video-info h3{font-size:10px}
+}
+@media(max-width:360px){
+  .social-profile-identity{grid-template-columns:84px 1fr;gap:9px}
+  .social-profile-avatar-ring{width:80px;height:80px}
+  .social-profile-stats strong{font-size:14px}
+  .social-profile-stats span{font-size:8px}
+  .profile-highlights{gap:12px}
+}
