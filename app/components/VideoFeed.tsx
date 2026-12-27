@@ -55,9 +55,17 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
       // Show both regular videos and Shorts in the home feed; each gets its own layout and destination.
       const rows = (data || []).filter((video) => Boolean(video.user_id) && Boolean(video.video_url));
       const userIds = [...new Set(rows.map((video) => video.user_id))];
-      const { data: profileRows } = userIds.length
+      const { data: profileRows, error: profilesError } = userIds.length
         ? await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id", userIds)
-        : { data: [] };
+        : { data: [], error: null };
+
+      if (profilesError) {
+        if (active) {
+          setError("Creator details load nahi ho sake. Dobara try karein.");
+          setLoading(false);
+        }
+        return;
+      }
 
       const profiles = new Map((profileRows || []).map((profile) => [profile.id, profile]));
       // Do not display demo/orphan rows without a real creator profile.
