@@ -235,8 +235,8 @@ function ShortsContent() {
       ]);
       if (!statusResult.error) setPartnerStatus((statusResult.data as string | null) || null);
       if (!walletResult.error && Array.isArray(walletResult.data)) {
-        const viewerWallet = walletResult.data.find((wallet: { wallet_type: string; balance: number }) => wallet.wallet_type === "viewer_rewards");
-        setPartnerViewerBalance(Number(viewerWallet?.balance || 0));
+        const viewerWallet = walletResult.data.find((wallet: { wallet_type: string; pending_balance?: number }) => wallet.wallet_type === "viewer_rewards");
+        setPartnerViewerBalance(Number(viewerWallet?.pending_balance || 0));
       }
     }
 
@@ -677,12 +677,12 @@ function ShortsContent() {
       if (partnerStatus === "approved") {
         const { data: walletData, error: walletError } = await supabase.rpc("get_thrones_reward_wallets");
         if (!walletError && Array.isArray(walletData)) {
-          const viewerWallet = walletData.find((wallet: { wallet_type: string; balance: number }) => wallet.wallet_type === "viewer_rewards");
-          const nextBalance = Number(viewerWallet?.balance || 0);
+          const viewerWallet = walletData.find((wallet: { wallet_type: string; pending_balance?: number }) => wallet.wallet_type === "viewer_rewards");
+          const nextBalance = Number(viewerWallet?.pending_balance || 0);
           const earned = Math.max(0, nextBalance - partnerViewerBalance);
           setPartnerViewerBalance(nextBalance);
           if (earned > 0) {
-            setPartnerEarnToast(`+${new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(earned)} earned`);
+            setPartnerEarnToast(`+${new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(earned)} pending verification`);
             window.setTimeout(() => setPartnerEarnToast(""), 2600);
           }
         }
@@ -853,7 +853,7 @@ function ShortsContent() {
                   <span className="partner-short-live-icon">♛</span>
                   <span className="partner-short-live-copy">
                     <strong>{partnerStatus === "approved" ? new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(partnerViewerBalance) : "THRONES Partner"}</strong>
-                    <small>{partnerStatus === "approved" ? "VIEWER EARNINGS · LIVE" : partnerStatus === "pending" ? "APPLICATION REVIEW" : "EARN ON VALID SHORTS"}</small>
+                    <small>{partnerStatus === "approved" ? "PENDING REWARDS · LIVE" : partnerStatus === "pending" ? "APPLICATION REVIEW" : "EARN ON VALID SHORTS"}</small>
                   </span>
                   <span className="partner-short-live-dot" />
                 </Link>
