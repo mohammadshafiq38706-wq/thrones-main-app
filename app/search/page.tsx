@@ -134,7 +134,28 @@ export default function SearchPage() {
       creatorQuery,
     ]);
 
-    let foundVideos = videoResult.data || [];
+    if (videoResult.error || creatorResult.error) {
+      setVideos([]);
+      setCreators([]);
+      setLoading(false);
+      return;
+    }
+
+    const videoRows = (videoResult.data || []).filter((item) => Boolean(item.user_id));
+    const creatorIds = [...new Set(videoRows.map((item) => item.user_id))];
+    const { data: videoCreators, error: videoCreatorsError } = creatorIds.length
+      ? await supabase.from("profiles").select("id").in("id", creatorIds)
+      : { data: [], error: null };
+
+    if (videoCreatorsError) {
+      setVideos([]);
+      setCreators([]);
+      setLoading(false);
+      return;
+    }
+
+    const validCreatorIds = new Set((videoCreators || []).map((creator) => creator.id));
+    let foundVideos = videoRows.filter((item) => validCreatorIds.has(item.user_id));
 
     if (selectedCategory !== "All") {
       foundVideos = foundVideos.filter(
