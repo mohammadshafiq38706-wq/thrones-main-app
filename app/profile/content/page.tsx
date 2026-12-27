@@ -103,10 +103,7 @@ export default function CreatorContentPage() {
           const objectParts = parsed.pathname.slice(markerIndex + marker.length).split("/");
           const bucket = objectParts.shift() || "";
           const objectPath = decodeURIComponent(objectParts.join("/"));
-        if (match) {
-          const bucket = match[1];
-          const objectPath = decodeURIComponent(match[2]);
-          if (objectPath.startsWith(`${userId}/`)) {
+          if (bucket && objectPath.startsWith(`${userId}/`)) {
             const { error: storageError } = await supabase.storage.from(bucket).remove([objectPath]);
             if (storageError) cleanupWarning = " The media file could not be removed from storage.";
           }
