@@ -3098,3 +3098,57 @@ input, textarea, select { color-scheme: dark; }
  .home-story-progress{top:max(10px,env(safe-area-inset-top))}
  .home-story-viewer-top{top:calc(max(10px,env(safe-area-inset-top)) + 9px);padding:13px 15px 17px}
 }
+
+
+/* HOME PAGE LAYOUT SAFETY — scoped overrides; legacy shared styles remain untouched */
+.app{
+  min-height:100svh;
+  overflow-x:clip;
+  overflow-y:visible;
+  padding-bottom:calc(96px + env(safe-area-inset-bottom));
+}
+.home-intro,
+.home-stories-section,
+.home-discovery,
+.home-feed-heading,
+.video-section{
+  min-width:0;
+}
+.categories{
+  width:min(1180px,100%);
+  padding-inline:20px;
+  gap:10px;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.category{
+  min-height:40px;
+  white-space:nowrap;
+}
+.video-section{
+  width:min(1180px,100%);
+  margin:24px auto 44px;
+  padding-inline:20px;
+}
+.video-heading{gap:12px}
+.video-heading h2{color:#F4F7FF}
+.video-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.video-card{min-width:0;border-color:rgba(244,247,255,.1);background:linear-gradient(145deg,#18243A,#111A2B)}
+.video-thumbnail{height:auto;aspect-ratio:16/9}
+.video-thumbnail video{display:block;width:100%;height:100%;object-fit:contain;background:#050811}
+.video-details{min-width:0;overflow-wrap:anywhere}
+.video-details h3 a{color:#F4F7FF;text-decoration:none}
+.video-actions a,.video-actions button{min-height:38px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid rgba(244,247,255,.12);border-radius:9px;padding:8px 12px;background:#0D1524;color:#C7C0FF;font-size:12px}
+.video-feed-message{padding:22px;border:1px solid rgba(244,247,255,.1);border-radius:16px;background:#121B2D;color:#AAB5C9}
+.video-feed-message a{color:#C7C0FF}
+@media(max-width:700px){
+  .categories{width:100%;padding-inline:13px;margin:18px auto 22px}
+  .video-section{width:100%;padding-inline:13px;margin:18px auto 32px}
+  .video-heading{margin-bottom:15px}
+  .video-heading h2{font-size:21px}
+  .video-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .video-card{border-radius:15px}
+  .video-info{padding:13px;gap:10px}
+  .video-actions{padding:0 13px 13px;gap:7px}
+  .video-actions a,.video-actions button{flex:1}
+}
