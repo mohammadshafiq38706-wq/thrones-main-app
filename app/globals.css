@@ -3224,3 +3224,10 @@ input, textarea, select { color-scheme: dark; }
 .profile-partner-highlight .highlight-ring{border-color:#d8aa52;background:linear-gradient(145deg,#352817,#171d2d);box-shadow:0 0 18px rgba(216,170,82,.14)}
 .profile-partner-highlight .highlight-ring b{color:#f0c66e;background:rgba(216,170,82,.12)}
 .profile-partner-highlight small{color:#e8c77f}
+
+/* Partner Program shortcuts relocated to the top bars */
+.home-partner-top,.profile-partner-top{display:flex;align-items:center;justify-content:center;gap:5px;text-decoration:none;color:#F4D58D;background:linear-gradient(135deg,rgba(151,105,35,.28),rgba(30,35,55,.9));border:1px solid rgba(226,181,91,.52);border-radius:999px;padding:7px 10px;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+.home-partner-top span,.profile-partner-top span{font-size:16px;color:#F2CB78;line-height:1}.home-partner-top small,.profile-partner-top small{font-size:10px;font-weight:800;letter-spacing:.2px}
+.home-partner-promo{display:none!important}
+.th-profile-brand-row{display:flex;align-items:center;gap:13px;min-width:0}
+@media(max-width:600px){.home-partner-top,.profile-partner-top{padding:6px 8px;gap:4px}.home-partner-top small,.profile-partner-top small{font-size:9px}.th-profile-brand-row{gap:10px}}
