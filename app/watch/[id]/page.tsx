@@ -151,13 +151,20 @@ export default function WatchPage() {
 
       setVideo(videoData as Video);
 
-      const { data: creatorData } = await supabase
+      const { data: creatorData, error: creatorError } = await supabase
         .from("profiles")
         .select("*")
         .eq("id", videoData.user_id)
         .maybeSingle();
 
-      setCreator(creatorData as Profile | null);
+      // A published video without a readable creator profile must not be presented as a valid upload.
+      if (creatorError || !creatorData) {
+        setVideo(null);
+        setCreator(null);
+        return;
+      }
+
+      setCreator(creatorData as Profile);
 
       const { count: totalLikes } = await supabase
         .from("video_likes")
@@ -197,14 +204,28 @@ export default function WatchPage() {
 
       await loadComments(currentUserId);
 
-      const { data: relatedData } = await supabase
+      const { data: relatedData, error: relatedError } = await supabase
         .from("videos")
         .select("*")
         .eq("status", "published")
         .neq("id", videoId)
+        .not("user_id", "is", null)
+        .not("video_url", "is", null)
         .limit(10);
 
-      setRelatedVideos((relatedData || []) as Video[]);
+      if (relatedError || !relatedData?.length) {
+        setRelatedVideos([]);
+      } else {
+        const relatedUserIds = [...new Set(relatedData.map((item) => item.user_id).filter(Boolean))];
+        const { data: relatedProfiles, error: relatedProfilesError } = await supabase
+          .from("profiles")
+          .select("id")
+          .in("id", relatedUserIds);
+        const validCreatorIds = new Set((relatedProfiles || []).map((item) => item.id));
+        setRelatedVideos(relatedProfilesError
+          ? []
+          : (relatedData.filter((item) => validCreatorIds.has(item.user_id)) as Video[]));
+      }
     } catch (error) {
       console.error("Video loading error:", error);
     } finally {
@@ -251,17 +272,22 @@ export default function WatchPage() {
 
       const commentIds = rows.map((item) => item.id);
 
-      const { data: profiles } = await supabase
+      const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
         .select("*")
         .in("id", userIds);
 
-      const { data: commentLikes } = await supabase
+      const { data: commentLikes, error: commentLikesError } = await supabase
         .from("video_comment_likes")
         .select("comment_id,user_id")
         .in("comment_id", commentIds);
 
-      const finalComments: Comment[] = rows.map((item) => {
+      if (profilesError || commentLikesError) {
+        throw profilesError || commentLikesError;
+      }
+
+      const readableUserIds = new Set((profiles || []).map((profile) => profile.id));
+      const finalComments: Comment[] = rows.filter((item) => readableUserIds.has(item.user_id)).map((item) => {
         const profile = profiles?.find(
           (p) => p.id === item.user_id
         );
