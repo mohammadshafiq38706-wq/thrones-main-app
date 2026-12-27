@@ -26,7 +26,7 @@ type Video = {
   is_short: boolean;
 };
 
-type Tab = "posts" | "shorts" | "liked";
+type Tab = "posts" | "videos" | "shorts" | "liked";
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -283,20 +283,22 @@ export default function ProfilePage() {
   const displayName =
     profile.display_name || "THRONES User";
 
-  const posts = videos.filter(
-    (video) => !video.is_short
-  );
+  const posts = socialPosts;
+
+  const regularVideos = videos.filter((video) => !video.is_short);
 
   const shorts = videos.filter(
     (video) => video.is_short
   );
 
   const visibleVideos =
-    activeTab === "posts"
-      ? posts
+    activeTab === "videos"
+      ? regularVideos
       : activeTab === "shorts"
         ? shorts
-        : likedVideos;
+        : activeTab === "liked"
+          ? likedVideos
+          : [];
 
   return (
     <main className="th-profile-page">
@@ -334,7 +336,7 @@ export default function ProfilePage() {
             )}
           </div>
           <div className="social-profile-stats">
-            <div><strong>{(posts.length + socialPosts.length).toLocaleString()}</strong><span>posts</span></div>
+            <div><strong>{posts.length.toLocaleString()}</strong><span>posts</span></div>
             <Link href="/profile/followers"><strong>{followers.toLocaleString()}</strong><span>followers</span></Link>
             <Link href="/profile/following"><strong>{following.toLocaleString()}</strong><span>following</span></Link>
           </div>
@@ -400,6 +402,13 @@ export default function ProfilePage() {
             onClick={() => setActiveTab("posts")}
           >
             <span aria-hidden="true">▦</span> Posts
+          </button>
+
+          <button
+            className={activeTab === "videos" ? "active" : ""}
+            onClick={() => setActiveTab("videos")}
+          >
+            <span aria-hidden="true">▶</span> Videos
           </button>
 
           <button
