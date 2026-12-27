@@ -141,6 +141,7 @@ export default function WatchPage() {
         .from("videos")
         .select("*")
         .eq("id", videoId)
+        .eq("status", "published")
         .single();
 
       if (error || !videoData) {
