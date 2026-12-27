@@ -352,6 +352,7 @@ export default function ProfilePage() {
         <div className="social-profile-actions">
           <Link href="/profile/edit" className="social-edit-profile">Edit profile</Link>
           <button type="button" onClick={shareProfile} disabled={sharing} className="social-share-profile">{sharing ? "Sharing…" : "Share profile"}</button>
+          <Link href="/creator-studio/analytics" className="social-share-profile" aria-label="Open Creator Analytics">▥ Analytics</Link>
           <Link href="/profile/settings" className="social-profile-settings" aria-label="Profile settings">⚙</Link>
         </div>
 
