@@ -253,7 +253,7 @@ function ShortsContent() {
             .from("profiles")
             .select("id,username,display_name,avatar_url")
             .in("id", userIds)
-        : Promise.resolve({ data: [] }),
+        : Promise.resolve({ data: [], error: null }),
 
       ids.length
         ? supabase
