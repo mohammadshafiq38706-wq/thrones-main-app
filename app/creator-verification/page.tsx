@@ -56,7 +56,7 @@ export default function CreatorVerificationPage() {
           <button type="button" className={`cv-plan ${plan === "weekly" ? "selected" : ""}`} onClick={() => setPlan("weekly")} aria-pressed={plan === "weekly"}>
             <span className="cv-radio" /><span className="cv-plan-copy"><b>Weekly</b><small>{plans.weekly.note}</small></span><strong>₹59<small>/wk</small></strong>
           </button>
-          <button type="button" className={`cv-plan ${plan === "monthly" ? "selected" : ""}` onClick={() => setPlan("monthly")} aria-pressed={plan === "monthly"}>
+          <button type="button" className={`cv-plan ${plan === "monthly" ? "selected" : ""}`} onClick={() => setPlan("monthly")} aria-pressed={plan === "monthly"}>
             <span className="cv-radio" /><span className="cv-plan-copy"><b>Monthly</b><small>{plans.monthly.note}</small></span><strong>₹199<small>/mo</small></strong>
           </button>
           <button type="button" className={`cv-plan ${plan === "yearly" ? "selected" : ""}`} onClick={() => setPlan("yearly")} aria-pressed={plan === "yearly"}>
