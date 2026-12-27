@@ -154,6 +154,11 @@ export default function Home() {
             ⌕ Search
           </Link>
 
+          {/* PARTNER PROGRAM — top shortcut beside notifications */}
+          <Link href="/partner-program" className="home-partner-top" aria-label="THRONES Partner Program">
+            <span>♛</span><small>Partner</small>
+          </Link>
+
           {/* NOTIFICATION BELL */}
           <NotificationBell />
 
@@ -232,15 +237,6 @@ export default function Home() {
       <section className="home-feed-heading">
         <div><span>MADE FOR DISCOVERY</span><h2>Latest videos</h2></div>
         <Link href="/explore">Explore feed ↗</Link>
-      </section>
-
-      {/* THRONES PARTNER PROGRAM */}
-      <section className="home-partner-promo">
-        <Link href="/partner-program" className="home-partner-card">
-          <span className="home-partner-crown">♛</span>
-          <span className="home-partner-copy"><small>WATCH · CREATE · EARN</small><strong>THRONES Partner Program</strong><em>Everyone can join · Explore rewards</em></span>
-          <b>↗</b>
-        </Link>
       </section>
 
       {/* VIDEO FEED */}
