@@ -18,9 +18,10 @@ create table if not exists private.viewer_reward_valid_views (
   watch_duration numeric(10,2) not null,
   viewed_at timestamptz not null default now(),
   valid_flag boolean not null default true,
-  reward_amount numeric(18,6) not null default 0.010000,
-  unique(user_id, reel_id, ((viewed_at at time zone 'Asia/Kolkata')::date))
+  reward_amount numeric(18,6) not null default 0.010000
 );
+create unique index if not exists viewer_reward_valid_views_daily_unique
+  on private.viewer_reward_valid_views(user_id, reel_id, ((viewed_at at time zone 'Asia/Kolkata')::date));
 create index if not exists viewer_reward_views_user_time_idx on private.viewer_reward_valid_views(user_id, viewed_at desc);
 
 create table if not exists private.viewer_reward_ledger (
