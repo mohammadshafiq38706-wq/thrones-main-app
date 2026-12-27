@@ -203,7 +203,14 @@ export default function Home() {
 
       {activeStory && <div className="home-story-viewer" onClick={() => setActiveStory(null)}>
         <section className="home-story-viewer-card" onClick={(event) => event.stopPropagation()}>
-          <div className="home-story-viewer-top"><span>{activeStory.creator}</span><button type="button" onClick={() => setActiveStory(null)}>×</button></div>
+          <div className="home-story-progress"><span /></div>
+          <div className="home-story-viewer-top">
+            <div className="home-story-owner">
+              <span className="home-story-owner-avatar">{activeStory.avatar_url ? <img src={activeStory.avatar_url} alt="" /> : activeStory.creator.charAt(0).toUpperCase()}</span>
+              <span><strong>{activeStory.creator}</strong><small>THRONES STORY · 24H</small></span>
+            </div>
+            <button type="button" aria-label="Close story" onClick={() => setActiveStory(null)}>×</button>
+          </div>
           {activeStory.media_type === "video" ? <video src={activeStory.media_url} autoPlay controls playsInline onEnded={() => setActiveStory(null)} /> : <img src={activeStory.media_url} alt={activeStory.caption || "Story"} />}
           {activeStory.caption && <p>{activeStory.caption}</p>}
         </section>
