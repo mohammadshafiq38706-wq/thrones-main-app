@@ -139,6 +139,9 @@ function ShortsContent() {
   const [videos, setVideos] = useState<Video[]>([]);
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState("");
+  const [partnerStatus, setPartnerStatus] = useState<string | null>(null);
+  const [partnerViewerBalance, setPartnerViewerBalance] = useState(0);
+  const [partnerEarnToast, setPartnerEarnToast] = useState("");
 
   const [commentVideo, setCommentVideo] = useState("");
   const [comments, setComments] = useState<Comment[]>([]);
@@ -225,6 +228,17 @@ function ShortsContent() {
     const uid = auth.user?.id || "";
 
     setUserId(uid);
+    if (uid) {
+      const [statusResult, walletResult] = await Promise.all([
+        supabase.rpc("get_thrones_partner_status"),
+        supabase.rpc("get_thrones_reward_wallets"),
+      ]);
+      if (!statusResult.error) setPartnerStatus((statusResult.data as string | null) || null);
+      if (!walletResult.error && Array.isArray(walletResult.data)) {
+        const viewerWallet = walletResult.data.find((wallet: { wallet_type: string; balance: number }) => wallet.wallet_type === "viewer_rewards");
+        setPartnerViewerBalance(Number(viewerWallet?.balance || 0));
+      }
+    }
 
     const { data, error } = await supabase
       .from("videos")
@@ -660,6 +674,19 @@ function ShortsContent() {
 
     if (data === true) {
       setVideos((previous) => previous.map((item) => item.id === videoId ? { ...item, views: Number(item.views || 0) + 1 } : item));
+      if (partnerStatus === "approved") {
+        const { data: walletData, error: walletError } = await supabase.rpc("get_thrones_reward_wallets");
+        if (!walletError && Array.isArray(walletData)) {
+          const viewerWallet = walletData.find((wallet: { wallet_type: string; balance: number }) => wallet.wallet_type === "viewer_rewards");
+          const nextBalance = Number(viewerWallet?.balance || 0);
+          const earned = Math.max(0, nextBalance - partnerViewerBalance);
+          setPartnerViewerBalance(nextBalance);
+          if (earned > 0) {
+            setPartnerEarnToast(`+${new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(earned)} earned`);
+            window.setTimeout(() => setPartnerEarnToast(""), 2600);
+          }
+        }
+      }
     }
   }
 
@@ -822,7 +849,15 @@ function ShortsContent() {
               {/* VIDEO */}
 
               <div className="short-video-container">
-                <Link href="/viewer-rewards" className="vr-reel-coin" aria-label="Open Viewer Rewards"><b>₹</b><small>Earn on valid view</small></Link>
+                <Link href="/partner-program" className="partner-short-live" aria-label="Open THRONES Partner Program">
+                  <span className="partner-short-live-icon">♛</span>
+                  <span className="partner-short-live-copy">
+                    <strong>{partnerStatus === "approved" ? new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(partnerViewerBalance) : "THRONES Partner"}</strong>
+                    <small>{partnerStatus === "approved" ? "VIEWER EARNINGS · LIVE" : partnerStatus === "pending" ? "APPLICATION REVIEW" : "EARN ON VALID SHORTS"}</small>
+                  </span>
+                  <span className="partner-short-live-dot" />
+                </Link>
+                {partnerEarnToast && <div className="partner-short-earned" role="status">✦ {partnerEarnToast}</div>}
                 <video
                   ref={(el) => {
                     videoRefs.current[video.id] = el;
