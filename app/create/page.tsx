@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
 import BottomNavigation from "../components/BottomNavigation";
+import "./create.css";
 
 type CreateMode = "post" | "story" | "reel" | "video";
 type SelectedMusic = { id: string; title: string; artist: string; audio_url: string };
