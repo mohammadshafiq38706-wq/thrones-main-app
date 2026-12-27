@@ -78,10 +78,11 @@ export default function CreatePage() {
     });
   }
 
-  async function publish() {
+  async function publish(saveAsDraft = false) {
     if (loading) return;
     setMessage("");
     if (!file) { setMessage("Choose a photo or video to continue."); return; }
+    if (saveAsDraft && mode !== "reel" && mode !== "video") { setMessage("Drafts are available for videos and Reels."); return; }
     if ((mode === "reel" || mode === "video") && !title.trim()) { setMessage("Add a title before publishing."); return; }
     if (mode === "reel") {
       if (!file.type.startsWith("video/")) { setMessage("Choose a video for your Reel."); return; }
@@ -119,7 +120,7 @@ export default function CreatePage() {
       const mediaUrl = publicData.publicUrl;
       const mediaType = file.type.startsWith("video/") ? "video" : "image";
 
-      setMessage("Publishing...");
+      setMessage(saveAsDraft ? "Saving draft..." : "Publishing...");
       if (mode === "post") {
         const { error } = await supabase.from("social_posts").insert({ user_id: user.id, caption: caption.trim(), media_url: mediaUrl, media_type: mediaType });
         if (error) throw error;
@@ -132,14 +133,14 @@ export default function CreatePage() {
       } else {
         const { error } = await supabase.from("videos").insert({
           user_id: user.id, title: title.trim(), description: caption.trim(), video_url: mediaUrl,
-          thumbnail_url: null, category, status: "published", is_short: mode === "reel",
+          thumbnail_url: null, category, status: saveAsDraft ? "draft" : "published", is_short: mode === "reel",
           music_track_id: mode === "reel" ? selectedMusic?.id || null : null,
           music_title: mode === "reel" ? selectedMusic?.title || "Original Audio" : "",
           music_artist: mode === "reel" ? selectedMusic?.artist || "" : "",
           music_url: mode === "reel" ? selectedMusic?.audio_url || "" : "",
         });
         if (error) throw error;
-        setMessage(mode === "reel" ? "Your Reel is published!" : "Your video is published!");
+        setMessage(saveAsDraft ? "Draft saved privately in Creator Studio." : mode === "reel" ? "Your Reel is published!" : "Your video is published!");
       }
       uploadedBucket = null;
       uploadedPath = null;
@@ -206,7 +207,8 @@ export default function CreatePage() {
 
           {message && <div className={message.includes("published") || message.includes("live") || message.includes("shared") ? "social-create-message success" : "social-create-message"}>{message}</div>}
           <div className="social-create-footer"><span>{mode === "story" ? "Visible for 24 hours" : mode === "post" ? "Shared with your community" : "Ready when you are"}</span>
-            <button type="button" disabled={loading || !file} onClick={publish}>{loading ? "Publishing…" : mode === "story" ? "Share story ↗" : mode === "post" ? "Share post ↗" : mode === "reel" ? "Publish Reel ↗" : "Publish video ↗"}</button>
+            <div className="social-create-actions">{(mode === "reel" || mode === "video") && <button type="button" className="social-save-draft" disabled={loading || !file} onClick={() => publish(true)}>{loading ? "Saving…" : "Save draft"}</button>}
+            <button type="button" disabled={loading || !file} onClick={() => publish(false)}>{loading ? "Publishing…" : mode === "story" ? "Share story ↗" : mode === "post" ? "Share post ↗" : mode === "reel" ? "Publish Reel ↗" : "Publish video ↗"}</button></div>
           </div>
         </section>
         <p className="social-create-footnote">Create with care. Keep your content original and respect other creators.</p>
