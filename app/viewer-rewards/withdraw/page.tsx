@@ -1,7 +1,7 @@
 "use client";
 import { useEffect,useState } from "react";
 import Link from "next/link";
-import { supabase } from "../../../lib/supabase";
+import { supabase } from "../../lib/supabase";
 export default function ViewerRewardsWithdraw(){
  const [amount,setAmount]=useState("20"),[bankId,setBankId]=useState(""),[bankStatus,setBankStatus]=useState("not_added"),[ageStatus,setAgeStatus]=useState("not_verified"),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  useEffect(()=>{supabase.rpc("get_viewer_reward_payout_setup").then(({data,error})=>{if(error){setMessage(error.message);return;}setAgeStatus(data?.age_status||"not_verified");const bank=data?.bank_accounts?.[0];if(bank){setBankId(bank.id);setBankStatus(bank.verification_status);}});},[]);
