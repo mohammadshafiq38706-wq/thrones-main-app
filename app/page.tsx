@@ -86,13 +86,49 @@ export default function Home() {
 
     loadProfile();
     async function loadStories() {
-      const { data } = await supabase.from("stories").select("id,user_id,media_url,media_type,caption,created_at").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(60);
-      if (!data?.length) return;
-      const ids = [...new Set(data.map((item) => item.user_id))];
-      const { data: profiles } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", ids);
-      setStories(data.map((item) => {
-        const creator = profiles?.find((p: any) => p.id === item.user_id);
-        return { ...item, creator: creator?.display_name || creator?.username || "THRONES Creator", avatar_url: creator?.avatar_url || null } as StoryItem;
+      const { data, error } = await supabase
+        .from("stories")
+        .select("id,user_id,media_url,media_type,caption,created_at")
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false })
+        .limit(60);
+
+      // Never render demo, orphaned, or incomplete story records.
+      if (error || !data?.length) {
+        setStories([]);
+        return;
+      }
+
+      const validStories = data.filter((item) =>
+        Boolean(item.user_id) &&
+        Boolean(item.media_url) &&
+        (item.media_type === "image" || item.media_type === "video")
+      );
+      if (!validStories.length) {
+        setStories([]);
+        return;
+      }
+
+      const ids = [...new Set(validStories.map((item) => item.user_id))];
+      const { data: profiles, error: profilesError } = await supabase
+        .from("profiles")
+        .select("id,username,display_name,avatar_url")
+        .in("id", ids);
+
+      if (profilesError || !profiles?.length) {
+        setStories([]);
+        return;
+      }
+
+      const profileById = new Map(profiles.map((item) => [item.id, item]));
+      setStories(validStories.flatMap((item) => {
+        const creator = profileById.get(item.user_id);
+        if (!creator) return [];
+        return [{
+          ...item,
+          creator: creator.display_name || creator.username || "Creator",
+          avatar_url: creator.avatar_url || null,
+        } as StoryItem];
       }));
     }
     loadStories();
