@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
+import "./thrones-design.css";
 
 export const metadata: Metadata = {
   title: "THRONES — Create Your World",
-  description: "Video, Social and Gaming Platform",
+  description: "Watch, create, play and connect on THRONES.",
+  applicationName: "THRONES",
+  appleWebApp: { capable: true, title: "THRONES", statusBarStyle: "black-translucent" },
+  viewport: { width: "device-width", initialScale: 1, viewportFit: "cover" },
 };
 
 export default function RootLayout({
