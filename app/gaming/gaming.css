@@ -1314,3 +1314,19 @@
   }
 
 }
+
+/* THRONES Arena — premium contest lobby refinement */
+.gaming-page{background:radial-gradient(ellipse at 50% -12%,rgba(139,124,255,.17),transparent 38%),#090D18}
+.gaming-header{background:rgba(9,13,24,.86);border-bottom:1px solid rgba(139,124,255,.18);backdrop-filter:blur(20px);box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.gaming-brand-icon{background:linear-gradient(145deg,#a99eff,#6254d5);box-shadow:0 8px 24px rgba(139,124,255,.25)}
+.gaming-hero{border:1px solid rgba(139,124,255,.2);background:radial-gradient(circle at 80% 45%,rgba(139,124,255,.18),transparent 32%),linear-gradient(130deg,#17233a,#101827 70%,#171832);box-shadow:0 24px 70px rgba(0,0,0,.26)}
+.gaming-hero h1{letter-spacing:-.055em;line-height:.98}
+.gaming-hero h1 span{background:linear-gradient(100deg,#b8aeff,#8b7cff 55%,#63e6be);background-clip:text;-webkit-background-clip:text;color:transparent}
+.gaming-primary-button{background:linear-gradient(110deg,#9b8eff,#7162e8);box-shadow:0 10px 28px rgba(139,124,255,.24)}
+.gaming-primary-button:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.gaming-game-card{border:1px solid rgba(152,165,188,.15);background:linear-gradient(155deg,#182339,#101827);box-shadow:0 14px 35px rgba(0,0,0,.2);transition:transform .2s,border-color .2s,box-shadow .2s}
+.gaming-game-card:hover{transform:translateY(-4px);border-color:rgba(139,124,255,.48);box-shadow:0 20px 45px rgba(0,0,0,.28)}
+.gaming-game-art{background:radial-gradient(circle at 50% 45%,rgba(139,124,255,.2),transparent 62%),#101827}
+.gaming-tournament-card{border:1px solid rgba(99,230,190,.2);background:linear-gradient(120deg,rgba(21,31,49,.96),rgba(13,20,34,.98));box-shadow:0 15px 40px rgba(0,0,0,.2)}
+.gaming-online i{box-shadow:0 0 12px rgba(99,230,190,.65)}
+@media(max-width:600px){.gaming-hero{border-radius:22px}.gaming-game-card{border-radius:15px}}
