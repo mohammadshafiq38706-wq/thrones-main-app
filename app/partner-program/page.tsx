@@ -22,17 +22,28 @@ export default function PartnerProgramPage() {
 
   useEffect(() => {
     let active = true;
+    let refreshTimer: ReturnType<typeof setInterval> | undefined;
+    const refresh = async () => {
+      const [{ data: status }, { data: walletData }] = await Promise.all([
+        supabase.rpc("get_thrones_partner_status"),
+        supabase.rpc("get_thrones_reward_wallets"),
+      ]);
+      if (!active) return;
+      setApplication(status ? { status: status as Application["status"] } : null);
+      if (walletData) setWallets(walletData as Wallet[]);
+    };
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!active) return;
       if (!user) { setLoading(false); return; }
       setUserId(user.id);
-      // Wallet data is exposed through the user's scoped RPC.
-      const { data: walletData } = await supabase.rpc("get_thrones_reward_wallets");
-      if (active && walletData) setWallets(walletData as Wallet[]);
-      setLoading(false);
+      await refresh();
+      if (active) {
+        setLoading(false);
+        refreshTimer = setInterval(refresh, 10000);
+      }
     })();
-    return () => { active = false; };
+    return () => { active = false; if (refreshTimer) clearInterval(refreshTimer); };
   }, []);
 
   async function joinProgram() {
