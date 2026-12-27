@@ -74,7 +74,10 @@ export default function ExplorePage() {
       return;
     }
 
-    const videoData = (data || []) as Video[];
+    // Only show valid published uploads with a real creator account.
+    const videoData = ((data || []) as Video[]).filter(
+      (video) => Boolean(video.user_id) && Boolean(video.video_url)
+    );
 
     const userIds = [
       ...new Set(videoData.map((v) => v.user_id)),
@@ -90,10 +93,16 @@ export default function ExplorePage() {
     > = {};
 
     if (userIds.length > 0) {
-      const { data: profileData } = await supabase
+      const { data: profileData, error: profileError } = await supabase
         .from("profiles")
         .select("id, display_name, username, avatar_url")
         .in("id", userIds);
+
+      if (profileError) {
+        setError("Creator details load nahi ho sake. Dobara try karein.");
+        setLoading(false);
+        return;
+      }
 
       (profileData || []).forEach((p) => {
         profiles[p.id] = {
@@ -104,14 +113,16 @@ export default function ExplorePage() {
       });
     }
 
-    const finalVideos = videoData.map((video) => ({
-      ...video,
-      creator:
-        profiles[video.user_id]?.display_name ||
-        profiles[video.user_id]?.username ||
-        "THRONES Creator",
-      avatar: profiles[video.user_id]?.avatar_url || null,
-    }));
+    // Exclude orphan/demo uploads instead of inventing a creator identity.
+    const finalVideos = videoData.flatMap((video) => {
+      const profile = profiles[video.user_id];
+      if (!profile) return [];
+      return [{
+        ...video,
+        creator: profile.display_name || profile.username || "Creator",
+        avatar: profile.avatar_url || null,
+      }];
+    });
 
     setVideos(finalVideos);
     setLoading(false);
