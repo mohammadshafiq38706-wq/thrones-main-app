@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "../lib/supabase";
+import { supabase } from "../../lib/supabase";
 
 const slides = [
   { icon:"✦", title:"Watch to Earn", body:"Enjoy the Reels you love and earn rewards for genuine watching.", detail:"₹10 for every 1,000 valid views." },
