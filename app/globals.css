@@ -3231,3 +3231,9 @@ input, textarea, select { color-scheme: dark; }
 .home-partner-promo{display:none!important}
 .th-profile-brand-row{display:flex;align-items:center;gap:13px;min-width:0}
 @media(max-width:600px){.home-partner-top,.profile-partner-top{padding:6px 8px;gap:4px}.home-partner-top small,.profile-partner-top small{font-size:9px}.th-profile-brand-row{gap:10px}}
+
+
+/* Home header THRONES shortcut */
+.home-thrones-shortcut{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 12px;border-radius:10px;text-decoration:none;font-size:17px;font-weight:950;letter-spacing:1.1px;color:#F4D58D;background:linear-gradient(135deg,rgba(151,105,35,.22),rgba(30,35,55,.92));border:1px solid rgba(226,181,91,.58);text-shadow:0 0 14px rgba(242,203,120,.24);white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.home-thrones-shortcut:active{transform:scale(.97)}
+@media(max-width:600px){.home-thrones-shortcut{font-size:16px;letter-spacing:1px;padding:0 9px;min-height:36px}}
