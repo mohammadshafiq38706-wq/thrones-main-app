@@ -26,3 +26,14 @@
 .th-follow-list-page {
   padding-bottom: calc(96px + env(safe-area-inset-bottom));
 }
+
+
+/* Searchable creator directory */
+.th-follow-search{width:min(680px,calc(100% - 28px));height:46px;margin:16px auto 0;padding:0 14px;display:flex;align-items:center;gap:10px;border:1px solid rgba(139,124,255,.22);border-radius:14px;background:rgba(21,31,49,.88);color:#A99EFF}
+.th-follow-search>span{font-size:22px;line-height:1}
+.th-follow-search input{width:100%;height:100%;border:0;outline:0;background:transparent;color:#F4F7FF;font-size:12px}
+.th-follow-search input::placeholder{color:#71809A}
+.th-follow-search:focus-within{border-color:#8B7CFF;box-shadow:0 0 0 3px rgba(139,124,255,.1)}
+.th-follow-person{transition:border-color .18s ease,transform .18s ease}
+.th-follow-person:focus-within,.th-follow-person:hover{border-color:rgba(139,124,255,.3)}
+@media(max-width:480px){.th-follow-search{width:calc(100% - 22px);margin-top:12px}}
