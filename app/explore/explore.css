@@ -515,3 +515,19 @@
  .explore-tile-stats{font-size:9px}
  .explore-tile-category{font-size:8px;padding:4px 6px}
 }
+
+
+/* Discovery surface refinement */
+.explore-page{isolation:isolate}
+.explore-top,.explore-feed-section{width:min(100%,1320px)}
+.explore-heading h1{font-weight:900;line-height:1.02}
+.explore-search{box-shadow:0 14px 38px rgba(0,0,0,.22)}
+.explore-search input{height:100%;outline:0}
+.explore-categories{position:sticky;top:68px;z-index:20;background:linear-gradient(180deg,rgba(9,13,24,.96),rgba(9,13,24,.84));backdrop-filter:blur(16px)}
+.explore-tile{isolation:isolate}
+.explore-tile:focus-visible{outline:2px solid #63E6BE;outline-offset:2px}
+.explore-tile-overlay{transition:opacity .22s ease,background .22s ease}
+.explore-tile-creator img{border:1px solid rgba(255,255,255,.55)}
+.explore-refresh{display:grid;place-items:center}
+.explore-refresh:hover{transform:rotate(25deg);border-color:#8B7CFF;background:#201d3d}
+@media(max-width:600px){.explore-categories{top:58px}.explore-tile-overlay{opacity:1}.explore-tile{box-shadow:0 4px 15px rgba(0,0,0,.22)}}
