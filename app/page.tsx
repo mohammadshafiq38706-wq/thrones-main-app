@@ -154,21 +154,12 @@ export default function Home() {
             ⌕ Search
           </Link>
 
-          {/* PARTNER PROGRAM — top shortcut beside notifications */}
-          <Link href="/partner-program" className="home-partner-top" aria-label="THRONES Partner Program">
-            <span>♛</span><small>Partner</small>
-          </Link>
-
           {/* NOTIFICATION BELL */}
           <NotificationBell />
 
-          {/* PROFILE */}
-          <Link href="/profile" className="avatar">
-            {profile?.avatar_url ? (
-              <img src={profile.avatar_url} alt="Profile" />
-            ) : (
-              displayName.charAt(0).toUpperCase()
-            )}
+          {/* THRONES PARTNER SHORTCUT — replaces the header profile avatar */}
+          <Link href="/partner-program" className="home-thrones-shortcut" aria-label="THRONES Partner Program">
+            THRONES
           </Link>
 
         </div>
