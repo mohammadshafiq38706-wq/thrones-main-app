@@ -75,7 +75,7 @@ export default function CreatorCommentsPage() {
     setBusy(true); setError(""); setNotice("");
     try {
       const { error: updateError } = await supabase.from("video_comments")
-        .update({ is_pinned: !comment.is_pinned }).eq("id", comment.id).in("video_id", rows.map((row) => row.video_id));
+        .update({ is_pinned: !comment.is_pinned }).eq("id", comment.id).eq("video_id", comment.video_id);
       if (updateError) throw updateError;
       setNotice(comment.is_pinned ? "Comment unpinned." : "Comment pinned.");
       await load();
