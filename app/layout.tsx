@@ -8,7 +8,6 @@ export const metadata: Metadata = {
   description: "Watch, create, play and connect on THRONES.",
   applicationName: "THRONES",
   appleWebApp: { capable: true, title: "THRONES", statusBarStyle: "black-translucent" },
-  viewport: { width: "device-width", initialScale: 1, viewportFit: "cover" },
 };
 
 export default function RootLayout({
