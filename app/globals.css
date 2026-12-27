@@ -3152,3 +3152,33 @@ input, textarea, select { color-scheme: dark; }
   .video-actions{padding:0 13px 13px;gap:7px}
   .video-actions a,.video-actions button{flex:1}
 }
+
+
+/* HOME FEED — distinct, responsive layouts for landscape videos and vertical Shorts */
+.video-card.home-media-card{overflow:hidden;min-width:0}
+.home-media-card .video-thumbnail{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#050811}
+.home-media-card .video-thumbnail video{width:100%;height:100%;display:block;object-fit:contain}
+.home-media-card .video-thumbnail .play-button{z-index:2}
+.home-regular-card .video-thumbnail{aspect-ratio:16/9;min-height:0}
+.home-short-card .video-thumbnail{aspect-ratio:9/16;height:auto;max-height:440px;min-height:240px;background:radial-gradient(ellipse,#18243a,#050811);margin:0 auto}
+.home-short-card .video-thumbnail video{object-fit:contain}
+.home-media-badge{position:absolute;z-index:3;top:10px;left:10px;padding:5px 9px;border-radius:7px;background:rgba(139,124,255,.92);color:#fff;font-size:9px;font-weight:900;letter-spacing:1px}
+.home-short-card .video-info{align-items:flex-start}
+.home-short-card .video-details p{margin:4px 0}
+.home-short-card .video-actions{display:flex;flex-wrap:wrap}
+.home-short-card .video-actions a,.home-short-card .video-actions button{min-width:0}
+@media(max-width:700px){
+  .video-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:11px}
+  .home-regular-card{grid-column:1/-1}
+  .home-short-card{grid-column:auto}
+  .home-short-card .video-thumbnail{width:100%;max-height:300px;min-height:180px;border-radius:12px}
+  .home-short-card .video-info{padding:9px 8px;gap:7px}
+  .home-short-card .creator-avatar{width:30px;height:30px;flex:none}
+  .home-short-card .video-details h3{font-size:12px;line-height:1.35;margin:0 0 4px}
+  .home-short-card .video-details p{font-size:10px;line-height:1.35;margin:2px 0}
+  .home-short-card .video-actions{padding:0 7px 9px;gap:5px}
+  .home-short-card .video-actions a,.home-short-card .video-actions button{padding:7px 5px;font-size:10px;min-height:33px}
+}
+@media(min-width:701px){
+  .home-short-card .video-thumbnail{max-width:280px}
+}
