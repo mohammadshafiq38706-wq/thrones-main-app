@@ -193,7 +193,7 @@ export default function Home() {
             <span className="home-story-ring">{story.avatar_url ? <img src={story.avatar_url} alt="" /> : <span>{story.creator.charAt(0).toUpperCase()}</span>}</span><small>{story.creator}</small>
           </button>)}
         </div>
-      </section></div>
+      </section></div>}
 
       {/* CATEGORIES */}
       {sectionEnabled("categories") && <div style={{ order: sectionOrder("categories", 2) }}><section className="categories">
