@@ -88,7 +88,6 @@ export default function Home() {
   const sectionEnabled = (id: string) => sdui?.sections.find((section) => section.id === id)?.enabled ?? true;
   const sectionConfig = (id: string) => sdui?.sections.find((section) => section.id === id);
   const sectionOrder = (id: string, fallback: number) => { const index = sdui?.sections.findIndex((section) => section.id === id); return index !== undefined && index >= 0 ? index + 1 : fallback; };
-  const discoveryOrder = Math.min(sectionOrder("shorts", 4), sectionOrder("creators", 5));
   const homeCategories = (() => { const configured = sectionConfig("categories")?.description?.split("·").map((item) => item.trim()).filter((item) => allowedCategories.includes(item)); return configured?.length ? configured : categories; })();
 
   useEffect(() => {
@@ -214,17 +213,16 @@ export default function Home() {
 
       </section></div>}
 
-      {/* DISCOVERY SHORTCUTS */}
-      {(sectionEnabled("shorts") || sectionEnabled("creators")) && <div style={{ order: discoveryOrder }}><section className="home-discovery">
-        <div className="home-section-heading">
-          <div><span>START EXPLORING</span><h2>Find your next favourite</h2></div>
-          <Link href="/explore">See all ↗</Link>
-        </div>
-        <div className="home-discovery-grid">
-          <Link href="/explore" className="home-discovery-card home-discovery-wide"><span className="home-discovery-icon">▶</span><div><small>WATCH</small><h3>Videos for you</h3><p>Explore creators and fresh uploads</p></div><b>↗</b></Link>
-          {sectionEnabled("shorts") && <Link href="/shorts" className="home-discovery-card"><span className="home-discovery-icon">▣</span><div><small>QUICK ENTERTAINMENT</small><h3>{sectionConfig("shorts")?.title || "Shorts"}</h3><p>{sectionConfig("shorts")?.description || "Swipe into something new"}</p></div><b>↗</b></Link>}
-          {sectionEnabled("creators") && <Link href="/explore" className="home-discovery-card"><span className="home-discovery-icon">✦</span><div><small>CREATOR DISCOVERY</small><h3>{sectionConfig("creators")?.title || "Creator Spotlight"}</h3><p>{sectionConfig("creators")?.description || "Discover rising creators"}</p></div><b>↗</b></Link>}
-        </div>
+      {/* SHORTS — independently reorderable SDUI block */}
+      {sectionEnabled("shorts") && <div style={{ order: sectionOrder("shorts", 4) }}><section className="home-discovery">
+        <div className="home-section-heading"><div><span>QUICK ENTERTAINMENT</span><h2>{sectionConfig("shorts")?.title || "Shorts"}</h2></div><Link href="/shorts">Watch Shorts ↗</Link></div>
+        <div className="home-discovery-grid home-discovery-single"><Link href="/shorts" className="home-discovery-card"><span className="home-discovery-icon">▣</span><div><small>THRONES SHORTS</small><h3>{sectionConfig("shorts")?.title || "Shorts"}</h3><p>{sectionConfig("shorts")?.description || "Swipe into something new"}</p></div><b>↗</b></Link></div>
+      </section></div>}
+
+      {/* CREATOR SPOTLIGHT — independently reorderable SDUI block */}
+      {sectionEnabled("creators") && <div style={{ order: sectionOrder("creators", 5) }}><section className="home-discovery">
+        <div className="home-section-heading"><div><span>CREATOR DISCOVERY</span><h2>{sectionConfig("creators")?.title || "Creator Spotlight"}</h2></div><Link href="/explore">Discover creators ↗</Link></div>
+        <div className="home-discovery-grid home-discovery-single"><Link href="/explore" className="home-discovery-card"><span className="home-discovery-icon">✦</span><div><small>CREATOR SPOTLIGHT</small><h3>{sectionConfig("creators")?.title || "Creator Spotlight"}</h3><p>{sectionConfig("creators")?.description || "Discover rising creators"}</p></div><b>↗</b></Link></div>
       </section></div>}
 
       {sectionEnabled("featured") && <div style={{ order: sectionOrder("featured", 3) }}>
