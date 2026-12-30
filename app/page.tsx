@@ -87,6 +87,8 @@ export default function Home() {
   const [sdui, setSdui] = useState<SduiHomeLayout | null>(null);
   const sectionEnabled = (id: string) => sdui?.sections.find((section) => section.id === id)?.enabled ?? true;
   const sectionConfig = (id: string) => sdui?.sections.find((section) => section.id === id);
+  const sectionOrder = (id: string, fallback: number) => { const index = sdui?.sections.findIndex((section) => section.id === id); return index !== undefined && index >= 0 ? index + 1 : fallback; };
+  const discoveryOrder = Math.min(sectionOrder("shorts", 4), sectionOrder("creators", 5));
   const homeCategories = (() => { const configured = sectionConfig("categories")?.description?.split("·").map((item) => item.trim()).filter((item) => allowedCategories.includes(item)); return configured?.length ? configured : categories; })();
 
   useEffect(() => {
@@ -165,8 +167,9 @@ export default function Home() {
 
       </header>
 
+      <div className="sdui-home-flow" style={{ display: "flex", flexDirection: "column" }}>
       {/* HOME INTRO — compact creator-first layout */}
-      {sectionEnabled("hero") && <section className="home-intro">
+      {sectionEnabled("hero") && <div style={{ order: sectionOrder("hero", 0) }}><section className="home-intro">
         <div className="home-intro-copy">
           <span className="home-kicker">YOUR WORLD, YOUR STAGE</span>
           <h1>{sdui?.headline || `Welcome back, ${displayName.split(" ")[0]}`}</h1>
@@ -179,10 +182,10 @@ export default function Home() {
         <Link href="/profile" className="home-intro-avatar" aria-label="Open your profile">
           {profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : displayName.charAt(0).toUpperCase()}
         </Link>
-      </section>}
+      </section></div>}
 
       {/* STORIES — 24-hour creator moments */}
-      <section className="home-stories-section">
+      <div style={{ order: 1 }}><section className="home-stories-section">
         <div className="home-stories-heading"><strong>Stories</strong><span>Moments · 24 hours</span></div>
         <div className="home-stories-row">
           <Link href="/create?mode=story" className="home-story-item home-story-add"><span className="home-story-ring"><span className="home-story-add-icon">＋</span></span><small>Your story</small></Link>
@@ -190,10 +193,10 @@ export default function Home() {
             <span className="home-story-ring">{story.avatar_url ? <img src={story.avatar_url} alt="" /> : <span>{story.creator.charAt(0).toUpperCase()}</span>}</span><small>{story.creator}</small>
           </button>)}
         </div>
-      </section>
+      </section></div>
 
       {/* CATEGORIES */}
-      {sectionEnabled("categories") && <section className="categories">
+      {sectionEnabled("categories") && <div style={{ order: sectionOrder("categories", 2) }}><section className="categories">
 
         {homeCategories.map((item) => (
           <button
@@ -209,10 +212,10 @@ export default function Home() {
           </button>
         ))}
 
-      </section>}
+      </section></div>}
 
       {/* DISCOVERY SHORTCUTS */}
-      {(sectionEnabled("shorts") || sectionEnabled("creators")) && <section className="home-discovery">
+      {(sectionEnabled("shorts") || sectionEnabled("creators")) && <div style={{ order: discoveryOrder }}><section className="home-discovery">
         <div className="home-section-heading">
           <div><span>START EXPLORING</span><h2>Find your next favourite</h2></div>
           <Link href="/explore">See all ↗</Link>
@@ -222,9 +225,9 @@ export default function Home() {
           {sectionEnabled("shorts") && <Link href="/shorts" className="home-discovery-card"><span className="home-discovery-icon">▣</span><div><small>QUICK ENTERTAINMENT</small><h3>{sectionConfig("shorts")?.title || "Shorts"}</h3><p>{sectionConfig("shorts")?.description || "Swipe into something new"}</p></div><b>↗</b></Link>}
           {sectionEnabled("creators") && <Link href="/explore" className="home-discovery-card"><span className="home-discovery-icon">✦</span><div><small>CREATOR DISCOVERY</small><h3>{sectionConfig("creators")?.title || "Creator Spotlight"}</h3><p>{sectionConfig("creators")?.description || "Discover rising creators"}</p></div><b>↗</b></Link>}
         </div>
-      </section>}
+      </section></div>}
 
-      {sectionEnabled("featured") && <>
+      {sectionEnabled("featured") && <div style={{ order: sectionOrder("featured", 3) }}>
       <section className="home-feed-heading">
         <div><span>MADE FOR DISCOVERY</span><h2>{sectionConfig("featured")?.title || "Latest videos"}</h2></div>
         <Link href="/explore">Explore feed ↗</Link>
@@ -232,7 +235,8 @@ export default function Home() {
 
       {/* VIDEO FEED */}
       <VideoFeed />
-      </>}
+      </div>}
+      </div>
 
       {activeStory && <div className="home-story-viewer" onClick={() => setActiveStory(null)}>
         <section className="home-story-viewer-card" onClick={(event) => event.stopPropagation()}>
