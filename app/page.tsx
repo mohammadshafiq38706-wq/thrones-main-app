@@ -184,15 +184,41 @@ export default function Home() {
       </section></div>}
 
       {/* STORIES — 24-hour creator moments */}
-      {sectionEnabled("stories") && <div style={{ order: sectionOrder("stories", 1) }}><section className="home-stories-section">
-        <div className="home-stories-heading"><strong>Stories</strong><span>Moments · 24 hours</span></div>
-        <div className="home-stories-row">
-          <Link href="/create?mode=story" className="home-story-item home-story-add"><span className="home-story-ring"><span className="home-story-add-icon">＋</span></span><small>Your story</small></Link>
-          {stories.map((story) => <button type="button" className="home-story-item" key={story.id} onClick={() => setActiveStory(story)}>
-            <span className="home-story-ring">{story.avatar_url ? <img src={story.avatar_url} alt="" /> : <span>{story.creator.charAt(0).toUpperCase()}</span>}</span><small>{story.creator}</small>
-          </button>)}
+      {sectionEnabled("stories") ? (
+        <div style={{ order: sectionOrder("stories", 1) }}>
+          <section className="home-stories-section">
+            <div className="home-stories-heading">
+              <strong>Stories</strong>
+              <span>Moments · 24 hours</span>
+            </div>
+            <div className="home-stories-row">
+              <Link href="/create?mode=story" className="home-story-item home-story-add">
+                <span className="home-story-ring">
+                  <span className="home-story-add-icon">＋</span>
+                </span>
+                <small>Your story</small>
+              </Link>
+              {stories.map((story) => (
+                <button
+                  type="button"
+                  className="home-story-item"
+                  key={story.id}
+                  onClick={() => setActiveStory(story)}
+                >
+                  <span className="home-story-ring">
+                    {story.avatar_url ? (
+                      <img src={story.avatar_url} alt="" />
+                    ) : (
+                      <span>{story.creator.charAt(0).toUpperCase()}</span>
+                    )}
+                  </span>
+                  <small>{story.creator}</small>
+                </button>
+              ))}
+            </div>
+          </section>
         </div>
-      </section></div>}
+      ) : null}
 
       {/* CATEGORIES */}
       {sectionEnabled("categories") && <div style={{ order: sectionOrder("categories", 2) }}><section className="categories">
