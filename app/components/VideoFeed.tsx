@@ -49,7 +49,14 @@ const videos = [
   },
 ];
 
-export default function VideoFeed() {
+export default function VideoFeed({ category = "All" }: { category?: string }) {
+  const visibleVideos = category === "All" || category === "Trending"
+    ? videos
+    : category === "Gaming"
+      ? videos.filter((video) => video.id === 3)
+      : category === "Entertainment"
+        ? videos.filter((video) => video.id !== 3)
+        : [];
   const [liked, setLiked] = useState<number[]>([]);
   const [playing, setPlaying] = useState<number | null>(null);
   const playerRefs = useRef<Record<number, HTMLVideoElement | null>>({});
@@ -115,7 +122,7 @@ export default function VideoFeed() {
       </div>
 
       <div className="video-grid">
-        {videos.map((video) => (
+        {visibleVideos.map((video) => (
           <article className="video-card" key={video.id}>
             <div className="video-thumbnail">
 
