@@ -226,13 +226,15 @@ export default function Home() {
         </div>
       </section>}
 
-      {sectionEnabled("featured") && <section className="home-feed-heading">
+      {sectionEnabled("featured") && <>
+      <section className="home-feed-heading">
         <div><span>MADE FOR DISCOVERY</span><h2>{sectionConfig("featured")?.title || "Latest videos"}</h2></div>
         <Link href="/explore">Explore feed ↗</Link>
       </section>
 
       {/* VIDEO FEED */}
-      <VideoFeed />}
+      <VideoFeed />
+      </>}
 
       {activeStory && <div className="home-story-viewer" onClick={() => setActiveStory(null)}>
         <section className="home-story-viewer-card" onClick={(event) => event.stopPropagation()}>
