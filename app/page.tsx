@@ -185,7 +185,7 @@ export default function Home() {
       </section></div>}
 
       {/* STORIES — 24-hour creator moments */}
-      <div style={{ order: 1 }}><section className="home-stories-section">
+      {sectionEnabled("stories") && <div style={{ order: sectionOrder("stories", 1) }}><section className="home-stories-section">
         <div className="home-stories-heading"><strong>Stories</strong><span>Moments · 24 hours</span></div>
         <div className="home-stories-row">
           <Link href="/create?mode=story" className="home-story-item home-story-add"><span className="home-story-ring"><span className="home-story-add-icon">＋</span></span><small>Your story</small></Link>
