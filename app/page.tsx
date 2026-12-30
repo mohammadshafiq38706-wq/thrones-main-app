@@ -179,11 +179,9 @@ export default function Home() {
         <Link href="/profile" className="home-intro-avatar" aria-label="Open your profile">
           {profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : displayName.charAt(0).toUpperCase()}
         </Link>
-      </section>
-
       </section>}
 
-      {/* STORIES — 24-hour creator moments */
+      {/* STORIES — 24-hour creator moments */}
       <section className="home-stories-section">
         <div className="home-stories-heading"><strong>Stories</strong><span>Moments · 24 hours</span></div>
         <div className="home-stories-row">
