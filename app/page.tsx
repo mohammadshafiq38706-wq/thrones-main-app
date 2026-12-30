@@ -9,6 +9,24 @@ import { supabase } from "./lib/supabase";
 import VideoFeed from "./components/VideoFeed";
 import NotificationBell from "./components/NotificationBell";
 
+
+type SduiSection = { id: string; type?: string; title?: string; description?: string; enabled: boolean };
+type SduiHomeLayout = { headline?: string; subtitle?: string; sections: SduiSection[] };
+const allowedCategories = ["All", "Trending", "Gaming", "Technology", "Entertainment", "Music", "Sports"];
+function readSduiLayout(value: unknown): SduiHomeLayout | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const root = value as Record<string, unknown>;
+  const layout = (root.layout && typeof root.layout === "object" ? root.layout : root) as Record<string, unknown>;
+  if (!Array.isArray(layout.sections) || layout.sections.length > 20) return null;
+  const sections = layout.sections.flatMap((item): SduiSection[] => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const section = item as Record<string, unknown>;
+    if (typeof section.id !== "string" || !/^[a-z0-9_-]{1,40}$/i.test(section.id) || typeof section.enabled !== "boolean") return [];
+    return [{ id: section.id, type: typeof section.type === "string" ? section.type.slice(0, 60) : undefined, title: typeof section.title === "string" ? section.title.slice(0, 80) : undefined, description: typeof section.description === "string" ? section.description.slice(0, 180) : undefined, enabled: section.enabled }];
+  });
+  return { headline: typeof layout.headline === "string" ? layout.headline.slice(0, 48) : undefined, subtitle: typeof layout.subtitle === "string" ? layout.subtitle.slice(0, 90) : undefined, sections };
+}
+
 type StoryItem = { id: string; user_id: string; media_url: string; media_type: "image" | "video"; caption: string; created_at: string; creator: string; avatar_url: string | null; };
 
 type UserProfile = {
@@ -66,6 +84,20 @@ export default function Home() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [stories, setStories] = useState<StoryItem[]>([]);
   const [activeStory, setActiveStory] = useState<StoryItem | null>(null);
+  const [sdui, setSdui] = useState<SduiHomeLayout | null>(null);
+  const sectionEnabled = (id: string) => sdui?.sections.find((section) => section.id === id)?.enabled ?? true;
+  const sectionConfig = (id: string) => sdui?.sections.find((section) => section.id === id);
+  const sectionOrder = (id: string, fallback: number) => { const index = sdui?.sections.findIndex((section) => section.id === id); return index !== undefined && index >= 0 ? index + 1 : fallback; };
+  const homeCategories = (() => { const configured = sectionConfig("categories")?.description?.split("·").map((item) => item.trim()).filter((item) => allowedCategories.includes(item)); return configured?.length ? configured : categories; })();
+
+  useEffect(() => {
+    let active = true;
+    fetch("https://thrones-admin-free-server.onrender.com/api/app-config", { cache: "no-store", signal: AbortSignal.timeout(5000) })
+      .then((response) => response.ok ? response.json() : null)
+      .then((payload) => { if (active) { const layout = readSduiLayout(payload); if (layout) setSdui(layout); } })
+      .catch(() => { /* Keep the built-in Home layout when Control Center is unavailable. */ });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     async function loadProfile() {
@@ -134,12 +166,13 @@ export default function Home() {
 
       </header>
 
+      <div className="sdui-home-flow" style={{ display: "flex", flexDirection: "column" }}>
       {/* HOME INTRO — compact creator-first layout */}
-      <section className="home-intro">
+      {sectionEnabled("hero") && <div style={{ order: sectionOrder("hero", 0) }}><section className="home-intro">
         <div className="home-intro-copy">
           <span className="home-kicker">YOUR WORLD, YOUR STAGE</span>
-          <h1>Welcome back, <span>{displayName.split(" ")[0]}</span></h1>
-          <p>Discover creators, watch what’s new and build your universe.</p>
+          <h1>{sdui?.headline || `Welcome back, ${displayName.split(" ")[0]}`}</h1>
+          <p>{sdui?.subtitle || "Discover creators, watch what’s new and build your universe."}</p>
           <div className="home-intro-actions">
             <Link href="/explore" className="home-action-primary">Explore videos <span>↗</span></Link>
             <Link href="/create" className="home-action-secondary">＋ Create</Link>
@@ -148,23 +181,49 @@ export default function Home() {
         <Link href="/profile" className="home-intro-avatar" aria-label="Open your profile">
           {profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : displayName.charAt(0).toUpperCase()}
         </Link>
-      </section>
+      </section></div>}
 
       {/* STORIES — 24-hour creator moments */}
-      <section className="home-stories-section">
-        <div className="home-stories-heading"><strong>Stories</strong><span>Moments · 24 hours</span></div>
-        <div className="home-stories-row">
-          <Link href="/create?mode=story" className="home-story-item home-story-add"><span className="home-story-ring"><span className="home-story-add-icon">＋</span></span><small>Your story</small></Link>
-          {stories.map((story) => <button type="button" className="home-story-item" key={story.id} onClick={() => setActiveStory(story)}>
-            <span className="home-story-ring">{story.avatar_url ? <img src={story.avatar_url} alt="" /> : <span>{story.creator.charAt(0).toUpperCase()}</span>}</span><small>{story.creator}</small>
-          </button>)}
+      {sectionEnabled("stories") ? (
+        <div style={{ order: sectionOrder("stories", 1) }}>
+          <section className="home-stories-section">
+            <div className="home-stories-heading">
+              <strong>Stories</strong>
+              <span>Moments · 24 hours</span>
+            </div>
+            <div className="home-stories-row">
+              <Link href="/create?mode=story" className="home-story-item home-story-add">
+                <span className="home-story-ring">
+                  <span className="home-story-add-icon">＋</span>
+                </span>
+                <small>Your story</small>
+              </Link>
+              {stories.map((story) => (
+                <button
+                  type="button"
+                  className="home-story-item"
+                  key={story.id}
+                  onClick={() => setActiveStory(story)}
+                >
+                  <span className="home-story-ring">
+                    {story.avatar_url ? (
+                      <img src={story.avatar_url} alt="" />
+                    ) : (
+                      <span>{story.creator.charAt(0).toUpperCase()}</span>
+                    )}
+                  </span>
+                  <small>{story.creator}</small>
+                </button>
+              ))}
+            </div>
+          </section>
         </div>
-      </section>
+      ) : null}
 
       {/* CATEGORIES */}
-      <section className="categories">
+      {sectionEnabled("categories") && <div style={{ order: sectionOrder("categories", 2) }}><section className="categories">
 
-        {categories.map((item) => (
+        {homeCategories.map((item) => (
           <button
             key={item}
             className={
@@ -178,28 +237,30 @@ export default function Home() {
           </button>
         ))}
 
-      </section>
+      </section></div>}
 
-      {/* DISCOVERY SHORTCUTS */}
-      <section className="home-discovery">
-        <div className="home-section-heading">
-          <div><span>START EXPLORING</span><h2>Find your next favourite</h2></div>
-          <Link href="/explore">See all ↗</Link>
-        </div>
-        <div className="home-discovery-grid">
-          <Link href="/explore" className="home-discovery-card home-discovery-wide"><span className="home-discovery-icon">▶</span><div><small>WATCH</small><h3>Videos for you</h3><p>Explore creators and fresh uploads</p></div><b>↗</b></Link>
-          <Link href="/shorts" className="home-discovery-card"><span className="home-discovery-icon">▣</span><div><small>QUICK ENTERTAINMENT</small><h3>Shorts</h3><p>Swipe into something new</p></div><b>↗</b></Link>
-          <Link href="/gaming" className="home-discovery-card"><span className="home-discovery-icon">♛</span><div><small>COMPETE</small><h3>Gaming Arena</h3><p>Join the arena contests</p></div><b>↗</b></Link>
-        </div>
-      </section>
+      {/* SHORTS — independently reorderable SDUI block */}
+      {sectionEnabled("shorts") && <div style={{ order: sectionOrder("shorts", 4) }}><section className="home-discovery">
+        <div className="home-section-heading"><div><span>QUICK ENTERTAINMENT</span><h2>{sectionConfig("shorts")?.title || "Shorts"}</h2></div><Link href="/shorts">Watch Shorts ↗</Link></div>
+        <div className="home-discovery-grid home-discovery-single"><Link href="/shorts" className="home-discovery-card"><span className="home-discovery-icon">▣</span><div><small>THRONES SHORTS</small><h3>{sectionConfig("shorts")?.title || "Shorts"}</h3><p>{sectionConfig("shorts")?.description || "Swipe into something new"}</p></div><b>↗</b></Link></div>
+      </section></div>}
 
+      {/* CREATOR SPOTLIGHT — independently reorderable SDUI block */}
+      {sectionEnabled("creators") && <div style={{ order: sectionOrder("creators", 5) }}><section className="home-discovery">
+        <div className="home-section-heading"><div><span>CREATOR DISCOVERY</span><h2>{sectionConfig("creators")?.title || "Creator Spotlight"}</h2></div><Link href="/explore">Discover creators ↗</Link></div>
+        <div className="home-discovery-grid home-discovery-single"><Link href="/explore" className="home-discovery-card"><span className="home-discovery-icon">✦</span><div><small>CREATOR SPOTLIGHT</small><h3>{sectionConfig("creators")?.title || "Creator Spotlight"}</h3><p>{sectionConfig("creators")?.description || "Discover rising creators"}</p></div><b>↗</b></Link></div>
+      </section></div>}
+
+      {sectionEnabled("featured") && <div style={{ order: sectionOrder("featured", 3) }}>
       <section className="home-feed-heading">
-        <div><span>MADE FOR DISCOVERY</span><h2>Latest videos</h2></div>
+        <div><span>MADE FOR DISCOVERY</span><h2>{sectionConfig("featured")?.title || "Latest videos"}</h2></div>
         <Link href="/explore">Explore feed ↗</Link>
       </section>
 
       {/* VIDEO FEED */}
       <VideoFeed />
+      </div>}
+      </div>
 
       {activeStory && <div className="home-story-viewer" onClick={() => setActiveStory(null)}>
         <section className="home-story-viewer-card" onClick={(event) => event.stopPropagation()}>
