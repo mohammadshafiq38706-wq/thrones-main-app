@@ -211,7 +211,7 @@ export default function Home() {
 
       </section>}
 
-      {/* DISCOVERY SHORTCUTS */
+      {/* DISCOVERY SHORTCUTS */}
       {(sectionEnabled("shorts") || sectionEnabled("creators")) && <section className="home-discovery">
         <div className="home-section-heading">
           <div><span>START EXPLORING</span><h2>Find your next favourite</h2></div>
