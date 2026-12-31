@@ -9,7 +9,7 @@ import "./partner-program.css";
 
 type Wallet = { wallet_type: string; balance: number; pending_balance: number; lifetime_earned: number; lifetime_paid: number };
 type PayoutAccount = { id: string; account_holder_name: string; bank_name: string | null; account_last4: string; ifsc_masked: string | null; verification_status: string; verified_at: string | null };
-type Withdrawal = { id: string; wallet_type: string; amount: number; status: string; requested_at: string; reviewed_at: string | null; paid_at: string | null; payout_reference: string | null; admin_note: string | null };
+type Withdrawal = { id: string; wallet_type: string; amount: number; status: string; requested_at: string; reviewed_at: string | null; paid_at: string | null; payout_reference: string | null };
 
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(value || 0));
 const date = (value: string | null) => value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
@@ -112,7 +112,7 @@ export default function PartnerProgramPage() {
               <div className="partner-card-top"><span>{type === "viewer_rewards" ? "VIEWER REWARDS" : "CREATOR EARNINGS"}</span><b>{type === "viewer_rewards" ? "◈" : "✦"}</b></div>
               <strong>{money(wallet?.balance || 0)}</strong>
               <small>Available balance</small>
-              <div className="partner-wallet-meta"><span>Pending {money(wallet?.pending_balance || 0)}</span><span>Lifetime {money(wallet?.lifetime_earned || 0)}</span></div>
+              <div className="partner-wallet-meta"><span>Pending {money(wallet?.pending_balance || 0)}</span><span>Earned {money(wallet?.lifetime_earned || 0)}</span><span>Paid {money(wallet?.lifetime_paid || 0)}</span></div>
               <button type="button" disabled={!enabled} onClick={() => setWalletType(type)}>{enabled ? (type === walletType ? "Selected wallet" : "Withdraw from this wallet") : "Partner approval required"}</button>
               <p>Minimum withdrawal: {money(minimum(type))}</p>
             </article>;
@@ -129,7 +129,7 @@ export default function PartnerProgramPage() {
                 {verifiedAccounts.map((account) => <option key={account.id} value={account.id}>{account.account_holder_name} · {account.bank_name || "Bank"} · •••• {account.account_last4}</option>)}
               </select>
             </label>
-            {verifiedAccounts.length === 0 && <div className="partner-bank-empty"><strong>No verified payout account found.</strong><p>Bank linking and verification must be completed through the secure payout provider before a withdrawal can be requested. THRONES does not ask you to enter full bank details on this page.</p></div>}
+            {verifiedAccounts.length === 0 && <div className="partner-bank-empty"><strong>No verified payout account found.</strong><p>{accounts.length ? `${accounts.length} saved payout account(s) are not verified yet. Please complete verification with the secure payout provider.` : "Bank linking and verification must be completed through the secure payout provider before a withdrawal can be requested."} THRONES does not ask you to enter full bank details on this page.</p></div>}
             <div className="partner-form-foot"><span>Available: {money(selectedWallet?.balance || 0)} · Minimum: {money(minAmount)}</span><button type="submit" disabled={submitting || verifiedAccounts.length === 0}>{submitting ? "Submitting…" : "Submit withdrawal request"}</button></div>
           </form>
         </section>
