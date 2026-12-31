@@ -4,6 +4,7 @@ import "./public-profile.css";
 
 
 import BottomNavigation from "../../components/BottomNavigation";
+import CreatorVerifiedBadge from "../../components/CreatorVerifiedBadge";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -646,7 +647,7 @@ export default function PublicCreatorProfile() {
           </div>
 
           <div className="th-public-identity" style={styles.profileIdentity}>
-            <h1 style={styles.displayName}>{displayName}</h1>
+            <h1 style={styles.displayName}>{displayName} <CreatorVerifiedBadge userId={profile.id} /></h1>
 
             <p style={styles.username}>
               @{profile.username || "creator"}
