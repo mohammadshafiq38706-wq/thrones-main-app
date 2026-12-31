@@ -59,6 +59,12 @@ export default function WatchPage() {
   const videoId = params.id as string;
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const telemetryProgressRef = useRef(0);
+  const telemetrySessionRef = useRef<string | null>(null);
+  if (typeof window !== "undefined" && !telemetrySessionRef.current) {
+    telemetrySessionRef.current = window.crypto.randomUUID();
+  }
+
 
   const [video, setVideo] = useState<Video | null>(null);
   const [creator, setCreator] = useState<Profile | null>(null);
@@ -110,6 +116,50 @@ export default function WatchPage() {
 
   const [playlistVideoIds, setPlaylistVideoIds] =
     useState<string[]>([]);
+
+
+  // Best-effort watch telemetry; does not change playback or view-count behavior.
+  useEffect(() => {
+    const player = videoRef.current;
+    if (!player || !userId || !videoId) return;
+    const sid = telemetrySessionRef.current || window.crypto.randomUUID();
+    telemetrySessionRef.current = sid;
+    let started = false;
+    let lastProgressBucket = 0;
+    const device = /iPad|Tablet/i.test(navigator.userAgent) ? "tablet" : /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "mobile" : "desktop";
+    const ua = navigator.userAgent;
+    const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Other";
+    const send = (name: string, duration = 0) => {
+      void supabase.rpc("telemetry_record_event", {
+        p_session_id: sid,
+        p_event_name: name,
+        p_entity_id: videoId,
+        p_duration_seconds: Math.max(0, Math.min(86400, Math.floor(duration))),
+        p_device_type: device,
+        p_browser_family: browser,
+        p_metadata: { media: "video" },
+      });
+    };
+    const onPlay = () => {
+      if (!started) { started = true; send("video_watch_started"); }
+    };
+    const onTime = () => {
+      const bucket = Math.floor(player.currentTime / 15);
+      if (bucket > lastProgressBucket && bucket > 0) {
+        lastProgressBucket = bucket;
+        send("video_watch_progress", 15);
+      }
+    };
+    const onEnded = () => send("video_watch_completed", player.duration || player.currentTime);
+    player.addEventListener("play", onPlay);
+    player.addEventListener("timeupdate", onTime);
+    player.addEventListener("ended", onEnded);
+    return () => {
+      player.removeEventListener("play", onPlay);
+      player.removeEventListener("timeupdate", onTime);
+      player.removeEventListener("ended", onEnded);
+    };
+  }, [userId, videoId, video]);
 
   // -----------------------------
   // INITIAL LOAD
