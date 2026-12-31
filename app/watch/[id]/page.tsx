@@ -12,6 +12,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 import GifEmojiPicker from "../../components/GifEmojiPicker";
+import CreatorVerifiedBadge from "../../components/CreatorVerifiedBadge";
 import "./watch.css";
 
 type Video = {
@@ -947,6 +948,7 @@ export default function WatchPage() {
             >
               {getCommentName(comment)}
             </Link>
+            <CreatorVerifiedBadge userId={comment.user_id} />
 
             <span className="thrones-comment-time">
               {new Date(comment.created_at).toLocaleString()}
