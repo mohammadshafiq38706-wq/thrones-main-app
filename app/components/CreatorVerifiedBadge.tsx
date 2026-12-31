@@ -25,7 +25,9 @@ async function checkVerified(userId: string): Promise<boolean> {
         verificationCache.delete(userId);
         return false;
       }
-      return Boolean(data?.user_id);
+      const verified = Boolean(data?.user_id);
+      if (!verified) verificationCache.delete(userId);
+      return verified;
     });
 
   verificationCache.set(userId, request);
