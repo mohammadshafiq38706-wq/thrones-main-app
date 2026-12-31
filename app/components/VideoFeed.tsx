@@ -49,7 +49,10 @@ const videos = [
   },
 ];
 
-export default function VideoFeed() {
+type VideoFeedProps = { category?: string };
+
+// Accept the Home page's existing category prop without changing feed behavior.
+export default function VideoFeed(_props: VideoFeedProps) {
   const [liked, setLiked] = useState<number[]>([]);
   const [playing, setPlaying] = useState<number | null>(null);
   const playerRefs = useRef<Record<number, HTMLVideoElement | null>>({});
