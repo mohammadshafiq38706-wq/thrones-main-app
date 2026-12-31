@@ -34,8 +34,7 @@ returns table(
   requested_at timestamptz,
   reviewed_at timestamptz,
   paid_at timestamptz,
-  payout_reference text,
-  admin_note text
+  payout_reference text
 )
 language plpgsql
 security definer
@@ -45,7 +44,7 @@ declare v_user uuid:=auth.uid();
 begin
   if v_user is null then raise exception 'Authentication required'; end if;
   return query
-  select w.id,w.wallet_type,w.amount,w.status,w.requested_at,w.reviewed_at,w.paid_at,w.payout_reference,w.admin_note
+  select w.id,w.wallet_type,w.amount,w.status,w.requested_at,w.reviewed_at,w.paid_at,w.payout_reference
   from public.thrones_reward_withdrawals w
   where w.user_id=v_user
   order by w.requested_at desc
