@@ -59,6 +59,9 @@ export default function WatchPage() {
   const videoId = params.id as string;
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const telemetryProgressRef = useRef(0);
+  const telemetrySessionRef = useRef<string | null>(null);
+
 
   const [video, setVideo] = useState<Video | null>(null);
   const [creator, setCreator] = useState<Profile | null>(null);
@@ -110,6 +113,81 @@ export default function WatchPage() {
 
   const [playlistVideoIds, setPlaylistVideoIds] =
     useState<string[]>([]);
+
+
+  // Best-effort watch telemetry; shares the authenticated page session id.
+  // Progress is estimated from actual forward playback, not seeks or wall-clock time.
+  useEffect(() => {
+    const player = videoRef.current;
+    if (!player || !userId || !videoId) return;
+
+    type TelemetryWindow = Window & { __thronesTelemetrySession?: string };
+    const telemetryWindow = window as TelemetryWindow;
+    const sid = telemetryWindow.__thronesTelemetrySession || window.crypto.randomUUID();
+    telemetryWindow.__thronesTelemetrySession = sid;
+    telemetrySessionRef.current = sid;
+
+    let started = false;
+    let lastMediaTime = player.currentTime;
+    let accumulatedSeconds = 0;
+    const device = /iPad|Tablet/i.test(navigator.userAgent) ? "tablet" : /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "mobile" : "desktop";
+    const ua = navigator.userAgent;
+    const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Other";
+
+    const send = async (name: string, duration = 0) => {
+      try {
+        await supabase.rpc("telemetry_record_event", {
+          p_session_id: sid,
+          p_event_name: name,
+          p_entity_id: videoId,
+          p_duration_seconds: Math.max(0, Math.min(86400, Math.floor(duration))),
+          p_device_type: device,
+          p_browser_family: browser,
+          p_metadata: { media: "video" },
+        });
+      } catch {
+        // Telemetry is best-effort and must never interrupt playback.
+      }
+    };
+
+    const onPlay = () => {
+      if (!started) {
+        started = true;
+        void send("video_watch_started");
+      }
+      lastMediaTime = player.currentTime;
+    };
+    const onTime = () => {
+      const current = player.currentTime;
+      if (!player.paused && !player.seeking) {
+        const delta = current - lastMediaTime;
+        if (delta > 0 && delta <= 2) accumulatedSeconds += delta;
+        while (accumulatedSeconds >= 15) {
+          accumulatedSeconds -= 15;
+          void send("video_watch_progress", 15);
+        }
+      }
+      lastMediaTime = current;
+    };
+    const onSeeking = () => {
+      lastMediaTime = player.currentTime;
+    };
+    const onEnded = () => {
+      if (accumulatedSeconds >= 1) void send("video_watch_progress", accumulatedSeconds);
+      void send("video_watch_completed");
+    };
+
+    player.addEventListener("play", onPlay);
+    player.addEventListener("timeupdate", onTime);
+    player.addEventListener("seeking", onSeeking);
+    player.addEventListener("ended", onEnded);
+    return () => {
+      player.removeEventListener("play", onPlay);
+      player.removeEventListener("timeupdate", onTime);
+      player.removeEventListener("seeking", onSeeking);
+      player.removeEventListener("ended", onEnded);
+    };
+  }, [userId, videoId, video]);
 
   // -----------------------------
   // INITIAL LOAD
