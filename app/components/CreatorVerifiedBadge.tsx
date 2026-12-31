@@ -9,26 +9,33 @@ async function checkVerified(userId: string): Promise<boolean> {
   const existing = verificationCache.get(userId);
   if (existing) return existing;
 
-  const request = supabase
-    .from("creator_verification_subscriptions")
-    .select("user_id")
-    .eq("user_id", userId)
-    .eq("payment_status", "paid")
-    .eq("identity_status", "approved")
-    .eq("application_status", "approved")
-    .eq("subscription_status", "active")
-    .gt("ends_at", new Date().toISOString())
-    .limit(1)
-    .maybeSingle()
-    .then(({ data, error }) => {
+  const request: Promise<boolean> = (async () => {
+    try {
+      const { data, error } = await supabase
+        .from("creator_verification_subscriptions")
+        .select("user_id")
+        .eq("user_id", userId)
+        .eq("payment_status", "paid")
+        .eq("identity_status", "approved")
+        .eq("application_status", "approved")
+        .eq("subscription_status", "active")
+        .gt("ends_at", new Date().toISOString())
+        .limit(1)
+        .maybeSingle();
+
       if (error) {
         verificationCache.delete(userId);
         return false;
       }
+
       const verified = Boolean(data?.user_id);
       if (!verified) verificationCache.delete(userId);
       return verified;
-    });
+    } catch {
+      verificationCache.delete(userId);
+      return false;
+    }
+  })();
 
   verificationCache.set(userId, request);
   return request;
@@ -47,7 +54,10 @@ export default function CreatorVerifiedBadge({
 
   useEffect(() => {
     let active = true;
-    if (!userId) return;
+    if (!userId) {
+      setVerified(false);
+      return;
+    }
     void checkVerified(userId).then((value) => {
       if (active) setVerified(value);
     });
