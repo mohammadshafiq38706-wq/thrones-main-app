@@ -367,6 +367,7 @@ export default function ProfilePage() {
           <Link href="/shorts" className="profile-highlight"><span className="highlight-ring"><b>▶</b></span><small>Shorts</small></Link>
           <Link href="/explore" className="profile-highlight"><span className="highlight-ring"><b>⌕</b></span><small>Explore</small></Link>
           <Link href="/profile/followers" className="profile-highlight"><span className="highlight-ring"><b>♧</b></span><small>Community</small></Link>
+          <Link href="/creator/monetization" className="profile-highlight"><span className="highlight-ring"><b>₹</b></span><small>Monetize</small></Link>
         </nav>
       </section>
 
