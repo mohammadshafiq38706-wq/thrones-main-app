@@ -3,11 +3,16 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
-const verificationCache = new Map<string, Promise<boolean>>();
+const VERIFICATION_CACHE_TTL_MS = 60_000;
+const verificationCache = new Map<
+  string,
+  { promise: Promise<boolean>; expiresAt: number }
+>();
 
 async function checkVerified(userId: string): Promise<boolean> {
   const existing = verificationCache.get(userId);
-  if (existing) return existing;
+  if (existing && existing.expiresAt > Date.now()) return existing.promise;
+  if (existing) verificationCache.delete(userId);
 
   const request: Promise<boolean> = (async () => {
     try {
@@ -37,7 +42,10 @@ async function checkVerified(userId: string): Promise<boolean> {
     }
   })();
 
-  verificationCache.set(userId, request);
+  verificationCache.set(userId, {
+    promise: request,
+    expiresAt: Date.now() + VERIFICATION_CACHE_TTL_MS,
+  });
   return request;
 }
 
