@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { supabase } from "./lib/supabase";
 import VideoFeed from "./components/VideoFeed";
 import NotificationBell from "./components/NotificationBell";
+import gamingBanner from "./gaming-home-banner.module.css";
 
 type StoryItem = { id: string; user_id: string; media_url: string; media_type: "image" | "video"; caption: string; created_at: string; creator: string; avatar_url: string | null; };
 
@@ -180,6 +181,20 @@ export default function Home() {
         <Link href="/profile" className="home-intro-avatar" aria-label="Open your profile">
           {profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : displayName.charAt(0).toUpperCase()}
         </Link>
+      </section>
+
+      {/* FEATURED GAMING ARENA — links into the existing contest experience */}
+      <section className={gamingBanner.banner} aria-labelledby="home-gaming-title">
+        <div className={gamingBanner.copy}>
+          <span className={gamingBanner.eyebrow}>THRONES EXCLUSIVE · GAMING ARENA</span>
+          <h2 id="home-gaming-title" className={gamingBanner.title}>YOUR GAME.<br /><span>YOUR GLORY.</span></h2>
+          <p className={gamingBanner.description}>Enter real-player contests, climb the shared leaderboard and compete for owner-funded rewards.</p>
+          <div className={gamingBanner.actions}>
+            <Link href="/gaming" className={gamingBanner.cta}>Enter the Arena <span aria-hidden="true">↗</span></Link>
+            <span className={gamingBanner.note}>Daily · 8 AM–12 AM IST · No entry fee</span>
+          </div>
+        </div>
+        <div className={gamingBanner.art} aria-hidden="true"><span className={gamingBanner.orbit} /><span className={gamingBanner.trophy}>♛</span><span className={gamingBanner.spark}>✦</span><span className={gamingBanner.tag}>REAL PLAYERS · NO BOTS</span></div>
       </section>
 
       {/* STORIES — 24-hour creator moments */}
