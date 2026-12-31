@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
+import CreatorVerifiedBadge from "./CreatorVerifiedBadge";
 
 type Video = {
   id: string;
@@ -181,7 +182,7 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
                 </div>
                 <div className="video-details">
                   <h3><Link href={video.is_short ? `/shorts?id=${video.id}` : `/watch/${video.id}`}>{video.title || (video.is_short ? "Untitled Short" : "Untitled video")}</Link></h3>
-                  <p>{video.creator}</p>
+                  <p>{video.creator} <CreatorVerifiedBadge userId={video.user_id} /></p>
                   <p>{Number(video.views || 0).toLocaleString()} views · {new Date(video.created_at).toLocaleDateString()}</p>
                   {video.category && <p>{video.category}</p>}
                 </div>
