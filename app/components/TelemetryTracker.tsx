@@ -53,7 +53,7 @@ export default function TelemetryTracker() {
       timer = null;
       const sid = (window as TelemetryWindow).__thronesTelemetrySession;
       if (sid && currentUser) await record("session_ended", sid);
-      (window as TelemetryWindow).__thronesTelemetrySession = undefined;
+      delete (window as TelemetryWindow).__thronesTelemetrySession;
       currentUser = null;
     };
     const start = async (userId: string | null) => {
