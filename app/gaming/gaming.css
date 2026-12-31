@@ -1330,3 +1330,27 @@
 .gaming-tournament-card{border:1px solid rgba(99,230,190,.2);background:linear-gradient(120deg,rgba(21,31,49,.96),rgba(13,20,34,.98));box-shadow:0 15px 40px rgba(0,0,0,.2)}
 .gaming-online i{box-shadow:0 0 12px rgba(99,230,190,.65)}
 @media(max-width:600px){.gaming-hero{border-radius:22px}.gaming-game-card{border-radius:15px}}
+
+/* Premium responsive Arena banner */
+.gaming-hero{isolation:isolate;min-height:500px;background:radial-gradient(ellipse at 78% 50%,rgba(139,124,255,.28),transparent 34%),radial-gradient(ellipse at 22% 110%,rgba(99,230,190,.12),transparent 36%),linear-gradient(115deg,#111a2c 0%,#11172a 54%,#201a45 100%);box-shadow:0 26px 80px rgba(0,0,0,.32)}
+.gaming-hero::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,rgba(9,13,24,.14),transparent 58%),repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 1px,transparent 1px 28px);mask-image:linear-gradient(90deg,#000,transparent 90%)}
+.gaming-hero-content{max-width:610px}
+.gaming-hero h1{font-size:clamp(48px,6vw,76px);letter-spacing:-.065em}
+.gaming-hero-content>p{max-width:540px;line-height:1.8}
+.gaming-hero-art{position:absolute;right:3%;top:50%;width:min(43%,480px);height:390px;transform:translateY(-50%);display:grid;place-items:center;pointer-events:none}
+.gaming-banner-orbit{position:absolute;border:1px solid rgba(174,164,255,.35);border-radius:50%;transform:rotate(-24deg) scaleY(.48)}
+.gaming-banner-orbit-one{width:410px;height:410px;box-shadow:0 0 55px rgba(139,124,255,.13)}
+.gaming-banner-orbit-two{width:320px;height:320px;transform:rotate(35deg) scaleY(.55);border-color:rgba(99,230,190,.32)}
+.gaming-banner-core{position:relative;width:min(100%,360px);filter:drop-shadow(0 22px 36px rgba(0,0,0,.38));animation:arenaFloat 5s ease-in-out infinite}
+.gaming-banner-core svg{display:block;width:100%;height:auto;overflow:visible}
+.gaming-banner-chip{position:absolute;padding:10px 13px;border:1px solid rgba(196,188,255,.24);border-radius:12px;background:rgba(13,20,36,.82);color:#E8E6FF;font-size:9px;font-weight:900;letter-spacing:1px;box-shadow:0 12px 28px rgba(0,0,0,.22);backdrop-filter:blur(14px);white-space:nowrap}
+.chip-trophy{top:12%;right:-2%}.chip-boost{bottom:16%;left:-5%}.chip-live{bottom:2%;right:7%;color:#8DEBD0}
+.gaming-hero-stats{gap:clamp(22px,4vw,48px)}
+.gaming-hero-stats strong{font-size:clamp(17px,2vw,23px)}
+.gaming-prize-strip{margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(139,124,255,.10);border:1px solid rgba(139,124,255,.22);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:800}
+.gaming-footer-copy{max-width:700px;line-height:1.6}
+@keyframes arenaFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-12px) rotate(2deg)}}
+@media(max-width:900px){.gaming-hero{min-height:460px}.gaming-hero-content{max-width:58%}.gaming-hero-art{right:-2%;width:44%;opacity:.9}.gaming-banner-chip{font-size:8px;padding:8px 10px}}
+@media(max-width:700px){.gaming-hero{min-height:500px;padding:34px 6% 25px;background:radial-gradient(ellipse at 75% 76%,rgba(139,124,255,.22),transparent 42%),linear-gradient(145deg,#17233a,#101827 70%,#171832)}.gaming-hero-content{max-width:none;z-index:3}.gaming-hero-art{display:grid;top:auto;right:-6%;bottom:-18px;width:72%;height:245px;transform:none;opacity:.52}.gaming-banner-orbit-one{width:260px;height:260px}.gaming-banner-orbit-two{width:210px;height:210px}.gaming-banner-core{width:230px}.gaming-banner-chip{display:none}.gaming-hero-stats{position:relative;z-index:4;gap:clamp(12px,4vw,25px);margin-top:25px}.gaming-hero-stats>div{position:relative;z-index:4}.gaming-hero-stats strong{font-size:16px}.gaming-hero-stats span{font-size:7px}.gaming-hero-content>p{max-width:460px}.gaming-prize-strip{font-size:11px}}
+@media(max-width:380px){.gaming-hero{min-height:510px}.gaming-hero-art{width:78%;right:-12%;opacity:.4}.gaming-hero-stats{gap:12px}.gaming-hero-stats strong{font-size:14px}.gaming-hero-stats span{font-size:6px}}
+@media(prefers-reduced-motion:reduce){.gaming-banner-core{animation:none}}
