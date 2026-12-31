@@ -15,3 +15,33 @@
 .cv-utr-form{display:grid;gap:9px;margin-top:20px}.cv-utr-form label{font-size:12px;font-weight:800;color:#e5e9f5}.cv-utr-form input{width:100%;padding:13px;border:1px solid #ffffff2a;border-radius:10px;background:#090d18;color:#f4f7ff;font-size:14px;outline:none}.cv-utr-form input:focus{border-color:#8b7cff;box-shadow:0 0 0 3px #8b7cff20}
 .cv-submit{margin-top:4px;background:linear-gradient(100deg,#63e6be,#2cae8b);color:#071b19;cursor:pointer;opacity:1}.cv-submit:disabled{opacity:.6;cursor:wait}
 .cv-feedback{padding:11px 12px;border-radius:10px;font-size:11px;line-height:1.5;text-align:left}.cv-error{background:#ff6b6b18;color:#ffaaaa;border:1px solid #ff6b6b50}.cv-success{background:#63e6be14;color:#9cf2d3;border:1px solid #63e6be50}
+
+
+.cv-upi-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 18px auto;
+  padding: 14px 18px;
+  border: 1px solid rgba(139, 124, 255, .28);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .045);
+  color: #F4F7FF;
+  text-align: center;
+}
+.cv-upi-qr svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+.cv-upi-qr span {
+  font-size: 13px;
+  font-weight: 700;
+}
+.cv-upi-qr small {
+  color: #98A5BC;
+  font-size: 11px;
+}
