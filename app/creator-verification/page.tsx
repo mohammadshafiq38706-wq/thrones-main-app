@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "../lib/supabase";
 import "./verification.css";
 
@@ -78,6 +79,11 @@ export default function CreatorVerificationPage() {
           <div className="cv-upi-box">
             <div><small>PAY TO · THRONES</small><strong>{UPI_ID}</strong></div>
             <button type="button" className="cv-copy" onClick={async () => { try { await navigator.clipboard.writeText(UPI_ID); setMessage("UPI ID copied. Complete the payment and submit your UTR below."); setError(""); } catch { setError("Could not copy automatically. Please copy the UPI ID manually."); } }}>Copy UPI ID</button>
+          </div>
+          <div className="cv-upi-qr" aria-label="Scan this QR code with any UPI app to pay THRONES">
+            <QRCodeSVG value={upiUrl} size={184} level="M" includeMargin bgColor="#FFFFFF" fgColor="#090D18" />
+            <span>Scan with any UPI app</span>
+            <small>Amount ₹{plans[plan].price.toLocaleString("en-IN")} · THRONES</small>
           </div>
           <a className="cv-apply cv-pay-now" href={upiUrl}>Open UPI app · Pay ₹{plans[plan].price.toLocaleString("en-IN")}</a>
           <p className="cv-security">After paying, return here and submit the UPI transaction reference (UTR). A payment screenshot alone is not confirmation.</p>
