@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
 import "./verification.css";
@@ -21,7 +21,7 @@ export default function CreatorVerificationPage() {
   const [error, setError] = useState("");
   const upiUrl = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=THRONES&am=${plans[plan].price}&cu=INR&tn=${encodeURIComponent("THRONES Creator Verification " + plan)}`;
 
-  async function submitPaymentReference(event: React.FormEvent<HTMLFormElement>) {
+  async function submitPaymentReference(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(""); setMessage("");
     const normalized = utr.trim().replace(/\\s+/g, "").toUpperCase();
