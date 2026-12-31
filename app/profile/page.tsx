@@ -2,6 +2,7 @@
 
 import BottomNavigation from "../components/BottomNavigation";
 import NotificationBell from "../components/NotificationBell";
+import CreatorVerifiedBadge from "../components/CreatorVerifiedBadge";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
@@ -348,7 +349,7 @@ export default function ProfilePage() {
         </div>
 
         <div className="social-profile-bio">
-          <h1>{displayName}</h1>
+          <h1>{displayName} <CreatorVerifiedBadge userId={profile.id} /></h1>
           <p className="social-profile-handle">@{profile.username || "thronesuser"} <span>·</span> <b>Creator</b></p>
           <p className="social-profile-description">{profile.bio || "Welcome to my THRONES world. Share what you create."}</p>
           <Link href={`/user/${profile.id}`} className="social-profile-public">@{profile.username || "creator"} · Public profile</Link>
