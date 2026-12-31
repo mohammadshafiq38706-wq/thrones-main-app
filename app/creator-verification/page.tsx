@@ -24,7 +24,7 @@ export default function CreatorVerificationPage() {
   async function submitPaymentReference(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(""); setMessage("");
-    const normalized = utr.trim().replace(/\\s+/g, "").toUpperCase();
+    const normalized = utr.trim().replace(/\s+/g, "").toUpperCase();
     if (!/^[A-Z0-9-]{8,32}$/.test(normalized)) {
       setError("Enter the UPI transaction reference (8–32 letters or digits).");
       return;
