@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
@@ -52,7 +52,7 @@ export default function PartnerProgramPage() {
     setAccounts((accountResult.data || []) as PayoutAccount[]);
     setHistory((historyResult.data || []) as Withdrawal[]);
     const status = partnerResult.data;
-    setCreatorApproved(status === "approved" || status?.status === "approved");
+    setCreatorApproved(status === "approved");
     setLoading(false);
   }, [router]);
 
@@ -63,7 +63,7 @@ export default function PartnerProgramPage() {
   const minAmount = minimum(walletType);
   const parsedAmount = Number(amount);
 
-  async function requestWithdrawal(event: React.FormEvent<HTMLFormElement>) {
+  async function requestWithdrawal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setNotice("");
