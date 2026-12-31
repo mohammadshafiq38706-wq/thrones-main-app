@@ -49,7 +49,7 @@ const videos = [
   },
 ];
 
-export default function VideoFeed() {
+export default function VideoFeed(_props: { category?: string }) {
   const [liked, setLiked] = useState<number[]>([]);
   const [playing, setPlaying] = useState<number | null>(null);
   const playerRefs = useRef<Record<number, HTMLVideoElement | null>>({});
