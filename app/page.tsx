@@ -10,6 +10,12 @@ import VideoFeed from "./components/VideoFeed";
 import NotificationBell from "./components/NotificationBell";
 import gamingBanner from "./gaming-home-banner.module.css";
 
+type OwnerHomeConfig = {
+  enabled?: boolean;
+  features?: { homeGamingBanner?: boolean };
+  banner?: { eyebrow?: string; title?: string; description?: string; ctaLabel?: string; note?: string };
+};
+
 type StoryItem = { id: string; user_id: string; media_url: string; media_type: "image" | "video"; caption: string; created_at: string; creator: string; avatar_url: string | null; };
 
 type UserProfile = {
@@ -67,6 +73,20 @@ export default function Home() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [stories, setStories] = useState<StoryItem[]>([]);
   const [activeStory, setActiveStory] = useState<StoryItem | null>(null);
+  const [ownerHomeConfig, setOwnerHomeConfig] = useState<OwnerHomeConfig | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/owner-config", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data: OwnerHomeConfig | null) => {
+        if (active && data?.enabled) setOwnerHomeConfig(data);
+      })
+      .catch(() => {
+        // Owner Control Center is optional: the normal home experience stays available.
+      });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     async function loadProfile() {
@@ -183,19 +203,21 @@ export default function Home() {
         </Link>
       </section>
 
-      {/* FEATURED GAMING ARENA — links into the existing contest experience */}
-      <section className={gamingBanner.banner} aria-labelledby="home-gaming-title">
-        <div className={gamingBanner.copy}>
-          <span className={gamingBanner.eyebrow}>THRONES EXCLUSIVE · GAMING ARENA</span>
-          <h2 id="home-gaming-title" className={gamingBanner.title}>YOUR GAME.<br /><span>YOUR GLORY.</span></h2>
-          <p className={gamingBanner.description}>Enter real-player contests, climb the shared leaderboard and compete for owner-funded rewards.</p>
-          <div className={gamingBanner.actions}>
-            <Link href="/gaming" className={gamingBanner.cta}>Enter the Arena <span aria-hidden="true">↗</span></Link>
-            <span className={gamingBanner.note}>Daily · 8 AM–12 AM IST · No entry fee</span>
+      {/* FEATURED GAMING ARENA — Owner-controlled flag, with a safe local fallback */}
+      {ownerHomeConfig?.features?.homeGamingBanner !== false && (
+        <section className={gamingBanner.banner} aria-labelledby="home-gaming-title">
+          <div className={gamingBanner.copy}>
+            <span className={gamingBanner.eyebrow}>{ownerHomeConfig?.banner?.eyebrow || "THRONES EXCLUSIVE · GAMING ARENA"}</span>
+            <h2 id="home-gaming-title" className={gamingBanner.title}>{ownerHomeConfig?.banner?.title || <>YOUR GAME.<br /><span>YOUR GLORY.</span></>}</h2>
+            <p className={gamingBanner.description}>{ownerHomeConfig?.banner?.description || "Enter real-player contests, climb the shared leaderboard and compete for owner-funded rewards."}</p>
+            <div className={gamingBanner.actions}>
+              <Link href="/gaming" className={gamingBanner.cta}>{ownerHomeConfig?.banner?.ctaLabel || "Enter the Arena"} <span aria-hidden="true">↗</span></Link>
+              <span className={gamingBanner.note}>{ownerHomeConfig?.banner?.note || "Daily · 8 AM–12 AM IST · No entry fee"}</span>
+            </div>
           </div>
-        </div>
-        <div className={gamingBanner.art} aria-hidden="true"><span className={gamingBanner.orbit} /><span className={gamingBanner.trophy}>♛</span><span className={gamingBanner.spark}>✦</span><span className={gamingBanner.tag}>REAL PLAYERS · NO BOTS</span></div>
-      </section>
+          <div className={gamingBanner.art} aria-hidden="true"><span className={gamingBanner.orbit} /><span className={gamingBanner.trophy}>♛</span><span className={gamingBanner.spark}>✦</span><span className={gamingBanner.tag}>REAL PLAYERS · NO BOTS</span></div>
+        </section>
+      )}
 
       {/* STORIES — 24-hour creator moments */}
       <section className="home-stories-section">
