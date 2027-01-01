@@ -166,9 +166,9 @@ export default function PageBuilderPreviewBridge() {
           enabled: section.enabled,
         }];
       }) : [];
-      window.dispatchEvent(new CustomEvent("thrones-page-builder-draft", {
-        detail: { screen: data.screen, config: { title: data.config.title.slice(0, 48), subtitle: data.config.subtitle.slice(0, 90), sections } },
-      }));
+      const draftDetail = { screen: data.screen, config: { title: data.config.title.slice(0, 48), subtitle: data.config.subtitle.slice(0, 90), sections } };
+      (window as Window & { __THRONES_PAGE_BUILDER_DRAFT?: typeof draftDetail }).__THRONES_PAGE_BUILDER_DRAFT = draftDetail;
+      window.dispatchEvent(new CustomEvent("thrones-page-builder-draft", { detail: draftDetail }));
     };
     window.addEventListener("message", onMessage);
     reportRoute();
