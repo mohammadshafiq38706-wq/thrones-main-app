@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
+import ArenaContestResults from "./ArenaContestResults";
 
 type Contest = {
   id: string;
@@ -55,6 +56,7 @@ export default function ArenaContestLobby({
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [leaderboardError, setLeaderboardError] = useState("");
   const [lastUpdated, setLastUpdated] = useState("");
+  const [showResults, setShowResults] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -189,6 +191,8 @@ export default function ArenaContestLobby({
         <h1 style={{ margin: "8px 0", fontSize: 30 }}>WORMS CONTESTS</h1>
         <p style={{ color: "#98A5BC" }}>Real players only · Free entry · Shared global leaderboard</p>
 
+        <button type="button" onClick={() => setShowResults(true)} style={{ ...buttonStyle, width: "100%", marginTop: 12, borderColor: "#63E6BE66", color: "#63E6BE" }}>🏆 VIEW CONTEST RESULTS</button>
+
         <div style={{ padding: 12, borderRadius: 12, background: "#63E6BE14", color: "#63E6BE", margin: "16px 0" }}>
           {countdown !== null ? "Match countdown: " + countdown : notice}
         </div>
@@ -246,6 +250,8 @@ export default function ArenaContestLobby({
           BACK
         </button>
       </div>
+
+      {showResults && <ArenaContestResults onClose={() => setShowResults(false)} />}
 
       {leaderboardContest && (
         <section
