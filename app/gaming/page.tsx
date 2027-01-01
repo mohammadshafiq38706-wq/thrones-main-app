@@ -1,3 +1,4 @@
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 "use client";
 
 import Link from "next/link";
@@ -7,6 +8,7 @@ import "./gaming.css";
 export default function GamingPage() {
   return (
     <main className="gaming-page">
+      <PageBuilderScreenContent screen="gaming" />
       <header className="gaming-header">
         <Link href="/" className="gaming-brand" aria-label="THRONES home">
           <span className="gaming-brand-icon">♛</span>
