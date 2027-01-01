@@ -5,10 +5,6 @@ import BottomNavigation from "../../components/BottomNavigation";
 import { useGameCatalogue } from "../data/useGameCatalogue";
 import "../gaming.css";
 
-export const metadata = {
-  title: "Game Library | THRONES Gaming Arena",
-  description: "Explore THRONES contest games and enter free competitions.",
-};
 
 export default function GameLibraryPage() {
   const catalogue = useGameCatalogue();
