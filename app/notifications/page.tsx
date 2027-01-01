@@ -77,6 +77,14 @@ export default function NotificationsPage() {
     const items = (data || []) as Notification[];
     setNotifications(items);
 
+    const { data: arenaData } = await supabase
+      .from("arena_notifications")
+      .select("id,notification_type,title,message,metadata,is_read,created_at")
+      .eq("user_id", authData.user.id)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    setArenaNotifications((arenaData || []) as ArenaNotification[]);
+
     const actorIds = [
       ...new Set(
         items
