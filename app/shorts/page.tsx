@@ -1,6 +1,6 @@
-import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 "use client";
 
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 import { Suspense, useEffect, useRef, useState } from "react";
 import "./shorts.css";
 import BottomNavigation from "../components/BottomNavigation";
