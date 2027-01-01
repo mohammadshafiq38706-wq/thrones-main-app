@@ -1,5 +1,7 @@
 "use client";
 
+
+import PageBuilderScreenContent from "../../components/PageBuilderScreenContent";
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
@@ -110,7 +112,8 @@ export default function EditProfilePage() {
     setPhoto(next); setMessage("");
   }
 
-  if (loading) return <main className="edit-profile-page"><div className="edit-profile-loading">Preparing your creator profile…</div></main>;
+  if (loading) return <main className="edit-profile-page">
+      <PageBuilderScreenContent screen="profile-edit" /><div className="edit-profile-loading">Preparing your creator profile…</div></main>;
 
   const shownAvatar = preview || avatarUrl;
 
