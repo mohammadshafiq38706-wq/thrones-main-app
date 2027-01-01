@@ -11,7 +11,13 @@ export function useArenaConnection(){
  const send=useCallback((data:Record<string,unknown>)=>{const ws=socketRef.current;if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data));},[]);
  const disconnect=useCallback(()=>{const ws=socketRef.current;socketRef.current=null;if(ws&&ws.readyState<WebSocket.CLOSING)ws.close(1000,"Leaving Arena");setStatus("disconnected");setRemotePositions([]);setCountdown(null);},[]);
  const joinContest=useCallback(async(contestId:string)=>{disconnect();setError("");setStatus("connecting");setNotice("Connecting to THRONES Arena Server…");
-  try{const {data:{session},error:authError}=await supabase.auth.getSession();if(authError)throw authError;if(!session?.access_token)throw new Error("Contest join karne ke liye login zaroori hai.");
+  try{const {data:{session},error:authError}=await supabase.auth.getSession();if(authError)throw authError;if(!session?.access_token){
+    setStatus("disconnected");
+    setNotice("Login or create a free THRONES account to join this contest. You will return here after authentication.");
+    const returnPath=window.location.pathname+window.location.search;
+    window.location.assign(`/login?next=${encodeURIComponent(returnPath)}`);
+    return;
+   }
    const ws=new WebSocket(WS_URL);socketRef.current=ws;
    ws.onopen=()=>{if(socketRef.current!==ws)return;setStatus("authenticating");ws.send(JSON.stringify({type:"AUTH",accessToken:session.access_token}));};
    ws.onmessage=(event)=>{if(socketRef.current!==ws)return;let m:Message;try{m=JSON.parse(String(event.data)) as Message;}catch{return;}
@@ -27,7 +33,8 @@ export function useArenaConnection(){
      case "ATTEMPT_SAVE_PENDING":setNotice("Your score is being saved securely. Please wait.");break;
      case "MATCH_FINISHED":setNotice("Match finished. Saving verified results…");break;
      case "ARENA_GROUP_CLOSED":setStatus("finished");setNotice("Match results have been saved.");break;
-     case "ERROR":case "AUTH_FAILED":setError(String(m.message??"Arena request failed."));break;
+     case "ERROR":setError(String(m.message??"Arena request failed."));break;
+     case "AUTH_FAILED":setStatus("disconnected");setError(String(m.message??"Your session could not be verified. Please sign in again."));ws.close(1008,"Authentication failed");break;
      default:break;
     }};
    ws.onerror=()=>setError("Arena Server connection failed.");
