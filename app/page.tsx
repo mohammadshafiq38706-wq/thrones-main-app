@@ -112,6 +112,8 @@ export default function Home() {
       if (layout) setSdui(layout);
     };
     window.addEventListener("thrones-page-builder-draft", onPreviewDraft);
+    const pending = (window as Window & { __THRONES_PAGE_BUILDER_DRAFT?: { screen?: string; config?: { title?: string; subtitle?: string; sections?: SduiSection[] } } }).__THRONES_PAGE_BUILDER_DRAFT;
+    if (pending) onPreviewDraft(new CustomEvent("thrones-page-builder-draft", { detail: pending }));
     return () => window.removeEventListener("thrones-page-builder-draft", onPreviewDraft);
   }, []);
 
