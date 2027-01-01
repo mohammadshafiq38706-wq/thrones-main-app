@@ -147,6 +147,7 @@ export default function PageBuilderPreviewBridge() {
       if (event.origin !== OWNER_PREVIEW_ORIGIN || event.source !== window.parent) return;
       const data = event.data;
       if (!data || data.type !== "THRONES_PAGE_BUILDER_DRAFT" || data.schemaVersion !== 1) return;
+      if (data.screen !== screenId) return;
       if (typeof data.config?.title !== "string" || typeof data.config?.subtitle !== "string") return;
       const config = data.config as Record<string, unknown>;
       const blocks = Array.isArray(config.blocks) ? config.blocks.slice(0, 12).flatMap((b) => {
