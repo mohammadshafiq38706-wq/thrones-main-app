@@ -1,5 +1,7 @@
 "use client";
 
+
+import PageBuilderScreenContent from "../../components/PageBuilderScreenContent";
 import "./public-profile.css";
 
 
@@ -600,6 +602,7 @@ export default function PublicCreatorProfile() {
 
   return (
     <main className="th-public-profile" style={styles.page}>
+      <PageBuilderScreenContent screen="user" />
       <div style={styles.backgroundGlow} />
 
       {/* TOP NAVIGATION */}
