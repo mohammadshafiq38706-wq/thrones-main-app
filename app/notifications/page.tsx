@@ -135,6 +135,12 @@ export default function NotificationsPage() {
         previous.map((item) => ({ ...item, is_read: true }))
       );
     }
+
+    const unreadArenaIds = arenaNotifications.filter((item) => !item.is_read).map((item) => item.id);
+    if (unreadArenaIds.length) {
+      const { error: arenaError } = await supabase.from("arena_notifications").update({ is_read: true }).in("id", unreadArenaIds);
+      if (!arenaError) setArenaNotifications((previous) => previous.map((item) => ({ ...item, is_read: true })));
+    }
   }
 
   async function openNotification(item: Notification) {
