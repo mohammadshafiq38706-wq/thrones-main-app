@@ -1,3 +1,4 @@
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -793,6 +794,7 @@ function ShortsContent() {
 
   return (
     <main className="shorts-page">
+      <PageBuilderScreenContent screen="shorts" />
       {/* HEADER */}
 
       <header className="shorts-header">
