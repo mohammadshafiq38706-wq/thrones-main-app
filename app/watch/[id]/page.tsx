@@ -1,5 +1,7 @@
 "use client";
 
+import PageBuilderScreenContent from "../../components/PageBuilderScreenContent";
+
 import BottomNavigation from "../../components/BottomNavigation";
 import {
   useEffect,
@@ -1325,6 +1327,7 @@ export default function WatchPage() {
 
   return (
     <main className="thrones-watch-page">
+      <PageBuilderScreenContent screen="watch" />
       {/* HEADER */}
 
       <header className="thrones-watch-header">
