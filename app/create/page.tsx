@@ -1,3 +1,4 @@
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -162,6 +163,7 @@ export default function CreatePage() {
 
   return (
     <main className="create-page social-create-page">
+      <PageBuilderScreenContent screen="create" />
       <header className="create-header social-create-header">
         <Link href="/" className="create-logo">THRONES</Link>
         <span>CREATE STUDIO</span>
