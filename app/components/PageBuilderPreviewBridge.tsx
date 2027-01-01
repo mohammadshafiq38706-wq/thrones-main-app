@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { usePathname } from "next/navigation";
 
 const OWNER_PREVIEW_ORIGIN = "https://thrones-admin-free-server.onrender.com";
@@ -14,7 +14,6 @@ type PageBlock = {
   body?: string;
   items?: LinkItem[];
 };
-type ConfigPayload = { pages?: Record<string, ScreenConfig>; layout?: ConfigPayload; config?: ConfigPayload };
 
 const ALLOWED_ROUTES = new Set([
   "home", "explore", "shorts", "gaming", "snake", "watch", "create",
@@ -70,28 +69,6 @@ function readBlock(value: unknown): PageBlock | null {
     body: typeof x.body === "string" ? x.body.slice(0, 240) : undefined,
     items,
   };
-}
-
-function readPages(value: unknown): Record<string, ScreenConfig> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  const root = value as ConfigPayload;
-  const source = root.pages || root.layout?.pages || root.config?.pages;
-  if (!source || typeof source !== "object" || Array.isArray(source)) return {};
-  const result: Record<string, ScreenConfig> = {};
-  for (const [key, raw] of Object.entries(source).slice(0, 30)) {
-    if (!ALLOWED_ROUTES.has(key) || !raw || typeof raw !== "object" || Array.isArray(raw)) continue;
-    const page = raw as Record<string, unknown>;
-    const blocks = Array.isArray(page.blocks) ? page.blocks.slice(0, 12).flatMap((b) => {
-      const parsed = readBlock(b);
-      return parsed ? [parsed] : [];
-    }) : [];
-    result[key] = {
-      title: typeof page.title === "string" ? page.title.slice(0, 64) : undefined,
-      subtitle: typeof page.subtitle === "string" ? page.subtitle.slice(0, 120) : undefined,
-      blocks,
-    };
-  }
-  return result;
 }
 
 
