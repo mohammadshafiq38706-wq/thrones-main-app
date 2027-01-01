@@ -137,7 +137,7 @@ export default function WormsArenaPage() {
     {showContestHub&&<ArenaContestLobby
       onBack={async()=>{try{await arena.leaveContest();router.push("/gaming");}catch{/* Keep the player in the Arena if the server refuses a safe leave. */}}}
       onJoin={(contestId)=>{setAuthoritativeMode(true);void arena.joinContest(contestId);}}
-      busy={["connecting","authenticating","joining"].includes(arena.status)}
+      busy={["connecting","authenticating","joining","leaving"].includes(arena.status)}
       error={arena.error}
       notice={arena.notice}
       countdown={arena.countdown}
