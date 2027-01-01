@@ -1,6 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import BottomNavigation from "../../components/BottomNavigation";
-import { GAME_CATALOGUE } from "../data/games";
+import { useGameCatalogue } from "../data/useGameCatalogue";
 import "../gaming.css";
 
 export const metadata = {
@@ -9,8 +11,9 @@ export const metadata = {
 };
 
 export default function GameLibraryPage() {
-  const available = GAME_CATALOGUE.filter((game) => game.status === "available");
-  const comingSoon = GAME_CATALOGUE.filter((game) => game.status === "coming-soon");
+  const catalogue = useGameCatalogue();
+  const available = catalogue.filter((game) => game.status === "available");
+  const comingSoon = catalogue.filter((game) => game.status === "coming-soon");
 
   return (
     <main className="gaming-page">
