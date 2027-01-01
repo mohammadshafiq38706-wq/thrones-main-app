@@ -135,7 +135,7 @@ export default function WormsArenaPage() {
     </>}
     {gameState.status==="gameover"&&!showContestHub&&<GameOver score={gameState.player.score} length={gameState.player.length} onExit={()=>router.push("/gaming")}/>}
     {showContestHub&&<ArenaContestLobby
-      onBack={()=>{arena.disconnect();router.push("/gaming");}}
+      onBack={async()=>{try{await arena.leaveContest();router.push("/gaming");}catch{/* Keep the player in the Arena if the server refuses a safe leave. */}}}
       onJoin={(contestId)=>{setAuthoritativeMode(true);void arena.joinContest(contestId);}}
       busy={["connecting","authenticating","joining"].includes(arena.status)}
       error={arena.error}
