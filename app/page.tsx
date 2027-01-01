@@ -100,6 +100,22 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("thronesPreview") !== "1") return;
+    const onPreviewDraft = (event: Event) => {
+      const detail = (event as CustomEvent<{ screen?: string; config?: { title?: string; subtitle?: string; sections?: SduiSection[] } }>).detail;
+      if (detail?.screen !== "home" || !detail.config) return;
+      const layout = readSduiLayout({
+        headline: detail.config.title,
+        subtitle: detail.config.subtitle,
+        sections: detail.config.sections || [],
+      });
+      if (layout) setSdui(layout);
+    };
+    window.addEventListener("thrones-page-builder-draft", onPreviewDraft);
+    return () => window.removeEventListener("thrones-page-builder-draft", onPreviewDraft);
+  }, []);
+
+  useEffect(() => {
     async function loadProfile() {
       const { data: authData } = await supabase.auth.getUser();
 
