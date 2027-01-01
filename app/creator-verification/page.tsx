@@ -1,5 +1,7 @@
 "use client";
 
+
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
@@ -55,6 +57,7 @@ export default function CreatorVerificationPage() {
 
   return (
     <main className="cv-page">
+      <PageBuilderScreenContent screen="creator-verification" />
       <div className="cv-orb cv-orb-one" />
       <div className="cv-orb cv-orb-two" />
       <header className="cv-header">

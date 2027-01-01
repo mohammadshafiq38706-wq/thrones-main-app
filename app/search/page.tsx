@@ -1,5 +1,7 @@
 "use client";
 
+
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -202,6 +204,7 @@ export default function SearchPage() {
 
   return (
     <main className="thrones-search">
+      <PageBuilderScreenContent screen="search" />
 
       <header className="search-header">
         <Link href="/" className="search-logo">

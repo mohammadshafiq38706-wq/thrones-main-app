@@ -1,5 +1,7 @@
 "use client";
 
+
+import PageBuilderScreenContent from "../../components/PageBuilderScreenContent";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -202,6 +204,7 @@ export default function PlaylistDetailsPage() {
   if (loading) {
     return (
       <main className="playlists-page">
+      
         <div className="playlist-message">
           Loading Playlist...
         </div>
@@ -227,6 +230,7 @@ export default function PlaylistDetailsPage() {
 
   return (
     <main className="playlists-page playlist-details-page">
+      <PageBuilderScreenContent screen="playlist-detail" />
       <header className="playlists-header">
         <Link href="/" className="playlist-brand">
           THRONES<span>.</span>

@@ -41,7 +41,7 @@ function screenForPath(path: string): string {
   if (path.startsWith("/playlists/")) return "playlist-detail";
   if (path === "/playlists") return "playlists";
   if (path === "/notifications") return "notifications";
-  if (path === "/settings") return "settings";
+  if (path === "/settings") return "profile-settings";
   if (path === "/music") return "music";
   if (path === "/creator/monetization") return "creator-monetization";
   if (path === "/creator-verification") return "creator-verification";

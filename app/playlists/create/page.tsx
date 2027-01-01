@@ -1,5 +1,7 @@
 "use client";
 
+
+import PageBuilderScreenContent from "../../components/PageBuilderScreenContent";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -66,6 +68,7 @@ export default function CreatePlaylistPage() {
 
   return (
     <main className="playlists-page">
+      <PageBuilderScreenContent screen="playlist-create" />
       <header className="playlists-header">
         <Link href="/" className="playlist-brand">
           THRONES<span>.</span>
