@@ -1,6 +1,6 @@
-import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 "use client";
 
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
