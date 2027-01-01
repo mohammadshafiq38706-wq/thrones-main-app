@@ -204,7 +204,7 @@ export default function PlaylistDetailsPage() {
   if (loading) {
     return (
       <main className="playlists-page">
-      <PageBuilderScreenContent screen="playlist-detail" />
+      
         <div className="playlist-message">
           Loading Playlist...
         </div>
@@ -230,6 +230,7 @@ export default function PlaylistDetailsPage() {
 
   return (
     <main className="playlists-page playlist-details-page">
+      <PageBuilderScreenContent screen="playlist-detail" />
       <header className="playlists-header">
         <Link href="/" className="playlist-brand">
           THRONES<span>.</span>
