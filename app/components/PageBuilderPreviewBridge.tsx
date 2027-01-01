@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 
 const OWNER_PREVIEW_ORIGIN = "https://thrones-admin-free-server.onrender.com";
@@ -98,7 +99,7 @@ function readPages(value: unknown): Record<string, ScreenConfig> {
 
 function BlockView({ block }: { block: PageBlock }) {
   if (!block.enabled) return null;
-  const base: React.CSSProperties = {
+  const base: CSSProperties = {
     margin: "12px 14px", padding: "14px 16px", borderRadius: 16,
     border: "1px solid rgba(139,124,255,.22)", background: "rgba(21,31,49,.88)",
     color: "#F4F7FF", fontFamily: "system-ui,sans-serif",
