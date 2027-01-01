@@ -49,7 +49,8 @@ const videos = [
   },
 ];
 
-export default function VideoFeed() {
+export default function VideoFeed({ category = "All" }: { category?: string }) {
+  void category; // Kept as a typed filter input for the Home screen integration.
   const [liked, setLiked] = useState<number[]>([]);
   const [playing, setPlaying] = useState<number | null>(null);
   const playerRefs = useRef<Record<number, HTMLVideoElement | null>>({});
