@@ -5,7 +5,7 @@ import Link from "next/link";
 
 const CONFIG_URL = "https://thrones-admin-free-server.onrender.com/api/app-config";
 type Item = { label: string; href: string };
-type Block = { id: string; type: string; enabled: boolean; title?: string; body?: string; items?: Item[] };
+type Block = { id: string; type: string; enabled: boolean; title?: string; body?: string; items?: Item[]; backgroundColor?: string; imageUrl?: string };
 type Page = { title?: string; subtitle?: string; blocks: Block[]; sections?: { id: string; title?: string; description?: string; enabled: boolean }[] };
 type DraftDetail = { screen: string; config: { title: string; subtitle: string; blocks: Block[]; sections: Page["sections"] } };
 
@@ -23,14 +23,17 @@ function parsePage(value: unknown): Page | null {
       if (typeof item.label !== "string" || typeof item.href !== "string" || !item.href.startsWith("/") || item.href.startsWith("//") || item.href.includes("\\\\")) return [];
       return [{ label: item.label.slice(0, 32), href: item.href.slice(0, 160) }];
     }) : undefined;
-    return [{ id: b.id, type: String(b.type), enabled: b.enabled, title: typeof b.title === "string" ? b.title.slice(0, 80) : undefined, body: typeof b.body === "string" ? b.body.slice(0, 240) : undefined, items }];
+    const backgroundColor = typeof b.backgroundColor === "string" && /^#[0-9a-fA-F]{6}$/.test(b.backgroundColor) ? b.backgroundColor : undefined;
+    let imageUrl: string | undefined;
+    if (typeof b.imageUrl === "string" && b.imageUrl.length <= 2048) { try { const image = new URL(b.imageUrl); if (image.protocol === "https:" && !image.username && !image.password) imageUrl = image.href; } catch {} }
+    return [{ id: b.id, type: String(b.type), enabled: b.enabled, title: typeof b.title === "string" ? b.title.slice(0, 80) : undefined, body: typeof b.body === "string" ? b.body.slice(0, 240) : undefined, items, backgroundColor, imageUrl }];
   }) : [];
   return { title: typeof page.title === "string" ? page.title.slice(0, 64) : undefined, subtitle: typeof page.subtitle === "string" ? page.subtitle.slice(0, 120) : undefined, blocks };
 }
 
 function BlockCard({ block }: { block: Block }) {
   if (!block.enabled) return null;
-  const card = { margin: "12px 0", padding: "15px 16px", borderRadius: 16, border: "1px solid rgba(139,124,255,.24)", background: "rgba(21,31,49,.72)", color: "#F4F7FF" } as const;
+  const card = { margin: "12px 0", padding: "15px 16px", borderRadius: 16, border: "1px solid rgba(139,124,255,.24)", backgroundColor: block.backgroundColor || "#151F31", backgroundImage: block.imageUrl ? `linear-gradient(rgba(9,13,24,.62), rgba(9,13,24,.82)), url("${block.imageUrl}")` : undefined, backgroundSize: block.imageUrl ? "cover" : undefined, backgroundPosition: block.imageUrl ? "center" : undefined, color: "#F4F7FF" } as const;
   return <section style={card}>
     {block.title && <strong style={{ display: "block", marginBottom: 6, fontSize: block.type === "hero" ? 20 : 14 }}>{block.title}</strong>}
     {block.body && <p style={{ margin: 0, color: "#98A5BC", fontSize: 13, lineHeight: 1.55 }}>{block.body}</p>}
