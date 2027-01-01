@@ -1,3 +1,4 @@
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 "use client";
 
 import { useEffect, useState } from "react";
@@ -213,6 +214,7 @@ export default function MusicPage() {
 
   return (
     <main className="music-page">
+      <PageBuilderScreenContent screen="music" />
 
       <header className="music-header">
         <button onClick={() => router.back()} className="music-back">

@@ -1,3 +1,4 @@
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 "use client";
 
 import BottomNavigation from "../components/BottomNavigation";
@@ -303,6 +304,7 @@ export default function ProfilePage() {
 
   return (
     <main className="th-profile-page">
+      <PageBuilderScreenContent screen="profile" />
 
       {/* BACKGROUND */}
       <div className="th-profile-glow th-glow-one" />
