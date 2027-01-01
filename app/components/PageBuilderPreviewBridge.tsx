@@ -180,7 +180,7 @@ export default function PageBuilderPreviewBridge() {
 
   return <>
     {!previewEnabled && published && <div aria-label="Published Page Builder sections">
-      {published.title && <section style={{ margin: "12px 14px", padding: "16px", borderRadius: 16, background: "#151F31", color: "#F4F7FF", border: "1px solid rgba(139,124,255,.2)" }}>
+      {published.title && screenId !== "home" && <section style={{ margin: "12px 14px", padding: "16px", borderRadius: 16, background: "#151F31", color: "#F4F7FF", border: "1px solid rgba(139,124,255,.2)" }}>
         <strong style={{ fontSize: 18 }}>{published.title}</strong>
         {published.subtitle && <p style={{ margin: "5px 0 0", color: "#98A5BC", fontSize: 13 }}>{published.subtitle}</p>}
       </section>}
