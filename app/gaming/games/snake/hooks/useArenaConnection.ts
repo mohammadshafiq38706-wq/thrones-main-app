@@ -83,7 +83,7 @@ export function useArenaConnection(){
    ws.onerror=()=>setError("Arena Server connection failed.");
    ws.onclose=()=>{if(socketRef.current===ws){socketRef.current=null;setStatus(s=>s==="finished"?s:"disconnected");}};
   }catch(e){setStatus("disconnected");setError(e instanceof Error?e.message:"Unable to join contest.");}
- },[disconnect]);
+ },[disconnect,leaveContest]);
  const sendInput=useCallback((angle:number|null,boosting:boolean)=>{if(angle===null||!Number.isFinite(angle))return;send({type:"PLAYER_INPUT",angle,boosting});},[send]);
  useEffect(()=>{const timer=window.setInterval(()=>send({type:"PING",timestamp:Date.now()}),15000);return()=>window.clearInterval(timer);},[send]);
  useEffect(()=>()=>disconnect(),[disconnect]);
