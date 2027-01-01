@@ -3,9 +3,12 @@
 import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 import Link from "next/link";
 import BottomNavigation from "../components/BottomNavigation";
+import { getAvailableGames } from "./data/games";
 import "./gaming.css";
 
 export default function GamingPage() {
+  const games = getAvailableGames();
+
   return (
     <main className="gaming-page">
       <PageBuilderScreenContent screen="gaming" />
@@ -27,10 +30,10 @@ export default function GamingPage() {
           <p>Join scheduled contests, compete against real players and climb the global leaderboard. No bots. No paid entry.</p>
           <div className="gaming-hero-actions">
             <a href="#contests" className="gaming-primary-button">Explore Contests <span>→</span></a>
-            <span className="gaming-secondary-button">Free to enter</span>
+            <Link href="/gaming/games" className="gaming-secondary-button">Browse Game Library</Link>
           </div>
           <div className="gaming-hero-stats">
-            <div><strong>24/7</strong><span>CONTEST SCHEDULE</span></div>
+            <div><strong>8 AM–12 AM</strong><span>DAILY IST SCHEDULE</span></div>
             <div><strong>50</strong><span>PLAYERS PER GROUP</span></div>
             <div><strong>TOP 3</strong><span>HOURLY WINNERS</span></div>
           </div>
@@ -48,28 +51,32 @@ export default function GamingPage() {
       <section className="gaming-games-section" id="contests">
         <div className="gaming-section-heading">
           <div><span className="gaming-section-label">CONTEST GAMES</span><h2>Choose Your Arena</h2><p>Only verified contest gameplay is available. Casual/free-play mode is not offered.</p></div>
-          <span className="gaming-game-count">1 CONTEST GAME</span>
+          <Link href="/gaming/games" className="gaming-view-all">VIEW ALL GAMES →</Link>
         </div>
-        <div className="gaming-game-grid">
-          <article className="gaming-game-card green">
-            <div className="gaming-game-art">
-              <span className="gaming-game-category">MULTIPLAYER CONTEST</span>
-              <span className="gaming-game-icon">🐍</span>
-              <span className="gaming-game-mode">REAL PLAYERS ONLY</span>
-            </div>
-            <div className="gaming-game-info">
-              <div className="gaming-game-title"><h3>THRONES Worms Arena</h3><span className="gaming-game-status">FREE ENTRY</span></div>
-              <p>Survive, collect food and compete for your place on the shared global leaderboard.</p>
-              <div className="gaming-game-footer">
-                <span className="gaming-player-count">Hourly contests · Top 3 prizes</span>
-                <Link href="/gaming/games/snake" className="gaming-play-button">Enter Contest <span>→</span></Link>
-              </div>
-              <div style={{marginTop:14,padding:"12px 14px",borderRadius:12,background:"rgba(139,124,255,.10)",border:"1px solid rgba(139,124,255,.22)",display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",fontSize:12}}>
-                <span>🥇 ₹25</span><span>🥈 ₹15</span><span>🥉 ₹10</span>
-              </div>
-            </div>
-          </article>
-        </div>
+        {games.length ? (
+          <div className="gaming-game-grid">
+            {games.map((game) => (
+              <article className={`gaming-game-card ${game.artTheme}`} key={game.slug}>
+                <div className="gaming-game-art">
+                  <span className="gaming-game-category">{game.category.toUpperCase()}</span>
+                  <span className="gaming-game-icon" aria-hidden="true">{game.icon}</span>
+                  <span className="gaming-game-mode">REAL PLAYERS ONLY</span>
+                </div>
+                <div className="gaming-game-info">
+                  <div className="gaming-game-title"><h3>{game.title}</h3><span className="gaming-game-status">FREE ENTRY</span></div>
+                  <p>{game.description}</p>
+                  <div className="gaming-game-footer">
+                    <span className="gaming-player-count">Hourly contests · Top 3 prizes</span>
+                    <Link href={`/gaming/games/${game.slug}`} className="gaming-play-button">Game Details <span>→</span></Link>
+                  </div>
+                  {game.prizes?.length ? <div className="gaming-card-prizes">{game.prizes.map((prize) => <span key={prize.rank}>{prize.rank} · {prize.amount}</span>)}</div> : null}
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="gaming-library-empty"><span>🎮</span><h3>New arenas are being prepared</h3><p>Playable games will appear here when their game and contest systems are ready.</p></div>
+        )}
       </section>
 
       <section className="gaming-tournament-section">
