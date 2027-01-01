@@ -1,3 +1,4 @@
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 "use client";
 
 import BottomNavigation from "../components/BottomNavigation";
@@ -146,6 +147,7 @@ export default function ExplorePage() {
 
   return (
     <main className="explore-page">
+      <PageBuilderScreenContent screen="explore" />
 
       {/* HEADER */}
 
