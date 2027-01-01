@@ -201,9 +201,9 @@ export default function NotificationsPage() {
     return new Date(date).toLocaleDateString();
   }
 
-  const unreadCount = notifications.filter(
-    (item) => !item.is_read
-  ).length;
+  const unreadCount =
+    notifications.filter((item) => !item.is_read).length +
+    arenaNotifications.filter((item) => !item.is_read).length;
 
   return (
     <main className="notifications-page">
@@ -238,7 +238,29 @@ export default function NotificationsPage() {
           </button>
         </div>
 
-        {arenaNotifications.length > 0 && <div className="notifications-list" style={{ marginBottom: 18 }}>\n          {arenaNotifications.map((item) => <button key={item.id} className={`notification-item ${item.is_read ? "read" : "unread"}`} onClick={() => markArenaAsRead(item.id)}>\n            <div className="notification-avatar"><span>🏆</span><small>🎮</small></div>\n            <div className="notification-content"><p><strong>{item.title}</strong> {item.message}</p><span>{getTime(item.created_at)}</span></div>\n            {!item.is_read && <div className="unread-dot" />}\n          </button>)}\n        </div>}\n\n        {loading ? (
+        {arenaNotifications.length > 0 && (
+          <div className="notifications-list" style={{ marginBottom: 18 }}>
+            {arenaNotifications.map((item) => (
+              <button
+                key={item.id}
+                className={`notification-item ${item.is_read ? "read" : "unread"}`}
+                onClick={() => markArenaAsRead(item.id)}
+              >
+                <div className="notification-avatar">
+                  <span>🏆</span>
+                  <small>🎮</small>
+                </div>
+                <div className="notification-content">
+                  <p><strong>{item.title}</strong> {item.message}</p>
+                  <span>{getTime(item.created_at)}</span>
+                </div>
+                {!item.is_read && <div className="unread-dot" />}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {loading ? (
           <div className="notifications-empty">
             Loading notifications...
           </div>
