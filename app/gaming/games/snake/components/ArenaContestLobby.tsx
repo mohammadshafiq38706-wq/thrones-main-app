@@ -1,20 +1,318 @@
 "use client";
-import {useEffect,useState} from "react";
-import {supabase} from "../../../../lib/supabase";
-type Contest={id:string;contest_type:string;contest_name:string;starts_at:string;ends_at:string;status:string;max_players:number;prize_pool:number};
-type Props={onBack:()=>void;onJoin:(id:string)=>void;busy:boolean;error:string;notice:string;countdown:number|null};
-export default function ArenaContestLobby({onBack,onJoin,busy,error,notice,countdown}:Props){
- const [rows,setRows]=useState<Contest[]>([]),[loading,setLoading]=useState(true),[loadError,setLoadError]=useState("");
- useEffect(()=>{let active=true;async function load(){const {data,error}=await supabase.from("arena_contests").select("id,contest_type,contest_name,starts_at,ends_at,status,max_players,prize_pool").in("status",["open","upcoming"]).order("starts_at",{ascending:true}).limit(30);if(!active)return;if(error)setLoadError(error.message);else setRows((data??[]) as Contest[]);setLoading(false);}void load();const timer=window.setInterval(()=>void load(),30000);return()=>{active=false;window.clearInterval(timer);};},[]);
- const panel:React.CSSProperties={width:"min(560px,calc(100vw - 32px))",maxHeight:"82vh",overflowY:"auto",padding:24,borderRadius:24,border:"1px solid rgba(139,124,255,.35)",background:"linear-gradient(145deg,#151F31,#090D18)",color:"#F4F7FF",boxShadow:"0 24px 90px #0008"};
- return <section style={{position:"fixed",inset:0,zIndex:100,display:"grid",placeItems:"center",padding:16,background:"#04070eee",backdropFilter:"blur(12px)"}}><div style={panel}>
- <div style={{color:"#8B7CFF",fontSize:12,letterSpacing:3,fontWeight:800}}>THRONES • GAMING ARENA</div><h1 style={{margin:"8px 0",fontSize:30}}>WORMS CONTESTS</h1><p style={{color:"#98A5BC"}}>Real players only · Free entry · Global leaderboard</p>
- <div style={{padding:12,borderRadius:12,background:"#63E6BE14",color:"#63E6BE",margin:"16px 0"}}>{countdown!==null?"Match countdown: "+countdown:notice}</div>
- {loading&&<p>Loading contests…</p>}{loadError&&<p role="alert">{loadError}</p>}{!loading&&!loadError&&!rows.length&&<p>No open or upcoming contests.</p>}
- <div style={{display:"grid",gap:12}}>{rows.map(c=><article key={c.id} style={{padding:16,borderRadius:16,border:"1px solid #98A5BC33",background:"#090D18aa"}}>
- <div style={{display:"flex",justifyContent:"space-between",gap:12}}><strong>{c.contest_name}</strong><b style={{color:c.status==="open"?"#63E6BE":"#FFD166"}}>{c.status.toUpperCase()}</b></div>
- <p style={{color:"#98A5BC",fontSize:13}}>{c.contest_type.toUpperCase()} · {new Date(c.starts_at).toLocaleString()} · Up to {c.max_players} players/group</p>
- <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><b style={{color:"#63E6BE"}}>Prize ₹{c.prize_pool}</b><button disabled={busy||c.status!=="open"} onClick={()=>onJoin(c.id)} style={{border:0,borderRadius:10,padding:"11px 16px",background:"#63E6BE",fontWeight:800,color:"#090D18"}}>{busy?"CONNECTING…":c.status==="open"?"JOIN CONTEST":"COMING SOON"}</button></div></article>)}</div>
- {error&&<p role="alert" style={{color:"#FF8297"}}>{error}</p>}<button onClick={onBack} disabled={busy} style={{marginTop:20,padding:10,borderRadius:10,background:"transparent",border:"1px solid #98A5BC55",color:"#F4F7FF"}}>BACK</button>
- </div></section>;
+
+import { useEffect, useState } from "react";
+import { supabase } from "../../../../lib/supabase";
+
+type Contest = {
+  id: string;
+  contest_type: string;
+  contest_name: string;
+  starts_at: string;
+  ends_at: string;
+  status: string;
+  max_players: number;
+  prize_pool: number;
+};
+
+type LeaderboardEntry = {
+  user_id: string;
+  total_score: number;
+  verified_kills: number;
+  total_attempts: number;
+  joined_at: string;
+};
+
+type PublicProfile = {
+  id: string;
+  username: string | null;
+  display_name: string | null;
+  avatar_url: string | null;
+};
+
+type Props = {
+  onBack: () => void;
+  onJoin: (id: string) => void;
+  busy: boolean;
+  error: string;
+  notice: string;
+  countdown: number | null;
+};
+
+export default function ArenaContestLobby({
+  onBack,
+  onJoin,
+  busy,
+  error,
+  notice,
+  countdown,
+}: Props) {
+  const [rows, setRows] = useState<Contest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [leaderboardContest, setLeaderboardContest] = useState<Contest | null>(null);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [profiles, setProfiles] = useState<Record<string, PublicProfile>>({});
+  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
+  const [leaderboardError, setLeaderboardError] = useState("");
+  const [lastUpdated, setLastUpdated] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadContests() {
+      const { data, error: queryError } = await supabase
+        .from("arena_contests")
+        .select("id,contest_type,contest_name,starts_at,ends_at,status,max_players,prize_pool")
+        .in("status", ["open", "upcoming"])
+        .order("starts_at", { ascending: true })
+        .limit(30);
+
+      if (!active) return;
+      if (queryError) setLoadError("Contest list is temporarily unavailable.");
+      else {
+        setRows((data ?? []) as Contest[]);
+        setLoadError("");
+      }
+      setLoading(false);
+    }
+
+    void loadContests();
+    const timer = window.setInterval(() => void loadContests(), 30000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!leaderboardContest) return;
+
+    let active = true;
+
+    async function loadLeaderboard() {
+      setLeaderboardLoading(true);
+      setLeaderboardError("");
+
+      const { data, error: queryError } = await supabase
+        .from("arena_entries")
+        .select("user_id,total_score,verified_kills,total_attempts,joined_at")
+        .eq("contest_id", leaderboardContest!.id)
+        .eq("verification_status", "verified")
+        .order("total_score", { ascending: false })
+        .order("joined_at", { ascending: true })
+        .limit(100);
+
+      if (!active) return;
+
+      if (queryError) {
+        setLeaderboardError("Leaderboard is temporarily unavailable. Please try again.");
+        setLeaderboard([]);
+        setLeaderboardLoading(false);
+        return;
+      }
+
+      const entries = (data ?? []) as LeaderboardEntry[];
+      setLeaderboard(entries);
+
+      const userIds = [...new Set(entries.map((entry) => entry.user_id))];
+      if (userIds.length) {
+        const { data: profileRows } = await supabase
+          .from("profiles")
+          .select("id,username,display_name,avatar_url")
+          .in("id", userIds);
+
+        if (active) {
+          const profileMap: Record<string, PublicProfile> = {};
+          ((profileRows ?? []) as PublicProfile[]).forEach((profile) => {
+            profileMap[profile.id] = profile;
+          });
+          setProfiles(profileMap);
+        }
+      } else {
+        setProfiles({});
+      }
+
+      if (active) {
+        setLastUpdated(new Date().toLocaleTimeString());
+        setLeaderboardLoading(false);
+      }
+    }
+
+    void loadLeaderboard();
+    const timer = window.setInterval(() => void loadLeaderboard(), 20000);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [leaderboardContest]);
+
+  const panel: React.CSSProperties = {
+    width: "min(650px,calc(100vw - 32px))",
+    maxHeight: "86vh",
+    overflowY: "auto",
+    padding: 24,
+    borderRadius: 24,
+    border: "1px solid rgba(139,124,255,.35)",
+    background: "linear-gradient(145deg,#151F31,#090D18)",
+    color: "#F4F7FF",
+    boxShadow: "0 24px 90px #0008",
+  };
+
+  const buttonStyle: React.CSSProperties = {
+    border: "1px solid #8B7CFF66",
+    borderRadius: 10,
+    padding: "10px 13px",
+    background: "#8B7CFF18",
+    color: "#DCD7FF",
+    fontWeight: 800,
+    cursor: "pointer",
+  };
+
+  return (
+    <section
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 100,
+        display: "grid",
+        placeItems: "center",
+        padding: 16,
+        background: "#04070eee",
+        backdropFilter: "blur(12px)",
+      }}
+    >
+      <div style={panel}>
+        <div style={{ color: "#8B7CFF", fontSize: 12, letterSpacing: 3, fontWeight: 800 }}>
+          THRONES • GAMING ARENA
+        </div>
+        <h1 style={{ margin: "8px 0", fontSize: 30 }}>WORMS CONTESTS</h1>
+        <p style={{ color: "#98A5BC" }}>Real players only · Free entry · Shared global leaderboard</p>
+
+        <div style={{ padding: 12, borderRadius: 12, background: "#63E6BE14", color: "#63E6BE", margin: "16px 0" }}>
+          {countdown !== null ? "Match countdown: " + countdown : notice}
+        </div>
+
+        {loading && <p>Loading contests…</p>}
+        {loadError && <p role="alert" style={{ color: "#FF8297" }}>{loadError}</p>}
+        {!loading && !loadError && !rows.length && <p>No open or upcoming contests.</p>}
+
+        <div style={{ display: "grid", gap: 12 }}>
+          {rows.map((contest) => (
+            <article
+              key={contest.id}
+              style={{ padding: 16, borderRadius: 16, border: "1px solid #98A5BC33", background: "#090D18aa" }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                <strong>{contest.contest_name}</strong>
+                <b style={{ color: contest.status === "open" ? "#63E6BE" : "#FFD166" }}>
+                  {contest.status.toUpperCase()}
+                </b>
+              </div>
+              <p style={{ color: "#98A5BC", fontSize: 13 }}>
+                {contest.contest_type.toUpperCase()} · {new Date(contest.starts_at).toLocaleString()} · Up to {contest.max_players} players/group
+              </p>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <b style={{ color: "#63E6BE" }}>Prize ₹{contest.prize_pool}</b>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button type="button" onClick={() => setLeaderboardContest(contest)} style={buttonStyle}>
+                    TOP 100
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy || contest.status !== "open"}
+                    onClick={() => onJoin(contest.id)}
+                    style={{
+                      border: 0,
+                      borderRadius: 10,
+                      padding: "11px 16px",
+                      background: "#63E6BE",
+                      fontWeight: 800,
+                      color: "#090D18",
+                      opacity: busy || contest.status !== "open" ? 0.55 : 1,
+                    }}
+                  >
+                    {busy ? "CONNECTING…" : contest.status === "open" ? "JOIN CONTEST" : "COMING SOON"}
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {error && <p role="alert" style={{ color: "#FF8297" }}>{error}</p>}
+
+        <button onClick={onBack} disabled={busy} style={{ marginTop: 20, padding: 10, borderRadius: 10, background: "transparent", border: "1px solid #98A5BC55", color: "#F4F7FF" }}>
+          BACK
+        </button>
+      </div>
+
+      {leaderboardContest && (
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-label="Contest global leaderboard"
+          style={{ position: "fixed", inset: 0, zIndex: 110, display: "grid", placeItems: "center", padding: 16, background: "#03050be8", backdropFilter: "blur(10px)" }}
+        >
+          <div style={{ ...panel, width: "min(620px,calc(100vw - 28px))", maxHeight: "88vh", borderColor: "rgba(99,230,190,.35)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+              <div>
+                <div style={{ color: "#63E6BE", fontSize: 11, fontWeight: 900, letterSpacing: 2 }}>LIVE GLOBAL RANKINGS</div>
+                <h2 style={{ margin: "8px 0", fontSize: 25 }}>TOP 100 PLAYERS</h2>
+                <p style={{ color: "#98A5BC", fontSize: 12, marginTop: 0 }}>{leaderboardContest.contest_name}</p>
+              </div>
+              <button type="button" onClick={() => setLeaderboardContest(null)} style={buttonStyle}>CLOSE</button>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8, margin: "18px 0" }}>
+              {[{ rank: "🥇 1ST", prize: "₹25" }, { rank: "🥈 2ND", prize: "₹15" }, { rank: "🥉 3RD", prize: "₹10" }].map((winner) => (
+                <div key={winner.rank} style={{ padding: 12, textAlign: "center", borderRadius: 12, background: "#8B7CFF16", border: "1px solid #8B7CFF33" }}>
+                  <strong style={{ display: "block", fontSize: 12 }}>{winner.rank}</strong>
+                  <b style={{ display: "block", marginTop: 5, color: "#63E6BE", fontSize: 18 }}>{winner.prize}</b>
+                </div>
+              ))}
+            </div>
+
+            {leaderboardLoading && <p style={{ color: "#98A5BC" }}>Loading verified scores…</p>}
+            {leaderboardError && <p role="alert" style={{ color: "#FF8297" }}>{leaderboardError}</p>}
+            {!leaderboardLoading && !leaderboardError && leaderboard.length === 0 && (
+              <div style={{ padding: 30, textAlign: "center", borderRadius: 14, background: "#090D18" }}>
+                <div style={{ fontSize: 34 }}>🏆</div>
+                <strong>No verified scores yet</strong>
+                <p style={{ color: "#98A5BC", fontSize: 12 }}>The global rankings will appear here after verified contest scores are recorded.</p>
+              </div>
+            )}
+
+            {!leaderboardLoading && leaderboard.length > 0 && (
+              <div style={{ display: "grid", gap: 7 }}>
+                {leaderboard.map((entry, index) => {
+                  const profile = profiles[entry.user_id];
+                  const name = profile?.display_name || profile?.username || "THRONES Player";
+                  return (
+                    <div key={entry.user_id} style={{ display: "grid", gridTemplateColumns: "38px minmax(0,1fr) auto", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 11, background: index < 3 ? "#63E6BE0d" : "#090D18", border: index < 3 ? "1px solid #63E6BE33" : "1px solid #98A5BC18" }}>
+                      <strong style={{ color: index < 3 ? "#63E6BE" : "#98A5BC" }}>#{index + 1}</strong>
+                      <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
+                        {profile?.avatar_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={profile.avatar_url} alt="" width={30} height={30} style={{ borderRadius: "50%", objectFit: "cover" }} />
+                        ) : <span aria-hidden="true" style={{ width: 30, height: 30, display: "grid", placeItems: "center", borderRadius: "50%", background: "#8B7CFF22" }}>♟</span>}
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }}>{name}</span>
+                      </div>
+                      <div style={{ textAlign: "right" }}>
+                        <strong style={{ color: "#63E6BE", fontSize: 14 }}>{Number(entry.total_score || 0).toLocaleString()}</strong>
+                        <small style={{ display: "block", color: "#98A5BC", fontSize: 10 }}>{entry.verified_kills || 0} kills · {entry.total_attempts || 0} attempts</small>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <p style={{ marginBottom: 0, marginTop: 14, color: "#98A5BC", fontSize: 10 }}>
+              Verified server scores only · Auto-refreshes every 20 seconds{lastUpdated ? " · Updated " + lastUpdated : ""}
+            </p>
+          </div>
+        </section>
+      )}
+    </section>
+  );
 }
