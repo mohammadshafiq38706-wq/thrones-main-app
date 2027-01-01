@@ -1,6 +1,6 @@
-import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 "use client";
 
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 import Link from "next/link";
 import BottomNavigation from "../components/BottomNavigation";
 import "./gaming.css";
