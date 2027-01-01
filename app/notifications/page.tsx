@@ -103,7 +103,19 @@ export default function NotificationsPage() {
     setLoading(false);
   }
 
-  async function markArenaAsRead(id: string) {\n    const { error } = await supabase.from("arena_notifications").update({ is_read: true }).eq("id", id);\n    if (!error) setArenaNotifications((previous) => previous.map((item) => item.id === id ? { ...item, is_read: true } : item));\n  }\n\n  async function markAsRead(id: string) {
+  async function markArenaAsRead(id: string) {
+    const { error } = await supabase
+      .from("arena_notifications")
+      .update({ is_read: true })
+      .eq("id", id);
+    if (!error) {
+      setArenaNotifications((previous) =>
+        previous.map((item) => item.id === id ? { ...item, is_read: true } : item)
+      );
+    }
+  }
+
+  async function markAsRead(id: string) {
     const { error } = await supabase
       .from("notifications")
       .update({ is_read: true })
