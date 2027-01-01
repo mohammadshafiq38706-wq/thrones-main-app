@@ -208,27 +208,6 @@ export default function PageBuilderPreviewBridge() {
     };
   }, [readOnlyMode]);
 
-  const published = publishedPages[screenId];
-  if (!screenId || (!published && !preview)) return null;
-
-  return <>
-    {!previewEnabled && published && <div aria-label="Published Page Builder sections">
-      {published.title && screenId !== "home" && <section style={{ margin: "12px 14px", padding: "16px", borderRadius: 16, background: "#151F31", color: "#F4F7FF", border: "1px solid rgba(139,124,255,.2)" }}>
-        <strong style={{ fontSize: 18 }}>{published.title}</strong>
-        {published.subtitle && <p style={{ margin: "5px 0 0", color: "#98A5BC", fontSize: 13 }}>{published.subtitle}</p>}
-      </section>}
-      {published.blocks.filter((b) => b.enabled).map((block) => <BlockView key={block.id} block={block} />)}
-    </div>}
-    {previewEnabled && preview && <aside aria-label="Owner Page Builder live draft preview" style={{
-      position: "fixed", zIndex: 2147483000, left: 10, right: 10, bottom: 10, maxHeight: "48vh",
-      overflow: "auto", maxWidth: 600, margin: "0 auto", padding: "10px 12px",
-      border: "1px solid rgba(139,124,255,.65)", borderRadius: 16, background: "rgba(9,13,24,.97)",
-      boxShadow: "0 12px 40px rgba(0,0,0,.4)", color: "#F4F7FF", pointerEvents: "auto",
-    }}>
-      <div style={{ color: "#63E6BE", fontSize: 10, letterSpacing: 1.4, fontWeight: 800 }}>OWNER PREVIEW · DRAFT ONLY · {screenId.toUpperCase()}</div>
-      <strong style={{ display: "block", marginTop: 4, fontSize: 17 }}>{preview.title || "Screen preview"}</strong>
-      {preview.subtitle && <p style={{ margin: "3px 0 8px", color: "#98A5BC", fontSize: 12 }}>{preview.subtitle}</p>}
-      {preview.blocks.filter((b) => b.enabled).map((block) => <BlockView key={block.id} block={block} />)}
-    </aside>}
-  </>;
+  // Rendering is handled by native screen slots; this root component only bridges preview messages.
+  return null;
 }
