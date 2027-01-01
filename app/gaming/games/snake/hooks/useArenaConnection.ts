@@ -42,10 +42,15 @@ export function useArenaConnection(){
      }
      case "ALREADY_IN_GROUP":{
       const waiting=Number(m.playersWaiting??0);
-      setStatus("waiting");
-      setNotice(waiting>0
-       ? `Restored your contest group · ${waiting} real player(s) currently assigned.`
-       : "Restoring your active contest session…");
+      const groupStatus=String(m.groupStatus??"waiting");
+      setStatus(groupStatus==="active"?"playing":groupStatus==="finished"?"finished":"waiting");
+      setNotice(groupStatus==="active"
+       ? "Your live contest match has been restored."
+       : groupStatus==="finished"
+        ? "Your group has finished. The server is saving the verified results."
+        : waiting>0
+         ? `Restored your contest group · ${waiting} real player(s) currently assigned.`
+         : "Restoring your contest waiting room…");
       break;
      }
      case "MATCH_COUNTDOWN":setStatus("countdown");setCountdown(Number(m.seconds??0));setNotice("Match starts soon. Get ready!");break;
