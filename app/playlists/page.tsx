@@ -1,5 +1,7 @@
 "use client";
 
+
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
@@ -144,6 +146,7 @@ export default function PlaylistsPage() {
 
   return (
     <main className="playlists-page">
+      <PageBuilderScreenContent screen="playlists" />
       <header className="playlists-header">
         <Link href="/" className="playlist-brand">
           THRONES<span>.</span>
