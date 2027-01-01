@@ -1,5 +1,7 @@
 "use client";
 
+
+import PageBuilderScreenContent from "../../components/PageBuilderScreenContent";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import BottomNavigation from "../../components/BottomNavigation";
@@ -103,6 +105,7 @@ export default function FollowingPage() {
   });
 
   return <main className="th-follow-list-page">
+      <PageBuilderScreenContent screen="following" />
     <header className="th-follow-list-header">
       <Link href={viewerId === targetId ? "/profile" : `/user/${targetId}`} className="th-follow-back" aria-label="Back">←</Link>
       <div><span>THRONES COMMUNITY</span><h1>Following</h1><p>{targetName}</p></div>
