@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 
 const OWNER_PREVIEW_ORIGIN = "https://thrones-admin-free-server.onrender.com";
-const APP_CONFIG_URL = "https://thrones-admin-free-server.onrender.com/api/app-config";
 
 type LinkItem = { label: string; href: string };
 type PageBlock = {
@@ -16,7 +14,6 @@ type PageBlock = {
   body?: string;
   items?: LinkItem[];
 };
-type ScreenConfig = { title?: string; subtitle?: string; blocks: PageBlock[] };
 type ConfigPayload = { pages?: Record<string, ScreenConfig>; layout?: ConfigPayload; config?: ConfigPayload };
 
 const ALLOWED_ROUTES = new Set([
@@ -97,46 +94,12 @@ function readPages(value: unknown): Record<string, ScreenConfig> {
   return result;
 }
 
-function BlockView({ block }: { block: PageBlock }) {
-  if (!block.enabled) return null;
-  const base: CSSProperties = {
-    margin: "12px 14px", padding: "14px 16px", borderRadius: 16,
-    border: "1px solid rgba(139,124,255,.22)", background: "rgba(21,31,49,.88)",
-    color: "#F4F7FF", fontFamily: "system-ui,sans-serif",
-  };
-  if (block.type === "category_chips" || block.type === "link_grid") {
-    return <section style={base} aria-label={block.title || "Page links"}>
-      {block.title && <strong style={{ display: "block", marginBottom: 10 }}>{block.title}</strong>}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        {(block.items || []).map((item) => <a key={item.href + item.label} href={item.href} style={{
-          color: "#F4F7FF", textDecoration: "none", fontSize: 12, padding: "8px 11px",
-          borderRadius: 999, background: "rgba(139,124,255,.16)", border: "1px solid rgba(139,124,255,.25)",
-        }}>{item.label}</a>)}
-      </div>
-    </section>;
-  }
-  return <section style={{ ...base, borderColor: block.type === "announcement" ? "rgba(99,230,190,.35)" : base.borderColor }}>
-    {block.title && <strong style={{ display: "block", marginBottom: 5, fontSize: block.type === "hero" ? 20 : 14 }}>{block.title}</strong>}
-    {block.body && <p style={{ margin: 0, color: "#98A5BC", fontSize: 13, lineHeight: 1.55 }}>{block.body}</p>}
-  </section>;
-}
 
 export default function PageBuilderPreviewBridge() {
   const pathname = usePathname() || "/";
   const screenId = useMemo(() => screenForPath(pathname), [pathname]);
-  const [publishedPages, setPublishedPages] = useState<Record<string, ScreenConfig>>({});
-  const [preview, setPreview] = useState<ScreenConfig | null>(null);
   const previewEnabled = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("thronesPreview") === "1";
   const readOnlyMode = typeof window !== "undefined" && (previewEnabled || new URLSearchParams(window.location.search).get("thronesReadOnly") === "1");
-
-  useEffect(() => {
-    let active = true;
-    fetch(APP_CONFIG_URL, { cache: "no-store", signal: AbortSignal.timeout(5000) })
-      .then((response) => response.ok ? response.json() : null)
-      .then((payload) => { if (active) setPublishedPages(readPages(payload)); })
-      .catch(() => { /* Existing page remains the safe fallback. */ });
-    return () => { active = false; };
-  }, []);
 
   useEffect(() => {
     if ((!previewEnabled && !readOnlyMode) || window.parent === window) return;
@@ -155,7 +118,6 @@ export default function PageBuilderPreviewBridge() {
         const parsed = readBlock(b);
         return parsed ? [parsed] : [];
       }) : [];
-      setPreview({ title: data.config.title.slice(0, 64), subtitle: data.config.subtitle.slice(0, 120), blocks });
       const sections = Array.isArray(config.sections) ? config.sections.slice(0, 20).flatMap((raw) => {
         if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
         const section = raw as Record<string, unknown>;
