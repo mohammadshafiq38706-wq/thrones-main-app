@@ -113,12 +113,13 @@ export default function EditProfilePage() {
   }
 
   if (loading) return <main className="edit-profile-page">
-      <PageBuilderScreenContent screen="profile-edit" /><div className="edit-profile-loading">Preparing your creator profile…</div></main>;
+      <div className="edit-profile-loading">Preparing your creator profile…</div></main>;
 
   const shownAvatar = preview || avatarUrl;
 
   return (
     <main className="edit-profile-page">
+      <PageBuilderScreenContent screen="profile-edit" />
       <header className="edit-profile-header">
         <Link href="/profile" aria-label="Back to profile" className="edit-profile-back">←</Link>
         <div><span>CREATOR STUDIO</span><h1>Edit profile</h1></div>
