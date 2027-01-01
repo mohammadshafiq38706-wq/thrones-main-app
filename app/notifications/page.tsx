@@ -123,17 +123,17 @@ export default function NotificationsPage() {
       .filter((item) => !item.is_read)
       .map((item) => item.id);
 
-    if (unreadIds.length === 0) return;
+    if (unreadIds.length > 0) {
+      const { error } = await supabase
+        .from("notifications")
+        .update({ is_read: true })
+        .in("id", unreadIds);
 
-    const { error } = await supabase
-      .from("notifications")
-      .update({ is_read: true })
-      .in("id", unreadIds);
-
-    if (!error) {
-      setNotifications((previous) =>
-        previous.map((item) => ({ ...item, is_read: true }))
-      );
+      if (!error) {
+        setNotifications((previous) =>
+          previous.map((item) => ({ ...item, is_read: true }))
+        );
+      }
     }
 
     const unreadArenaIds = arenaNotifications.filter((item) => !item.is_read).map((item) => item.id);
