@@ -23,8 +23,31 @@ export function useArenaConnection(){
    ws.onmessage=(event)=>{if(socketRef.current!==ws)return;let m:Message;try{m=JSON.parse(String(event.data)) as Message;}catch{return;}
     switch(m.type){
      case "AUTH_SUCCESS":{const p=m.player as Record<string,unknown>|undefined;const authenticatedId=String(p?.userId??"");localPlayerIdRef.current=authenticatedId;setLocalPlayerId(authenticatedId);setStatus("joining");ws.send(JSON.stringify({type:"JOIN_CONTEST",contestId}));break;}
-     case "CONTEST_JOINED":setStatus("waiting");setNotice("Contest joined. Waiting for real players and countdown…");break;
-     case "ALREADY_IN_GROUP":setStatus("waiting");setNotice("Restoring your active contest session…");break;
+     case "CONTEST_JOINED":{
+      const waiting=Number(m.playersWaiting??1);
+      const minimum=Number(m.minimumPlayers??2);
+      setStatus("waiting");
+      setNotice(`Contest joined · Group ${String(m.groupId??"assigned").slice(0,8)} · ${waiting}/${minimum} real players needed to start.`);
+      break;
+     }
+     case "GROUP_WAITING":{
+      const waiting=Number(m.playersWaiting??0);
+      const minimum=Number(m.minimumPlayers??2);
+      const maximum=Number(m.maxPlayers??50);
+      setStatus("waiting");
+      setNotice(waiting<minimum
+       ? `Your group is ready · ${waiting}/${minimum} real players joined. Waiting for another player · Group capacity ${maximum}.`
+       : `Your group is ready · ${waiting} real players joined. Match countdown is starting.`);
+      break;
+     }
+     case "ALREADY_IN_GROUP":{
+      const waiting=Number(m.playersWaiting??0);
+      setStatus("waiting");
+      setNotice(waiting>0
+       ? `Restored your contest group · ${waiting} real player(s) currently assigned.`
+       : "Restoring your active contest session…");
+      break;
+     }
      case "MATCH_COUNTDOWN":setStatus("countdown");setCountdown(Number(m.seconds??0));setNotice("Match starts soon. Get ready!");break;
      case "MATCH_STARTED":setStatus("playing");setCountdown(null);setNotice("Match live — server-authoritative simulation.");break;
      case "MATCH_RESUMED":setStatus(m.status==="active"?"playing":"waiting");setNotice("Your previous session was restored.");break;
