@@ -1,6 +1,6 @@
-import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 "use client";
 
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 import BottomNavigation from "../components/BottomNavigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
