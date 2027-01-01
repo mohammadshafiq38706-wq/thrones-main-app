@@ -154,6 +154,21 @@ export default function PageBuilderPreviewBridge() {
         return parsed ? [parsed] : [];
       }) : [];
       setPreview({ title: data.config.title.slice(0, 64), subtitle: data.config.subtitle.slice(0, 120), blocks });
+      const sections = Array.isArray(config.sections) ? config.sections.slice(0, 20).flatMap((raw) => {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+        const section = raw as Record<string, unknown>;
+        if (typeof section.id !== "string" || !/^[a-z0-9_-]{1,40}$/i.test(section.id) || typeof section.enabled !== "boolean") return [];
+        return [{
+          id: section.id,
+          type: typeof section.type === "string" ? section.type.slice(0, 60) : undefined,
+          title: typeof section.title === "string" ? section.title.slice(0, 80) : undefined,
+          description: typeof section.description === "string" ? section.description.slice(0, 180) : undefined,
+          enabled: section.enabled,
+        }];
+      }) : [];
+      window.dispatchEvent(new CustomEvent("thrones-page-builder-draft", {
+        detail: { screen: data.screen, config: { title: data.config.title.slice(0, 48), subtitle: data.config.subtitle.slice(0, 90), sections } },
+      }));
     };
     window.addEventListener("message", onMessage);
     reportRoute();
