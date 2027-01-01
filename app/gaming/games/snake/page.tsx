@@ -1,5 +1,7 @@
 "use client";
 
+import PageBuilderScreenContent from "../../../components/PageBuilderScreenContent";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
@@ -121,6 +123,7 @@ export default function WormsArenaPage() {
   }
 
   return <main className="thrones-worms-page">
+    <PageBuilderScreenContent screen="snake" />
     <OrientationGuard/>
     <div className="worms-arena-wrapper">
       <GameArena gameState={gameState} width={viewport.width} height={viewport.height} remotePositions={arena.remotePositions}/>

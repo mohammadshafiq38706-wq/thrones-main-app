@@ -1,5 +1,7 @@
 "use client";
 
+import PageBuilderScreenContent from "../../components/PageBuilderScreenContent";
+
 import BottomNavigation from "../../components/BottomNavigation";
 
 
@@ -770,6 +772,7 @@ export default function ProfileSettings() {
 
   return (
     <main className="th-settings-page">
+      <PageBuilderScreenContent screen="profile-settings" />
       {/* HEADER */}
 
       <header className="th-settings-header">
