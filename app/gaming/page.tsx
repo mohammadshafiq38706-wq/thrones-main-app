@@ -3,11 +3,12 @@
 import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 import Link from "next/link";
 import BottomNavigation from "../components/BottomNavigation";
-import { getAvailableGames } from "./data/games";
+import { useGameCatalogue } from "./data/useGameCatalogue";
 import "./gaming.css";
 
 export default function GamingPage() {
-  const games = getAvailableGames();
+  const catalogue = useGameCatalogue();
+  const games = catalogue.filter((game) => game.status === "available");
 
   return (
     <main className="gaming-page">
