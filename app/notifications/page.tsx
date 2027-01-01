@@ -1,3 +1,4 @@
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 "use client";
 
 import { useEffect, useState } from "react";
@@ -169,6 +170,7 @@ export default function NotificationsPage() {
 
   return (
     <main className="notifications-page">
+      <PageBuilderScreenContent screen="notifications" />
       <header className="notifications-header">
         <Link href="/" className="notifications-logo">
           THRONES<span>.</span>
