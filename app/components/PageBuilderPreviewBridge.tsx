@@ -127,6 +127,7 @@ export default function PageBuilderPreviewBridge() {
   const [publishedPages, setPublishedPages] = useState<Record<string, ScreenConfig>>({});
   const [preview, setPreview] = useState<ScreenConfig | null>(null);
   const previewEnabled = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("thronesPreview") === "1";
+  const readOnlyMode = typeof window !== "undefined" && (previewEnabled || new URLSearchParams(window.location.search).get("thronesReadOnly") === "1");
 
   useEffect(() => {
     let active = true;
@@ -138,13 +139,13 @@ export default function PageBuilderPreviewBridge() {
   }, []);
 
   useEffect(() => {
-    if (!previewEnabled || window.parent === window) return;
+    if ((!previewEnabled && !readOnlyMode) || window.parent === window) return;
     const reportRoute = () => window.parent.postMessage(
       { type: "THRONES_PREVIEW_ROUTE", pathname },
       OWNER_PREVIEW_ORIGIN
     );
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== OWNER_PREVIEW_ORIGIN || event.source !== window.parent) return;
+      if (event.origin !== OWNER_PREVIEW_ORIGIN || event.source !== window.parent || !previewEnabled) return;
       const data = event.data;
       if (!data || data.type !== "THRONES_PAGE_BUILDER_DRAFT" || data.schemaVersion !== 1) return;
       if (data.screen !== screenId) return;
@@ -174,7 +175,38 @@ export default function PageBuilderPreviewBridge() {
     window.addEventListener("message", onMessage);
     reportRoute();
     return () => window.removeEventListener("message", onMessage);
-  }, [pathname, previewEnabled]);
+  }, [pathname, previewEnabled, readOnlyMode]);
+
+  useEffect(() => {
+    if (!readOnlyMode) return;
+    const blockMutation = (event: Event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      const link = target.closest("a");
+      if (link) {
+        const href = link.getAttribute("href") || "";
+        if (href.startsWith("/") && !href.startsWith("//")) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+      if (target.closest("button,form,input,select,textarea,[role='button']")) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    };
+    const blockForm = (event: Event) => { event.preventDefault(); event.stopImmediatePropagation(); };
+    document.addEventListener("click", blockMutation, true);
+    document.addEventListener("input", blockForm, true);
+    document.addEventListener("change", blockForm, true);
+    document.addEventListener("submit", blockForm, true);
+    return () => {
+      document.removeEventListener("click", blockMutation, true);
+      document.removeEventListener("input", blockForm, true);
+      document.removeEventListener("change", blockForm, true);
+      document.removeEventListener("submit", blockForm, true);
+    };
+  }, [readOnlyMode]);
 
   const published = publishedPages[screenId];
   if (!screenId || (!published && !preview)) return null;
