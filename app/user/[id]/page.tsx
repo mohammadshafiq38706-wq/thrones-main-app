@@ -1037,7 +1037,7 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: "12px",
     border: "1px solid #252D43",
     background: "#151F31",
-    color: "#63E6BE",
+    color: "#E7C77A",
     fontSize: "21px",
     cursor: "pointer",
   },
@@ -1067,7 +1067,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: "4px",
     borderRadius: "50%",
     background:
-      "linear-gradient(135deg, #8B7CFF, #63E6BE)",
+      "linear-gradient(135deg, #8B7CFF, #E7C77A)",
   },
 
   avatar: {
@@ -1096,7 +1096,7 @@ avatarPlaceholder: {
     width: "17px",
     height: "17px",
     borderRadius: "50%",
-    background: "#63E6BE",
+    background: "#E7C77A",
     border: "3px solid #090D18",
     right: "8px",
     bottom: "8px",
@@ -1191,8 +1191,8 @@ avatarPlaceholder: {
 
   followingButton: {
     background: "#151F31",
-    border: "1px solid #63E6BE",
-    color: "#63E6BE",
+    border: "1px solid #E7C77A",
+    color: "#E7C77A",
   },
 
   requestedButton: {
@@ -1308,7 +1308,7 @@ avatarPlaceholder: {
   },
 
   acceptButton: {
-    background: "#63E6BE",
+    background: "#E7C77A",
     color: "#090D18",
     border: "none",
     padding: "9px 13px",
@@ -1360,8 +1360,8 @@ avatarPlaceholder: {
     cursor: "pointer",
   },
 activeTab: {
-    color: "#63E6BE",
-    borderBottom: "3px solid #63E6BE",
+    color: "#E7C77A",
+    borderBottom: "3px solid #E7C77A",
   },
 
   videoGrid: {
@@ -1480,7 +1480,7 @@ activeTab: {
   },
 
   backButton: {
-    color: "#63E6BE",
+    color: "#E7C77A",
     textDecoration: "none",
     padding: "12px 20px",
     background: "#151F31",
