@@ -9,6 +9,8 @@ const protectedPrefixes = [
   "/playlists",
   "/creator-verification",
   "/creator",
+  "/creator-studio",
+  "/viewer-rewards",
   "/partner-program",
 ];
 
@@ -82,6 +84,8 @@ export const config = {
     "/playlists/:path*",
     "/creator-verification/:path*",
     "/creator/:path*",
+    "/creator-studio/:path*",
+    "/viewer-rewards/:path*",
     "/partner-program/:path*",
   ],
 };
