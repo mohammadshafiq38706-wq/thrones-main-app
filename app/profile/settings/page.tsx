@@ -586,11 +586,17 @@ export default function ProfileSettings() {
   async function updatePassword() {
     if (newPassword.length < 8) { showMessage("Use at least 8 characters for your password.", "error"); return; }
     if (newPassword !== confirmPassword) { showMessage("Passwords do not match.", "error"); return; }
+    if (authProvider !== "google" && !currentPassword) { showMessage("Enter your current password to verify this change.", "error"); return; }
+    if (currentPassword && currentPassword === newPassword) { showMessage("Your new password must be different from the current password.", "error"); return; }
     setUpdatingPassword(true);
     try {
+      if (authProvider !== "google") {
+        const { error: verifyError } = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+        if (verifyError) throw new Error("Current password is incorrect. Please try again.");
+      }
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
-      setNewPassword(""); setConfirmPassword("");
+      setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
       showMessage("Password updated successfully.", "success");
     } catch (error) { showMessage(error instanceof Error ? error.message : "Could not update password.", "error"); }
     finally { setUpdatingPassword(false); }
@@ -854,15 +860,22 @@ export default function ProfileSettings() {
           <select
             id="th-theme"
             value={account.theme}
-            onChange={(event) =>
-              setAccount({ ...account, theme: event.target.value })
-            }
+            onChange={(event) => applyThemePreference(event.target.value)}
           >
-            <option value="midnight_royal">THRONES Default</option>
+            <option value="midnight_royal">Midnight Royal</option>
             <option value="dark">Dark</option>
             <option value="light">Light</option>
           </select>
         </div>
+        <div className="th-settings-control">
+          <label htmlFor="th-motion">Motion & animations</label>
+          <select id="th-motion" value={motionPreference} onChange={(event) => applyMotionPreference(event.target.value as "standard" | "enhanced" | "reduced")}>
+            <option value="standard">Balanced</option>
+            <option value="enhanced">Enhanced</option>
+            <option value="reduced">Reduced motion</option>
+          </select>
+        </div>
+        <p className="th-settings-motion-note">Choose smoother enhanced transitions or reduce movement for comfort and battery efficiency. Your choice is saved on this device.</p>
       </section>
 
       {/* PRIVACY SETTINGS */}
@@ -970,7 +983,7 @@ export default function ProfileSettings() {
 
         <div className="th-session-card"><div className="th-session-icon">⌁</div><div><strong>Current login session</strong><span>Signed in with {authProvider === "google" ? "Google" : "email and password"} · This device</span><small>{sessionExpiry ? `Session token expires ${new Date(sessionExpiry * 1000).toLocaleString()}` : "Session active"}</small></div><i>ACTIVE</i></div>
         {lastSignIn && <p className="th-security-note">Last successful sign-in: {new Date(lastSignIn).toLocaleString()}</p>}
-        <div className="th-security-form"><h3>Change password</h3><p>Choose a strong password with at least 8 characters.</p><input type="password" autoComplete="new-password" placeholder="New password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8}/><input type="password" autoComplete="new-password" placeholder="Confirm new password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={8}/><button type="button" className="th-settings-secondary" onClick={updatePassword} disabled={updatingPassword || newPassword.length < 8 || !confirmPassword}>{updatingPassword ? "Updating…" : "Update password"}</button></div>
+        <div className="th-security-form"><h3>Change password</h3><p>Use at least 8 characters. Verify your current password before changing it.</p>{authProvider !== "google" && <input type="password" autoComplete="current-password" placeholder="Current password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} /> }<input type="password" autoComplete="new-password" placeholder="New password (minimum 8 characters)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8}/><input type="password" autoComplete="new-password" placeholder="Confirm new password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={8}/><button type="button" className="th-settings-secondary" onClick={updatePassword} disabled={updatingPassword || newPassword.length < 8 || !confirmPassword || (authProvider !== "google" && !currentPassword)}>{updatingPassword ? "Updating…" : "Update password"}</button></div>
         <div className="th-security-form"><h3>Change email address</h3><p>We will send a confirmation link to your new email address.</p><input type="email" autoComplete="email" placeholder="New email address" value={newEmail} onChange={(e) => setNewEmail(e.target.value)}/><button type="button" className="th-settings-secondary" onClick={changeEmail} disabled={saving || !newEmail.trim() || newEmail.toLowerCase() === email.toLowerCase()}>Send confirmation</button></div>
 
         <button
