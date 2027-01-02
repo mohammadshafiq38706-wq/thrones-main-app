@@ -264,8 +264,8 @@ function ShortsContent() {
       return;
     }
 
-    const rows = (data || []).filter(
-      (video) => !!video.user_id && !!video.video_url
+    const rows = ((data || []) as any[]).filter(
+      (video: any) => !!video.user_id && !!video.video_url
     );
 
     const ids = rows.map((v) => v.id);
