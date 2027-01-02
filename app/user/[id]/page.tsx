@@ -287,7 +287,7 @@ export default function PublicCreatorProfile() {
 
       const { data: profiles } = await supabase
         .from("profiles")
-        .select("id, username, display_name, bio, avatar_url")
+        .select("id, username, display_name, bio, avatar_url, creator_categories")
         .in("id", followerIds);
 
       const mergedRequests = requests.map((request) => ({
