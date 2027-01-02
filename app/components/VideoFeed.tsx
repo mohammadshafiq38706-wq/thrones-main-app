@@ -49,7 +49,9 @@ const videos = [
   },
 ];
 
-export default function VideoFeed() {
+type VideoFeedProps = { category?: string };
+
+export default function VideoFeed(_props: VideoFeedProps) {
   const [liked, setLiked] = useState<number[]>([]);
   const [playing, setPlaying] = useState<number | null>(null);
   const playerRefs = useRef<Record<number, HTMLVideoElement | null>>({});
@@ -118,7 +120,6 @@ export default function VideoFeed() {
         {videos.map((video) => (
           <article className="video-card" key={video.id}>
             <div className="video-thumbnail">
-
               <video
                 ref={(element) => {
                   playerRefs.current[video.id] = element;
@@ -136,7 +137,6 @@ export default function VideoFeed() {
                 }}
                 onEnded={() => setPlaying(null)}
               />
-
               {playing !== video.id && (
                 <button
                   className="play-button"
@@ -146,21 +146,17 @@ export default function VideoFeed() {
                   ▶
                 </button>
               )}
-
             </div>
-
             <div className="video-info">
               <div className="creator-avatar">
                 {video.creator.charAt(0)}
               </div>
-
               <div className="video-details">
                 <h3>{video.title}</h3>
                 <p>{video.creator}</p>
                 <p>{video.views} · {video.time}</p>
               </div>
             </div>
-
             <div className="video-actions">
               <button
                 className={liked.includes(video.id) ? "liked" : ""}
@@ -168,14 +164,10 @@ export default function VideoFeed() {
               >
                 {liked.includes(video.id) ? "♥ Liked" : "♡ Like"}
               </button>
-
               <button onClick={() => shareVideo(video.title)}>
                 ↗ Share
               </button>
-
-              <button
-                onClick={() => alert("Comments coming soon!")}
-              >
+              <button onClick={() => alert("Comments coming soon!")}>
                 💬 Comment
               </button>
             </div>
