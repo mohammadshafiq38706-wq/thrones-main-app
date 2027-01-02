@@ -106,7 +106,7 @@ export default function EditProfilePage() {
       const { data, error } = await supabase.from("profiles").update({
         username: cleanUsername, display_name: cleanName, bio: bio.trim().slice(0,160),
         avatar_url: uploadedAvatar, creator_categories: creatorCategories, location: location.trim().slice(0, 100) || null, updated_at: new Date().toISOString(),
-      }).eq("id", profile.id).select("id,username,display_name,bio,avatar_url,followers_count,following_count,creator_categories").single();
+      }).eq("id", profile.id).select("id,username,display_name,bio,avatar_url,followers_count,following_count,creator_categories,location").single();
       if (error) throw error;
       setProfile(data); setAvatarUrl(data.avatar_url || ""); setPhoto(null); setLocation(data.location || "");
       setMessage("Your profile has been updated successfully.");
