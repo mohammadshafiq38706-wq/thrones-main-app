@@ -32,7 +32,7 @@
 }
 
 .explore-logo span {
-  color: #63E6BE;
+  color: #E7C77A;
   margin-right: 8px;
 }
 
@@ -66,7 +66,7 @@
 }
 
 .explore-heading span {
-  color: #63E6BE;
+  color: #E7C77A;
   font-size: 10px;
   letter-spacing: 3px;
   font-weight: 800;
@@ -93,7 +93,7 @@
 
 .explore-search span {
   font-size: 24px;
-  color: #63E6BE;
+  color: #E7C77A;
 }
 
 .explore-search input {
@@ -176,7 +176,7 @@
   border-radius: 50%;
   border: 1px solid #292F3D;
   background: #151F31;
-  color: #63E6BE;
+  color: #E7C77A;
   font-size: 23px;
   cursor: pointer;
 }
@@ -328,7 +328,7 @@
   width: 35px;
   height: 35px;
   border: 3px solid #292F3D;
-  border-top-color: #63E6BE;
+  border-top-color: #E7C77A;
   border-radius: 50%;
   animation: explore-spin 0.8s linear infinite;
 }
@@ -356,7 +356,7 @@
 }
 
 .explore-empty div {
-  color: #63E6BE;
+  color: #E7C77A;
   font-size: 45px;
 }
 
@@ -525,7 +525,7 @@
 .explore-search input{height:100%;outline:0}
 .explore-categories{position:sticky;top:68px;z-index:20;background:linear-gradient(180deg,rgba(9,13,24,.96),rgba(9,13,24,.84));backdrop-filter:blur(16px)}
 .explore-tile{isolation:isolate}
-.explore-tile:focus-visible{outline:2px solid #63E6BE;outline-offset:2px}
+.explore-tile:focus-visible{outline:2px solid #E7C77A;outline-offset:2px}
 .explore-tile-overlay{transition:opacity .22s ease,background .22s ease}
 .explore-tile-creator img{border:1px solid rgba(255,255,255,.55)}
 .explore-refresh{display:grid;place-items:center}
