@@ -223,6 +223,8 @@ export default function ProfileSettings() {
   const [lastSignIn, setLastSignIn] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [motionPreference, setMotionPreference] = useState<"standard" | "enhanced" | "reduced">("standard");
   const [updatingPassword, setUpdatingPassword] = useState(false);
 
   // LOADING
@@ -284,8 +286,21 @@ export default function ProfileSettings() {
 
   useEffect(() => {
     loadAccount();
+    const savedMotion = window.localStorage.getItem("thrones-motion-preference");
+    if (savedMotion === "enhanced" || savedMotion === "reduced" || savedMotion === "standard") setMotionPreference(savedMotion);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  function applyMotionPreference(value: "standard" | "enhanced" | "reduced") {
+    setMotionPreference(value);
+    window.localStorage.setItem("thrones-motion-preference", value);
+    document.documentElement.dataset.motion = value;
+  }
+
+  function applyThemePreference(value: string) {
+    setAccount((previous) => ({ ...previous, theme: value }));
+    window.dispatchEvent(new CustomEvent("thrones:preferences", { detail: { theme: value } }));
+  }
 
   async function loadAccount() {
     setLoading(true);
