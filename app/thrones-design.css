@@ -256,3 +256,12 @@ html[data-motion="enhanced"] :where(.feature-card,.video-card,.home-discovery-ca
 html[data-motion="enhanced"] :where(.feature-card:hover,.video-card:hover,.home-discovery-card:hover){transform:translateY(-5px)}
 html[data-motion="reduced"] *,html[data-motion="reduced"] *:before,html[data-motion="reduced"] *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){html:not([data-motion="enhanced"]) *,html:not([data-motion="enhanced"]) *:before,html:not([data-motion="enhanced"]) *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* A distinct neutral dark mode, separate from the violet Midnight Royal theme */
+html[data-theme="dark"]{color-scheme:dark;--th-bg:#070A11;--th-surface:#101722;--th-surface-2:#151E2B;--th-text:#EEF2F8;--th-muted:#9AA6B8;--th-border:rgba(180,195,215,.12)}
+html[data-theme="dark"] body{background:linear-gradient(145deg,#070A11,#0B111B 60%,#080C14)!important;color:#EEF2F8!important}
+html[data-theme="dark"] .topbar,html[data-theme="dark"] .bottom-nav,html[data-theme="dark"] .thrones-bottom-nav,html[data-theme="dark"] .th-settings-header,html[data-theme="dark"] .th-settings-quicknav{background:rgba(7,10,17,.94)!important;border-color:rgba(180,195,215,.12)!important}
+html[data-theme="dark"] .welcome,html[data-theme="dark"] .home-intro{background:radial-gradient(circle at 85% 20%,rgba(139,124,255,.12),transparent 35%),linear-gradient(130deg,#111A28,#0B111B)!important;border-color:rgba(180,195,215,.13)!important}
+html[data-theme="dark"] .feature-card,html[data-theme="dark"] .video-card,html[data-theme="dark"] .empty-feed,html[data-theme="dark"] .home-discovery-card,html[data-theme="dark"] .th-settings-section,html[data-theme="dark"] .th-settings-item,html[data-theme="dark"] .th-settings-toggle,html[data-theme="dark"] .th-security-form{background:linear-gradient(150deg,#111A27,#0C131E)!important;border-color:rgba(180,195,215,.12)!important}
+html[data-theme="dark"] .search,html[data-theme="dark"] .category,html[data-theme="dark"] .th-settings-control select,html[data-theme="dark"] .th-security-form input,html[data-theme="dark"] .th-blocked-form input{background:#080D16!important;color:#EEF2F8!important;border-color:rgba(180,195,215,.15)!important}
+html[data-theme="dark"] .th-settings-savebar{background:rgba(7,10,17,.96)!important;border-color:rgba(180,195,215,.12)!important}
