@@ -17,7 +17,7 @@ const modes: { id: CreateMode; icon: string; label: string; hint: string }[] = [
   { id: "video", icon: "▣", label: "Video", hint: "Publish a full video on your creator channel." },
 ];
 
-const categories = ["Entertainment","Gaming","Education","Music","Comedy","Technology","Travel","Lifestyle","Sports","Other"];
+const categories = ["Entertainment", "Gaming", "Music", "Education", "Technology", "Sports", "Comedy", "Lifestyle", "News", "Art & Design", "Travel & Food", "Fitness"];
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 const IMAGE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const VIDEO_MIME_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
@@ -212,7 +212,7 @@ export default function CreatePage() {
             <textarea value={caption} onChange={(e) => setCaption(e.target.value)} placeholder={mode === "story" ? "Add a little context..." : "What would you like to share? Add #hashtags..."} maxLength={5000} />
           </label>
 
-          {(mode === "video" || mode === "reel") && <label className="social-field"><span>Category</span><select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select></label>}
+          {(mode === "video" || mode === "reel") && <label className="social-field"><span>Video category</span><select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select><small>Choose the closest topic for this video. Your creator profile categories are managed separately in Edit Profile.</small></label>}
 
           {mode === "reel" && <div className="social-music-picker"><div><b>♫ Add music</b><small>{selectedMusic ? `${selectedMusic.title} · ${selectedMusic.artist}` : "Use original audio or choose a track"}</small></div><Link href="/music">Music library ↗</Link>{selectedMusic && <button type="button" onClick={() => { setSelectedMusic(null); localStorage.removeItem("thrones_selected_music"); }}>Remove</button>}</div>}
 
