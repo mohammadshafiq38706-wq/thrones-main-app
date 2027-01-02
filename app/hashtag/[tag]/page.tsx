@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 import "./hashtag.css";
-import "./hashtag.css";
 
 type Video = { id: string; title: string; description: string | null; thumbnail_url: string | null; views: number | null; is_short: boolean | null };
 type SocialItem = { id: string; caption: string | null; media_url: string; media_type: string; created_at: string };
