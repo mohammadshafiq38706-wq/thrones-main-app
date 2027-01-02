@@ -67,6 +67,8 @@ export default function WatchPage() {
   const watchedSecondsRef = useRef(0);
   const lastPlaybackTimeRef = useRef<number | null>(null);
   const viewRecordedRef = useRef(false);
+  const watchSessionIdRef = useRef<string | null>(null);
+  const watchSignalSentRef = useRef(false);
 
   const [video, setVideo] = useState<Video | null>(null);
   const [views, setViews] = useState(0);
@@ -140,6 +142,8 @@ export default function WatchPage() {
     watchedSecondsRef.current = 0;
     lastPlaybackTimeRef.current = null;
     viewRecordedRef.current = false;
+    watchSessionIdRef.current = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+    watchSignalSentRef.current = false;
     setViews(0);
     setVideo(null);
     setCreator(null);
@@ -261,13 +265,39 @@ export default function WatchPage() {
     if (player) lastPlaybackTimeRef.current = player.currentTime;
   }
 
+  async function flushWatchSignal(ended = false) {
+    const player = videoRef.current;
+    if (!player || !video || !userId || !watchSessionIdRef.current || watchSignalSentRef.current) return;
+    const duration = Number.isFinite(player.duration) ? player.duration : 0;
+    if (duration <= 0 || watchedSecondsRef.current <= 0) return;
+
+    const { error } = await supabase.rpc("record_video_watch_signal", {
+      p_session_id: watchSessionIdRef.current,
+      p_video_id: video.id,
+      p_watched_seconds: Number(watchedSecondsRef.current.toFixed(2)),
+      p_duration_seconds: Number(duration.toFixed(2)),
+      p_ended: ended,
+    });
+    if (error) {
+      console.error("Watch signal tracking error:", error);
+      return;
+    }
+    watchSignalSentRef.current = true;
+  }
+
   function handleVideoPause() {
     lastPlaybackTimeRef.current = null;
+    void flushWatchSignal(false);
+  }
+
+  function handleVideoEnded() {
+    lastPlaybackTimeRef.current = null;
+    void flushWatchSignal(true);
   }
 
   async function handleVideoTimeUpdate() {
     const player = videoRef.current;
-    if (!player || !video || viewRecordedRef.current || !Number.isFinite(player.duration)) return;
+    if (!player || !video || !Number.isFinite(player.duration)) return;
 
     const currentTime = player.currentTime;
     const previousTime = lastPlaybackTimeRef.current;
@@ -287,7 +317,7 @@ export default function WatchPage() {
       ? watchedSecondsRef.current >= duration * 0.9 && currentTime >= duration * 0.9
       : watchedSecondsRef.current >= 15;
 
-    if (!thresholdReached) return;
+    if (!thresholdReached || viewRecordedRef.current) return;
 
     viewRecordedRef.current = true;
     const { data, error } = await supabase.rpc("record_video_view", {
@@ -1360,6 +1390,7 @@ export default function WatchPage() {
               onPlay={handleVideoPlay}
               onPause={handleVideoPause}
               onTimeUpdate={handleVideoTimeUpdate}
+              onEnded={handleVideoEnded}
             />
           </div>
 
