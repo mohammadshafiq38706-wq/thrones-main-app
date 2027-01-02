@@ -586,11 +586,17 @@ export default function ProfileSettings() {
   async function updatePassword() {
     if (newPassword.length < 8) { showMessage("Use at least 8 characters for your password.", "error"); return; }
     if (newPassword !== confirmPassword) { showMessage("Passwords do not match.", "error"); return; }
+    if (authProvider !== "google" && !currentPassword) { showMessage("Enter your current password to verify this change.", "error"); return; }
+    if (currentPassword && currentPassword === newPassword) { showMessage("Your new password must be different from the current password.", "error"); return; }
     setUpdatingPassword(true);
     try {
+      if (authProvider !== "google") {
+        const { error: verifyError } = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+        if (verifyError) throw new Error("Current password is incorrect. Please try again.");
+      }
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
-      setNewPassword(""); setConfirmPassword("");
+      setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
       showMessage("Password updated successfully.", "success");
     } catch (error) { showMessage(error instanceof Error ? error.message : "Could not update password.", "error"); }
     finally { setUpdatingPassword(false); }
