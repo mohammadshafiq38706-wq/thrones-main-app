@@ -42,7 +42,7 @@ as $function$
         14.0,
         count(*)::numeric * 1.25
           + avg(least(ws.completion_ratio, 1.0)) * 7.0
-          + count(*) filter (where ws.ended)::numeric * 0.75
+          + (count(*) filter (where ws.ended))::numeric * 0.75
       ) as affinity_score
     from private.video_watch_signals ws
     join public.videos v on v.id = ws.video_id
@@ -59,7 +59,7 @@ as $function$
         16.0,
         count(*)::numeric * 1.5
           + avg(least(ws.completion_ratio, 1.0)) * 7.0
-          + count(*) filter (where ws.ended)::numeric
+          + (count(*) filter (where ws.ended))::numeric
       ) as affinity_score
     from private.video_watch_signals ws
     join public.videos v on v.id = ws.video_id
