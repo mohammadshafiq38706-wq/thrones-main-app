@@ -1,9 +1,12 @@
 "use client";
 
+
+import PageBuilderScreenContent from "../../components/PageBuilderScreenContent";
 import "./public-profile.css";
 
 
 import BottomNavigation from "../../components/BottomNavigation";
+import CreatorVerifiedBadge from "../../components/CreatorVerifiedBadge";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -16,6 +19,14 @@ type Profile = {
   display_name: string | null;
   bio: string | null;
   avatar_url: string | null;
+  creator_categories: string[] | null;
+  location: string | null;
+  country: string | null;
+  state_province: string | null;
+  district: string | null;
+  city: string | null;
+  area_locality: string | null;
+  postal_code: string | null;
 };
 
 type Video = {
@@ -108,7 +119,7 @@ export default function PublicCreatorProfile() {
         await supabase
           .from("profiles")
           .select(
-            "id, username, display_name, bio, avatar_url"
+            "id, username, display_name, bio, avatar_url, creator_categories, location, country, state_province, district, city, area_locality, postal_code"
           )
           .eq("id", creatorId)
           .maybeSingle();
@@ -283,7 +294,7 @@ export default function PublicCreatorProfile() {
 
       const { data: profiles } = await supabase
         .from("profiles")
-        .select("id, username, display_name, bio, avatar_url")
+        .select("id, username, display_name, bio, avatar_url, creator_categories, location, country, state_province, district, city, area_locality, postal_code")
         .in("id", followerIds);
 
       const mergedRequests = requests.map((request) => ({
@@ -599,6 +610,7 @@ export default function PublicCreatorProfile() {
 
   return (
     <main className="th-public-profile" style={styles.page}>
+      <PageBuilderScreenContent screen="user" />
       <div style={styles.backgroundGlow} />
 
       {/* TOP NAVIGATION */}
@@ -646,7 +658,7 @@ export default function PublicCreatorProfile() {
           </div>
 
           <div className="th-public-identity" style={styles.profileIdentity}>
-            <h1 style={styles.displayName}>{displayName}</h1>
+            <h1 style={styles.displayName}>{displayName} <CreatorVerifiedBadge userId={profile.id} /></h1>
 
             <p style={styles.username}>
               @{profile.username || "creator"}
@@ -692,6 +704,14 @@ export default function PublicCreatorProfile() {
             {profile.bio}
           </div>
         )}
+
+        {([profile.city, profile.state_province, profile.country].filter(Boolean).join(", ") || profile.location) ? <div className="public-creator-location">⌖ {[profile.city, profile.state_province, profile.country].filter(Boolean).join(", ") || profile.location}</div> : null}
+
+        {profile.creator_categories?.length ? (
+          <div className="public-creator-categories" aria-label="Creator categories">
+            {profile.creator_categories.map((category) => <span key={category}>{category}</span>)}
+          </div>
+        ) : null}
 
         {/* ACTION BUTTONS */}
 
@@ -1033,7 +1053,7 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: "12px",
     border: "1px solid #252D43",
     background: "#151F31",
-    color: "#63E6BE",
+    color: "#E7C77A",
     fontSize: "21px",
     cursor: "pointer",
   },
@@ -1063,7 +1083,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: "4px",
     borderRadius: "50%",
     background:
-      "linear-gradient(135deg, #8B7CFF, #63E6BE)",
+      "linear-gradient(135deg, #8B7CFF, #E7C77A)",
   },
 
   avatar: {
@@ -1092,7 +1112,7 @@ avatarPlaceholder: {
     width: "17px",
     height: "17px",
     borderRadius: "50%",
-    background: "#63E6BE",
+    background: "#E7C77A",
     border: "3px solid #090D18",
     right: "8px",
     bottom: "8px",
@@ -1187,8 +1207,8 @@ avatarPlaceholder: {
 
   followingButton: {
     background: "#151F31",
-    border: "1px solid #63E6BE",
-    color: "#63E6BE",
+    border: "1px solid #E7C77A",
+    color: "#E7C77A",
   },
 
   requestedButton: {
@@ -1304,7 +1324,7 @@ avatarPlaceholder: {
   },
 
   acceptButton: {
-    background: "#63E6BE",
+    background: "#E7C77A",
     color: "#090D18",
     border: "none",
     padding: "9px 13px",
@@ -1356,8 +1376,8 @@ avatarPlaceholder: {
     cursor: "pointer",
   },
 activeTab: {
-    color: "#63E6BE",
-    borderBottom: "3px solid #63E6BE",
+    color: "#E7C77A",
+    borderBottom: "3px solid #E7C77A",
   },
 
   videoGrid: {
@@ -1476,7 +1496,7 @@ activeTab: {
   },
 
   backButton: {
-    color: "#63E6BE",
+    color: "#E7C77A",
     textDecoration: "none",
     padding: "12px 20px",
     background: "#151F31",

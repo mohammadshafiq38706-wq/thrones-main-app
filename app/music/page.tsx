@@ -1,5 +1,6 @@
 "use client";
 
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
@@ -213,6 +214,7 @@ export default function MusicPage() {
 
   return (
     <main className="music-page">
+      <PageBuilderScreenContent screen="music" />
 
       <header className="music-header">
         <button onClick={() => router.back()} className="music-back">

@@ -1,5 +1,7 @@
 "use client";
 
+import PageBuilderScreenContent from "../../../components/PageBuilderScreenContent";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
@@ -121,6 +123,7 @@ export default function WormsArenaPage() {
   }
 
   return <main className="thrones-worms-page">
+    <PageBuilderScreenContent screen="snake" />
     <OrientationGuard/>
     <div className="worms-arena-wrapper">
       <GameArena gameState={gameState} width={viewport.width} height={viewport.height} remotePositions={arena.remotePositions}/>
@@ -132,9 +135,9 @@ export default function WormsArenaPage() {
     </>}
     {gameState.status==="gameover"&&!showContestHub&&<GameOver score={gameState.player.score} length={gameState.player.length} onExit={()=>router.push("/gaming")}/>}
     {showContestHub&&<ArenaContestLobby
-      onBack={()=>{arena.disconnect();router.push("/gaming");}}
+      onBack={async()=>{try{await arena.leaveContest();router.push("/gaming");}catch{/* Keep the player in the Arena if the server refuses a safe leave. */}}}
       onJoin={(contestId)=>{setAuthoritativeMode(true);void arena.joinContest(contestId);}}
-      busy={["connecting","authenticating","joining"].includes(arena.status)}
+      busy={["connecting","authenticating","joining","leaving"].includes(arena.status)}
       error={arena.error}
       notice={arena.notice}
       countdown={arena.countdown}

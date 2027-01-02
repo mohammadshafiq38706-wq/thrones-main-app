@@ -1,5 +1,7 @@
 "use client";
 
+import PageBuilderScreenContent from "../../components/PageBuilderScreenContent";
+
 import BottomNavigation from "../../components/BottomNavigation";
 import {
   useEffect,
@@ -12,6 +14,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 import GifEmojiPicker from "../../components/GifEmojiPicker";
+import CreatorVerifiedBadge from "../../components/CreatorVerifiedBadge";
 import "./watch.css";
 
 type Video = {
@@ -25,6 +28,7 @@ type Video = {
   created_at?: string;
   views?: number | null;
   is_short?: boolean | null;
+  hashtags?: string[] | null;
 };
 
 type Profile = {
@@ -64,6 +68,8 @@ export default function WatchPage() {
   const watchedSecondsRef = useRef(0);
   const lastPlaybackTimeRef = useRef<number | null>(null);
   const viewRecordedRef = useRef(false);
+  const watchSessionIdRef = useRef<string | null>(null);
+  const watchSignalSentRef = useRef(false);
 
   const [video, setVideo] = useState<Video | null>(null);
   const [views, setViews] = useState(0);
@@ -137,6 +143,8 @@ export default function WatchPage() {
     watchedSecondsRef.current = 0;
     lastPlaybackTimeRef.current = null;
     viewRecordedRef.current = false;
+    watchSessionIdRef.current = crypto.randomUUID();
+    watchSignalSentRef.current = false;
     setViews(0);
     setVideo(null);
     setCreator(null);
@@ -220,27 +228,52 @@ export default function WatchPage() {
 
       await loadComments(currentUserId);
 
-      const { data: relatedData, error: relatedError } = await supabase
-        .from("videos")
-        .select("*")
-        .eq("status", "published")
-        .neq("id", videoId)
-        .not("user_id", "is", null)
-        .not("video_url", "is", null)
-        .limit(10);
+      let personalizedRelated: Video[] = [];
 
-      if (relatedError || !relatedData?.length) {
-        setRelatedVideos([]);
+      if (currentUserId) {
+        const { data: recommended, error: recommendationError } = await supabase.rpc(
+          "get_thrones_recommended_videos",
+          {
+            p_feed: "for_you",
+            p_category: videoData.category || null,
+            p_limit: 30,
+            p_offset: 0,
+          }
+        );
+
+        if (!recommendationError && Array.isArray(recommended)) {
+          personalizedRelated = recommended
+            .filter((item: any) => item.id !== videoId && item.user_id && item.video_url)
+            .slice(0, 10) as Video[];
+        }
+      }
+
+      if (personalizedRelated.length) {
+        setRelatedVideos(personalizedRelated);
       } else {
-        const relatedUserIds = [...new Set(relatedData.map((item) => item.user_id).filter(Boolean))];
-        const { data: relatedProfiles, error: relatedProfilesError } = await supabase
-          .from("profiles")
-          .select("id")
-          .in("id", relatedUserIds);
-        const validCreatorIds = new Set((relatedProfiles || []).map((item) => item.id));
-        setRelatedVideos(relatedProfilesError
-          ? []
-          : (relatedData.filter((item) => validCreatorIds.has(item.user_id)) as Video[]));
+        // Keep the previous public related-video fallback for guests or an empty personalized pool.
+        const { data: relatedData, error: relatedError } = await supabase
+          .from("videos")
+          .select("*")
+          .eq("status", "published")
+          .neq("id", videoId)
+          .not("user_id", "is", null)
+          .not("video_url", "is", null)
+          .limit(10);
+
+        if (relatedError || !relatedData?.length) {
+          setRelatedVideos([]);
+        } else {
+          const relatedUserIds = [...new Set(relatedData.map((item) => item.user_id).filter(Boolean))];
+          const { data: relatedProfiles, error: relatedProfilesError } = await supabase
+            .from("profiles")
+            .select("id")
+            .in("id", relatedUserIds);
+          const validCreatorIds = new Set((relatedProfiles || []).map((item) => item.id));
+          setRelatedVideos(relatedProfilesError
+            ? []
+            : (relatedData.filter((item) => validCreatorIds.has(item.user_id)) as Video[]));
+        }
       }
     } catch (error) {
       console.error("Video loading error:", error);
@@ -255,16 +288,44 @@ export default function WatchPage() {
 
   function handleVideoPlay() {
     const player = videoRef.current;
+    watchSignalSentRef.current = false;
     if (player) lastPlaybackTimeRef.current = player.currentTime;
+  }
+
+  async function flushWatchSignal(ended = false) {
+    const player = videoRef.current;
+    if (!player || !video || !userId || !watchSessionIdRef.current || watchSignalSentRef.current) return;
+    const duration = Number.isFinite(player.duration) ? player.duration : 0;
+    if (duration <= 0 || watchedSecondsRef.current <= 0) return;
+
+    const { error } = await supabase.rpc("record_video_watch_signal", {
+      p_session_id: watchSessionIdRef.current,
+      p_video_id: video.id,
+      p_watched_seconds: Number(watchedSecondsRef.current.toFixed(2)),
+      p_duration_seconds: Number(duration.toFixed(2)),
+      p_ended: ended,
+    });
+    if (error) {
+      console.error("Watch signal tracking error:", error);
+      return;
+    }
+    watchSignalSentRef.current = true;
   }
 
   function handleVideoPause() {
     lastPlaybackTimeRef.current = null;
+    void flushWatchSignal(false);
+  }
+
+  function handleVideoEnded() {
+    lastPlaybackTimeRef.current = null;
+    watchSignalSentRef.current = false;
+    void flushWatchSignal(true);
   }
 
   async function handleVideoTimeUpdate() {
     const player = videoRef.current;
-    if (!player || !video || viewRecordedRef.current || !Number.isFinite(player.duration)) return;
+    if (!player || !video || !Number.isFinite(player.duration)) return;
 
     const currentTime = player.currentTime;
     const previousTime = lastPlaybackTimeRef.current;
@@ -284,7 +345,7 @@ export default function WatchPage() {
       ? watchedSecondsRef.current >= duration * 0.9 && currentTime >= duration * 0.9
       : watchedSecondsRef.current >= 15;
 
-    if (!thresholdReached) return;
+    if (!thresholdReached || viewRecordedRef.current) return;
 
     viewRecordedRef.current = true;
     const { data, error } = await supabase.rpc("record_video_view", {
@@ -947,6 +1008,7 @@ export default function WatchPage() {
             >
               {getCommentName(comment)}
             </Link>
+            <CreatorVerifiedBadge userId={comment.user_id} />
 
             <span className="thrones-comment-time">
               {new Date(comment.created_at).toLocaleString()}
@@ -1323,6 +1385,7 @@ export default function WatchPage() {
 
   return (
     <main className="thrones-watch-page">
+      <PageBuilderScreenContent screen="watch" />
       {/* HEADER */}
 
       <header className="thrones-watch-header">
@@ -1355,6 +1418,7 @@ export default function WatchPage() {
               onPlay={handleVideoPlay}
               onPause={handleVideoPause}
               onTimeUpdate={handleVideoTimeUpdate}
+              onEnded={handleVideoEnded}
             />
           </div>
 
@@ -1452,9 +1516,12 @@ export default function WatchPage() {
           <section className="thrones-video-description">
             <h3>Description</h3>
 
-            <p>
-              {video.description || "No description available."}
-            </p>
+            <p>{video.description || "No description available."}</p>
+            {!!video.hashtags?.length && (
+              <div className="thrones-video-hashtags" aria-label="Video hashtags">
+                {video.hashtags.map((tag) => <Link key={tag} href={"/hashtag/" + encodeURIComponent(tag)}>#{tag}</Link>)}
+              </div>
+            )}
           </section>
 
           {/* COMMENTS */}

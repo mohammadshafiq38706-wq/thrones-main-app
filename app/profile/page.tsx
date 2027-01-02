@@ -1,7 +1,9 @@
 "use client";
 
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 import BottomNavigation from "../components/BottomNavigation";
 import NotificationBell from "../components/NotificationBell";
+import CreatorVerifiedBadge from "../components/CreatorVerifiedBadge";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
@@ -13,6 +15,14 @@ type Profile = {
   display_name: string | null;
   bio: string | null;
   avatar_url: string | null;
+  creator_categories: string[] | null;
+  location: string | null;
+  country: string | null;
+  state_province: string | null;
+  district: string | null;
+  city: string | null;
+  area_locality: string | null;
+  postal_code: string | null;
 };
 
 type SocialPost = { id: string; caption: string; media_url: string; media_type: string; created_at: string; };
@@ -74,7 +84,7 @@ export default function ProfilePage() {
         await supabase
           .from("profiles")
           .select(
-            "id, username, display_name, bio, avatar_url"
+            "id, username, display_name, bio, avatar_url, creator_categories, location, country, state_province, district, city, area_locality, postal_code"
           )
           .eq("id", user.id)
           .maybeSingle();
@@ -302,6 +312,7 @@ export default function ProfilePage() {
 
   return (
     <main className="th-profile-page">
+      <PageBuilderScreenContent screen="profile" />
 
       {/* BACKGROUND */}
       <div className="th-profile-glow th-glow-one" />
@@ -348,9 +359,11 @@ export default function ProfilePage() {
         </div>
 
         <div className="social-profile-bio">
-          <h1>{displayName}</h1>
+          <h1>{displayName} <CreatorVerifiedBadge userId={profile.id} /></h1>
           <p className="social-profile-handle">@{profile.username || "thronesuser"} <span>·</span> <b>Creator</b></p>
           <p className="social-profile-description">{profile.bio || "Welcome to my THRONES world. Share what you create."}</p>
+          {([profile.city, profile.state_province, profile.country].filter(Boolean).join(", ") || profile.location) ? <p className="social-profile-location">⌖ {[profile.city, profile.state_province, profile.country].filter(Boolean).join(", ") || profile.location}</p> : null}
+          {profile.creator_categories?.length ? <div className="social-creator-categories" aria-label="Your creator categories">{profile.creator_categories.map((category) => <span key={category}>{category}</span>)}</div> : null}
           <Link href={`/user/${profile.id}`} className="social-profile-public">@{profile.username || "creator"} · Public profile</Link>
         </div>
 
@@ -359,6 +372,7 @@ export default function ProfilePage() {
           <Link href="/creator-verification" className="social-share-profile">♛ Get Verified</Link>
           <button type="button" onClick={shareProfile} disabled={sharing} className="social-share-profile">{sharing ? "Sharing…" : "Share profile"}</button>
           <Link href="/creator-studio/analytics" className="social-share-profile" aria-label="Open Creator Analytics">▥ Analytics</Link>
+          <Link href="/wallet" className="social-share-profile" aria-label="Open My Wallet">₹ My Wallet</Link>
           <Link href="/profile/settings" className="social-profile-settings" aria-label="Profile settings">⚙</Link>
         </div>
 

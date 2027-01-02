@@ -7,7 +7,19 @@ import { supabase } from "../lib/supabase";
 type AuthMode = "login" | "signup" | "forgot";
 
 function safeNextPath(value: string | null) {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes(String.fromCharCode(92))) return "/";
+  if (Array.from(value).some((character) => {
+    const code = character.charCodeAt(0);
+    return code < 32 || code === 127;
+  })) return "/";
+
+  try {
+    const destination = new URL(value, window.location.origin);
+    if (destination.origin !== window.location.origin) return "/";
+    return `${destination.pathname}${destination.search}${destination.hash}`;
+  } catch {
+    return "/";
+  }
 }
 
 function LoginContent() {
@@ -47,7 +59,7 @@ function LoginContent() {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: `${window.location.origin}${nextPath}` },
+        options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}` },
       });
       if (error) throw error;
     } catch (error) {
@@ -71,7 +83,7 @@ function LoginContent() {
     try {
       if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}/reset-password`,
+          redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
         });
         if (error) throw error;
         showMessage("If an account exists for this email, a password reset link has been sent. Please check your inbox and spam folder.");
@@ -79,7 +91,7 @@ function LoginContent() {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: `${window.location.origin}${nextPath}` },
+          options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}` },
         });
         if (error) throw error;
         if (data.session) window.location.replace(nextPath);
@@ -122,7 +134,7 @@ function LoginContent() {
           )}
           {mode === "login" && (
             <div style={{ textAlign: "right", margin: "-4px 0 16px" }}>
-              <button type="button" onClick={() => { setMode("forgot"); setMessage(""); }} style={{ background: "none", border: 0, color: "#63E6BE", padding: 0, fontSize: 13 }}>Forgot password?</button>
+              <button type="button" onClick={() => { setMode("forgot"); setMessage(""); }} style={{ background: "none", border: 0, color: "#E7C77A", padding: 0, fontSize: 13 }}>Forgot password?</button>
             </div>
           )}
           <button className="login-submit" type="submit" disabled={loading || !email.trim() || (mode !== "forgot" && password.length < 6)}>

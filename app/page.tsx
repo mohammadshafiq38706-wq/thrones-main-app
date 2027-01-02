@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { supabase } from "./lib/supabase";
 import VideoFeed from "./components/VideoFeed";
 import NotificationBell from "./components/NotificationBell";
+import PageBuilderScreenContent from "./components/PageBuilderScreenContent";
 
 type StoryItem = { id: string; user_id: string; media_url: string; media_type: "image" | "video"; caption: string; created_at: string; creator: string; avatar_url: string | null; };
 
@@ -20,7 +21,10 @@ type UserProfile = {
 
 const categories = [
   "All",
+  "For You",
+  "Following",
   "Trending",
+  "Latest",
   "Gaming",
   "Technology",
   "Entertainment",
@@ -181,6 +185,8 @@ export default function Home() {
           {profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : displayName.charAt(0).toUpperCase()}
         </Link>
       </section>
+
+      <PageBuilderScreenContent screen="home" />
 
       {/* STORIES — 24-hour creator moments */}
       <section className="home-stories-section">

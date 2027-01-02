@@ -26,7 +26,7 @@
 }
 
 .search-profile {
-  color: #63E6BE;
+  color: #E7C77A;
   text-decoration: none;
 }
 
@@ -36,7 +36,7 @@
 }
 
 .search-heading span {
-  color: #63E6BE;
+  color: #E7C77A;
   font-size: 12px;
   letter-spacing: 3px;
   font-weight: 800;
@@ -68,7 +68,7 @@
 
 .search-form > span {
   font-size: 25px;
-  color: #63E6BE;
+  color: #E7C77A;
 }
 
 .search-form input {
@@ -121,7 +121,7 @@
 }
 
 .search-section-title button {
-  color: #63E6BE;
+  color: #E7C77A;
   background: none;
   border: none;
   cursor: pointer;
@@ -233,7 +233,7 @@
 
 .search-creator-card p {
   margin: 0;
-  color: #63E6BE;
+  color: #E7C77A;
   font-size: 13px;
 }
 
@@ -252,7 +252,7 @@
   width: 35px;
   height: 35px;
   border: 3px solid #26334A;
-  border-top-color: #63E6BE;
+  border-top-color: #E7C77A;
   border-radius: 50%;
   margin: auto;
   animation: searchSpin 0.8s linear infinite;
@@ -284,7 +284,7 @@
 }
 
 .search-bottom-nav a.active {
-  color: #63E6BE;
+  color: #E7C77A;
 }
 
 @media (max-width: 700px) {
@@ -314,11 +314,11 @@
 /* Midnight Royal shared theme alignment */
 .thrones-search{background:#090D18;color:#F4F7FF}
 .search-header{border-color:rgba(152,165,188,.18)}
-.search-logo span,.search-heading span,.search-form>span{color:#63E6BE}
+.search-logo span,.search-heading span,.search-form>span{color:#E7C77A}
 .search-heading h1 span{color:#8B7CFF}
 .search-form,.search-categories button,.search-result,.search-card{background:#151F31;border-color:rgba(152,165,188,.18);color:#F4F7FF}
 .search-form button,.search-categories button.active{background:#8B7CFF;border-color:#8B7CFF;color:#F4F7FF}
-.search-profile{color:#63E6BE}
+.search-profile{color:#E7C77A}
 
 
 /* Search experience polish */
@@ -336,3 +336,7 @@
 .search-video-card img{background:#0b1120}
 .search-creator-placeholder{background:linear-gradient(145deg,#9b8eff,#5f53c8)}
 @media(max-width:700px){.search-container{width:min(92%,680px)}.search-form{min-height:54px}.search-video-grid{gap:10px}}
+
+.trending-hashtags .recent-search-list a{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(139,124,255,.25);border-radius:99px;padding:8px 12px;background:rgba(139,124,255,.08);color:#B8AEFF;text-decoration:none;font-size:12px;font-weight:800}
+.trending-hashtags .recent-search-list a small{color:#98A5BC;font-size:10px}
+.trending-hashtags .search-section-title>span{color:#98A5BC;font-size:11px}

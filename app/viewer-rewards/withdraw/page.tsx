@@ -14,7 +14,7 @@ export default function ViewerRewardsWithdraw(){
  <div className="vr-verify-row"><div><b>Bank account</b><small>{bankStatus==="verified"?"Verified bank account available":bankStatus==="pending"?"Verification pending":"No verified bank account linked"}</small></div><span>{bankStatus==="verified"?"✓":"…"}</span></div>
  <div className="vr-bank-note">Secure bank linking is handled through the payout provider. Raw account numbers are never stored in this app database. Bank-link provider setup is required before adding an account.</div>
  <div className="vr-verify-row"><div><b>Age verification (18+)</b><small>{ageStatus==="verified"?"Verified":ageStatus==="pending"?"Verification pending":"Not verified"}</small></div><button onClick={declareAge} disabled={busy||ageStatus==="pending"||ageStatus==="verified"}>{ageStatus==="verified"?"Verified":ageStatus==="pending"?"Pending":"I am 18 or older"}</button></div>
- <p className="vr-terms">Minimum ₹20.00 · bank account only · 18 or older</p>
+ <p className="vr-terms">Minimum ₹20 · bank account only · 18 or older</p>
  <button className={canWithdraw?"vr-primary":"vr-disabled"} disabled={!canWithdraw||busy} onClick={submit}>{busy?"Please wait…":"Request withdrawal"}</button>
  {message&&<p className="vr-feedback">{message}</p>}
  </section></main>;

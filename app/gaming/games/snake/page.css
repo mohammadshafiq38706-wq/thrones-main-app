@@ -9,7 +9,7 @@
 
   --worms-bg: #090D18;
   --worms-purple: #8B7CFF;
-  --worms-mint: #63E6BE;
+  --worms-mint: #E7C77A;
   --worms-white: #F4F7FF;
   --worms-navy: #151F31;
   --worms-grey: #98A5BC;
@@ -17,7 +17,7 @@
   --glass-bg: rgba(12, 18, 32, 0.88);
   --glass-border: rgba(139, 124, 255, 0.28);
 
-  --mint-glow: 0 0 18px rgba(99, 230, 190, 0.22);
+  --mint-glow: 0 0 18px rgba(231, 199, 122, 0.22);
   --purple-glow: 0 0 22px rgba(139, 124, 255, 0.25);
 }
 
@@ -399,7 +399,7 @@ button {
   font-size: 19px;
   font-weight: 900;
 
-  text-shadow: 0 0 12px rgba(99,230,190,.25);
+  text-shadow: 0 0 12px rgba(231,199,122,.25);
 }
 
 /* =====================================================
@@ -442,7 +442,7 @@ button {
 
   padding: 10px 17px;
 
-  border: 1px solid rgba(99,230,190,.32);
+  border: 1px solid rgba(231,199,122,.32);
   border-radius: 30px;
 
   background: rgba(9,13,24,.93);
@@ -504,7 +504,7 @@ button {
 
   padding: 14px 20px;
 
-  border: 1px solid rgba(99,230,190,.45);
+  border: 1px solid rgba(231,199,122,.45);
   border-radius: 18px;
 
   background: rgba(15,25,39,.96);
@@ -515,7 +515,7 @@ button {
 
   box-shadow:
     0 10px 35px rgba(0,0,0,.35),
-    0 0 20px rgba(99,230,190,.08);
+    0 0 20px rgba(231,199,122,.08);
 
   backdrop-filter: blur(18px);
 
@@ -530,7 +530,7 @@ button {
 
   box-shadow:
     0 10px 35px rgba(0,0,0,.35),
-    0 0 25px rgba(99,230,190,.17);
+    0 0 25px rgba(231,199,122,.17);
 }
 
 .worms-open-multiplayer:active {
@@ -579,7 +579,7 @@ button {
 
   padding: 10px 18px;
 
-  border: 1px solid rgba(99,230,190,.35);
+  border: 1px solid rgba(231,199,122,.35);
   border-radius: 25px;
 
   background: rgba(21,31,49,.95);
@@ -747,7 +747,7 @@ button {
   width: 80px;
   height: 80px;
 
-  border: 2px solid rgba(99,230,190,.75);
+  border: 2px solid rgba(231,199,122,.75);
   border-radius: 50%;
 
   background: rgba(15,35,43,.95);
@@ -758,8 +758,8 @@ button {
   font-weight: 900;
 
   box-shadow:
-    0 0 22px rgba(99,230,190,.18),
-    inset 0 0 15px rgba(99,230,190,.08);
+    0 0 22px rgba(231,199,122,.18),
+    inset 0 0 15px rgba(231,199,122,.08);
 
   pointer-events: auto;
 
@@ -785,11 +785,11 @@ button {
 .boost-active {
   transform: scale(.94);
 
-  background: rgba(99,230,190,.28);
+  background: rgba(231,199,122,.28);
 
   box-shadow:
-    0 0 30px rgba(99,230,190,.45),
-    inset 0 0 18px rgba(99,230,190,.2);
+    0 0 30px rgba(231,199,122,.45),
+    inset 0 0 18px rgba(231,199,122,.2);
 }
 
 /* =====================================================
@@ -876,7 +876,7 @@ button {
 
   font-size: 48px;
 
-  filter: drop-shadow(0 0 12px rgba(99,230,190,.35));
+  filter: drop-shadow(0 0 12px rgba(231,199,122,.35));
 }
 
 .menu-eyebrow {
@@ -936,7 +936,7 @@ button {
 
   background: linear-gradient(
     100deg,
-    #63E6BE,
+    #E7C77A,
     #8AF3D4
   );
 

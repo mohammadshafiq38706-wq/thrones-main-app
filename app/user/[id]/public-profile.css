@@ -182,3 +182,9 @@
 .th-public-post-card{overflow:hidden;border:1px solid rgba(152,165,188,.13);border-radius:15px;background:#111A2B;transition:transform .2s,border-color .2s}
 .th-public-post-card:hover{transform:translateY(-3px);border-color:rgba(139,124,255,.45)}
 @media(max-width:600px){.th-public-profile-container{width:calc(100% - 20px);margin:18px auto}.th-public-profile-header{border-radius:19px;padding:18px}.th-public-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.th-public-stat{min-width:0;flex:1;padding:11px}.th-public-stat strong{font-size:16px}}
+
+.public-creator-categories{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 14px}.public-creator-categories span{padding:6px 10px;border:1px solid rgba(139,124,255,.3);border-radius:999px;background:rgba(139,124,255,.1);color:#C7C0FF;font-size:10px;font-weight:800;letter-spacing:.15px}
+
+.public-creator-location{display:inline-flex;align-items:center;gap:6px;margin:4px 0 10px;color:#AEB9CD;font-size:12px;font-weight:650}
+
+.public-creator-location{max-width:100%;overflow-wrap:anywhere}

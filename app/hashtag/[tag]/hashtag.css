@@ -1,0 +1,22 @@
+.thrones-hashtag-page{min-height:100vh;background:#090D18;color:#F4F7FF;padding:0 18px 80px}
+.thrones-hashtag-page>header{height:68px;max-width:1180px;margin:auto;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(152,165,188,.15)}
+.thrones-hashtag-page a{color:#B8AEFF;text-decoration:none;font-weight:800}
+.thrones-hashtag-page>header a:first-child{color:#F4F7FF;letter-spacing:2px;font-size:20px}
+.hashtag-hero{max-width:1180px;margin:54px auto 38px;padding:32px;border:1px solid rgba(139,124,255,.24);border-radius:24px;background:radial-gradient(circle at 15% 0,rgba(139,124,255,.18),transparent 45%),#151F31}
+.hashtag-hero>span{font-size:10px;letter-spacing:2px;color:#B8AEFF;font-weight:900}
+.hashtag-hero h1{font-size:clamp(38px,7vw,66px);margin:12px 0;letter-spacing:-.05em}
+.hashtag-hero p,.hashtag-hero strong{color:#98A5BC}
+.hashtag-section{max-width:1180px;margin:34px auto}
+.hashtag-section h2{font-size:20px;margin-bottom:16px}
+.hashtag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.hashtag-video-card,.hashtag-social-grid article{overflow:hidden;border:1px solid rgba(152,165,188,.14);border-radius:16px;background:#151F31;color:#F4F7FF}
+.hashtag-video-card img,.hashtag-video-card .hashtag-placeholder{width:100%;aspect-ratio:16/9;object-fit:cover;background:#0d1422;display:grid;place-items:center;font-size:32px}
+.hashtag-video-card>div:last-child{padding:12px;display:grid;gap:7px}
+.hashtag-video-card small{color:#98A5BC}
+.hashtag-social-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.hashtag-social-grid article img,.hashtag-social-grid article video{width:100%;max-height:340px;object-fit:cover;display:block}
+.hashtag-social-grid article p{padding:12px;margin:0;color:#C9D2E2;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.hashtag-state{text-align:center;color:#98A5BC;padding:55px 10px}
+.thrones-hashtag-page footer{text-align:center;margin:45px auto 10px}
+.thrones-hashtag-page footer a{display:inline-flex;padding:13px 18px;border-radius:12px;background:rgba(139,124,255,.14);border:1px solid rgba(139,124,255,.3)}
+@media(max-width:600px){.hashtag-hero{padding:22px;margin-top:28px}.hashtag-grid,.hashtag-social-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hashtag-video-card>div:last-child{padding:9px}.hashtag-video-card b{font-size:12px}}

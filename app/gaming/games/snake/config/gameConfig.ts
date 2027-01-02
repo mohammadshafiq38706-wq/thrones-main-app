@@ -235,7 +235,7 @@ export const GAME_CONFIG = {
 
     purple: "#8B7CFF",
 
-    mint: "#63E6BE",
+    mint: "#E7C77A",
 
     white: "#F4F7FF",
 
@@ -339,7 +339,7 @@ export const FOOD_DEFINITIONS: FoodDefinition[] = [
     points: 45,
     growth: 5,
     radius: 16,
-    color: "#63E6BE",
+    color: "#E7C77A",
   },
 
   {
@@ -371,7 +371,7 @@ export const FOOD_DEFINITIONS: FoodDefinition[] = [
     points: 5,
     growth: 1,
     radius: 6,
-    color: "#63E6BE",
+    color: "#E7C77A",
   },
 
 ];
@@ -387,7 +387,7 @@ export const DEFAULT_WORM_SKIN: WormSkin = {
 
   name: "Royal Mint",
 
-  bodyColor: "#63E6BE",
+  bodyColor: "#E7C77A",
 
   secondaryColor: "#48CDAA",
 

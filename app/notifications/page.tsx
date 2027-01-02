@@ -1,5 +1,6 @@
 "use client";
 
+import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,6 +20,16 @@ type Notification = {
   created_at: string;
 };
 
+type ArenaNotification = {
+  id: string;
+  notification_type: string;
+  title: string;
+  message: string;
+  metadata: Record<string, unknown>;
+  is_read: boolean;
+  created_at: string;
+};
+
 type Profile = {
   id: string;
   username: string | null;
@@ -30,6 +41,7 @@ export default function NotificationsPage() {
   const router = useRouter();
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [arenaNotifications, setArenaNotifications] = useState<ArenaNotification[]>([]);
   const [profiles, setProfiles] = useState<Record<string, Profile>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -65,6 +77,14 @@ export default function NotificationsPage() {
     const items = (data || []) as Notification[];
     setNotifications(items);
 
+    const { data: arenaData } = await supabase
+      .from("arena_notifications")
+      .select("id,notification_type,title,message,metadata,is_read,created_at")
+      .eq("user_id", authData.user.id)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    setArenaNotifications((arenaData || []) as ArenaNotification[]);
+
     const actorIds = [
       ...new Set(
         items
@@ -91,6 +111,18 @@ export default function NotificationsPage() {
     setLoading(false);
   }
 
+  async function markArenaAsRead(id: string) {
+    const { error } = await supabase
+      .from("arena_notifications")
+      .update({ is_read: true })
+      .eq("id", id);
+    if (!error) {
+      setArenaNotifications((previous) =>
+        previous.map((item) => item.id === id ? { ...item, is_read: true } : item)
+      );
+    }
+  }
+
   async function markAsRead(id: string) {
     const { error } = await supabase
       .from("notifications")
@@ -111,17 +143,23 @@ export default function NotificationsPage() {
       .filter((item) => !item.is_read)
       .map((item) => item.id);
 
-    if (unreadIds.length === 0) return;
+    if (unreadIds.length > 0) {
+      const { error } = await supabase
+        .from("notifications")
+        .update({ is_read: true })
+        .in("id", unreadIds);
 
-    const { error } = await supabase
-      .from("notifications")
-      .update({ is_read: true })
-      .in("id", unreadIds);
+      if (!error) {
+        setNotifications((previous) =>
+          previous.map((item) => ({ ...item, is_read: true }))
+        );
+      }
+    }
 
-    if (!error) {
-      setNotifications((previous) =>
-        previous.map((item) => ({ ...item, is_read: true }))
-      );
+    const unreadArenaIds = arenaNotifications.filter((item) => !item.is_read).map((item) => item.id);
+    if (unreadArenaIds.length) {
+      const { error: arenaError } = await supabase.from("arena_notifications").update({ is_read: true }).in("id", unreadArenaIds);
+      if (!arenaError) setArenaNotifications((previous) => previous.map((item) => ({ ...item, is_read: true })));
     }
   }
 
@@ -163,12 +201,13 @@ export default function NotificationsPage() {
     return new Date(date).toLocaleDateString();
   }
 
-  const unreadCount = notifications.filter(
-    (item) => !item.is_read
-  ).length;
+  const unreadCount =
+    notifications.filter((item) => !item.is_read).length +
+    arenaNotifications.filter((item) => !item.is_read).length;
 
   return (
     <main className="notifications-page">
+      <PageBuilderScreenContent screen="notifications" />
       <header className="notifications-header">
         <Link href="/" className="notifications-logo">
           THRONES<span>.</span>
@@ -199,6 +238,28 @@ export default function NotificationsPage() {
           </button>
         </div>
 
+        {arenaNotifications.length > 0 && (
+          <div className="notifications-list" style={{ marginBottom: 18 }}>
+            {arenaNotifications.map((item) => (
+              <button
+                key={item.id}
+                className={`notification-item ${item.is_read ? "read" : "unread"}`}
+                onClick={() => markArenaAsRead(item.id)}
+              >
+                <div className="notification-avatar">
+                  <span>🏆</span>
+                  <small>🎮</small>
+                </div>
+                <div className="notification-content">
+                  <p><strong>{item.title}</strong> {item.message}</p>
+                  <span>{getTime(item.created_at)}</span>
+                </div>
+                {!item.is_read && <div className="unread-dot" />}
+              </button>
+            ))}
+          </div>
+        )}
+
         {loading ? (
           <div className="notifications-empty">
             Loading notifications...
@@ -208,7 +269,7 @@ export default function NotificationsPage() {
             {error}
             <button onClick={loadNotifications}>Try Again</button>
           </div>
-        ) : notifications.length === 0 ? (
+        ) : notifications.length === 0 && arenaNotifications.length === 0 ? (
           <div className="notifications-empty">
             <div className="empty-bell">🔔</div>
             <h3>You're all caught up!</h3>
