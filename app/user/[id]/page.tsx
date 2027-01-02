@@ -19,6 +19,7 @@ type Profile = {
   display_name: string | null;
   bio: string | null;
   avatar_url: string | null;
+  creator_categories: string[] | null;
 };
 
 type Video = {
@@ -111,7 +112,7 @@ export default function PublicCreatorProfile() {
         await supabase
           .from("profiles")
           .select(
-            "id, username, display_name, bio, avatar_url"
+            "id, username, display_name, bio, avatar_url, creator_categories"
           )
           .eq("id", creatorId)
           .maybeSingle();
@@ -696,6 +697,12 @@ export default function PublicCreatorProfile() {
             {profile.bio}
           </div>
         )}
+
+        {profile.creator_categories?.length ? (
+          <div className="public-creator-categories" aria-label="Creator categories">
+            {profile.creator_categories.map((category) => <span key={category}>{category}</span>)}
+          </div>
+        ) : null}
 
         {/* ACTION BUTTONS */}
 
