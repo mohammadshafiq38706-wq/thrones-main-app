@@ -228,27 +228,52 @@ export default function WatchPage() {
 
       await loadComments(currentUserId);
 
-      const { data: relatedData, error: relatedError } = await supabase
-        .from("videos")
-        .select("*")
-        .eq("status", "published")
-        .neq("id", videoId)
-        .not("user_id", "is", null)
-        .not("video_url", "is", null)
-        .limit(10);
+      let personalizedRelated: Video[] = [];
 
-      if (relatedError || !relatedData?.length) {
-        setRelatedVideos([]);
+      if (currentUserId) {
+        const { data: recommended, error: recommendationError } = await supabase.rpc(
+          "get_thrones_recommended_videos",
+          {
+            p_feed: "for_you",
+            p_category: videoData.category || null,
+            p_limit: 30,
+            p_offset: 0,
+          }
+        );
+
+        if (!recommendationError && Array.isArray(recommended)) {
+          personalizedRelated = recommended
+            .filter((item: any) => item.id !== videoId && item.user_id && item.video_url)
+            .slice(0, 10) as Video[];
+        }
+      }
+
+      if (personalizedRelated.length) {
+        setRelatedVideos(personalizedRelated);
       } else {
-        const relatedUserIds = [...new Set(relatedData.map((item) => item.user_id).filter(Boolean))];
-        const { data: relatedProfiles, error: relatedProfilesError } = await supabase
-          .from("profiles")
-          .select("id")
-          .in("id", relatedUserIds);
-        const validCreatorIds = new Set((relatedProfiles || []).map((item) => item.id));
-        setRelatedVideos(relatedProfilesError
-          ? []
-          : (relatedData.filter((item) => validCreatorIds.has(item.user_id)) as Video[]));
+        // Keep the previous public related-video fallback for guests or an empty personalized pool.
+        const { data: relatedData, error: relatedError } = await supabase
+          .from("videos")
+          .select("*")
+          .eq("status", "published")
+          .neq("id", videoId)
+          .not("user_id", "is", null)
+          .not("video_url", "is", null)
+          .limit(10);
+
+        if (relatedError || !relatedData?.length) {
+          setRelatedVideos([]);
+        } else {
+          const relatedUserIds = [...new Set(relatedData.map((item) => item.user_id).filter(Boolean))];
+          const { data: relatedProfiles, error: relatedProfilesError } = await supabase
+            .from("profiles")
+            .select("id")
+            .in("id", relatedUserIds);
+          const validCreatorIds = new Set((relatedProfiles || []).map((item) => item.id));
+          setRelatedVideos(relatedProfilesError
+            ? []
+            : (relatedData.filter((item) => validCreatorIds.has(item.user_id)) as Video[]));
+        }
       }
     } catch (error) {
       console.error("Video loading error:", error);
