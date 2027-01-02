@@ -45,9 +45,9 @@
 
 .worm-online-badge {
   padding: 9px 14px;
-  border: 1px solid rgba(99,230,190,.35);
+  border: 1px solid rgba(231,199,122,.35);
   border-radius: 30px;
-  color: #63e6be;
+  color: #E7C77A;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1px;
@@ -76,7 +76,7 @@
 }
 
 .worm-title-label {
-  color: #63e6be;
+  color: #E7C77A;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 3px;
@@ -154,8 +154,8 @@
 .worm-card-info span {
   padding: 7px 10px;
   border-radius: 7px;
-  background: rgba(99,230,190,.09);
-  color: #63e6be;
+  background: rgba(231,199,122,.09);
+  color: #E7C77A;
   font-size: 9px;
   font-weight: 800;
 }
@@ -175,7 +175,7 @@
 }
 
 .worm-primary-button {
-  background: linear-gradient(100deg, #63e6be, #8b7cff);
+  background: linear-gradient(100deg, #E7C77A, #8b7cff);
   color: #090d18;
 }
 
@@ -215,7 +215,7 @@
 }
 
 .worm-room-input:focus {
-  border-color: #63e6be;
+  border-color: #E7C77A;
 }
 
 .worm-error-message {
@@ -245,7 +245,7 @@
   max-width: 500px;
   margin: 0 auto 25px;
   padding: 24px;
-  border: 1px solid rgba(99,230,190,.25);
+  border: 1px solid rgba(231,199,122,.25);
   border-radius: 18px;
   background: #151f31;
   text-align: center;
@@ -264,17 +264,17 @@
 
 .worm-room-code-card strong {
   margin: 15px 0;
-  color: #63e6be;
+  color: #E7C77A;
   font-size: 36px;
   letter-spacing: 7px;
 }
 
 .worm-room-code-card button {
   padding: 9px 18px;
-  border: 1px solid rgba(99,230,190,.3);
+  border: 1px solid rgba(231,199,122,.3);
   border-radius: 8px;
   background: transparent;
-  color: #63e6be;
+  color: #E7C77A;
   font-size: 10px;
   font-weight: 800;
   cursor: pointer;
@@ -299,7 +299,7 @@
 }
 
 .worm-panel-heading span {
-  color: #63e6be;
+  color: #E7C77A;
   font-weight: 800;
 }
 
@@ -347,7 +347,7 @@
 }
 
 .worm-player-ready {
-  color: #63e6be;
+  color: #E7C77A;
 }
 
 .worm-player-not-ready {
@@ -387,7 +387,7 @@
 }
 
 .worm-room-status strong {
-  color: #63e6be;
+  color: #E7C77A;
   font-size: 12px;
 }
 
@@ -459,10 +459,10 @@
   left: 50%;
   transform: translateX(-50%);
   padding: 12px 20px;
-  border: 1px solid rgba(99,230,190,.3);
+  border: 1px solid rgba(231,199,122,.3);
   border-radius: 12px;
   background: #151f31;
-  color: #63e6be;
+  color: #E7C77A;
   font-size: 12px;
   text-align: center;
   box-shadow: 0 10px 35px rgba(0,0,0,.3);
@@ -479,14 +479,14 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  border: 1px solid rgba(99,230,190,.35);
+  border: 1px solid rgba(231,199,122,.35);
   border-radius: 14px;
   background: linear-gradient(
     110deg,
-    rgba(99,230,190,.13),
+    rgba(231,199,122,.13),
     rgba(139,124,255,.18)
   );
-  color: #63e6be;
+  color: #E7C77A;
   font-size: 14px;
   font-weight: 900;
   cursor: pointer;
@@ -525,7 +525,7 @@
 }
 
 .worm-ready-summary strong {
-  color: #63E6BE;
+  color: #E7C77A;
   font-size: 20px;
 }
 
@@ -537,7 +537,7 @@
 }
 
 .worm-player-stats strong {
-  color: #63E6BE;
+  color: #E7C77A;
   font-size: 14px;
 }
 
@@ -588,7 +588,7 @@
   align-items: center;
   justify-content: center;
   background: #151F31;
-  color: #63E6BE;
+  color: #E7C77A;
   font-weight: 800;
 }
 
