@@ -38,6 +38,39 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
       setLoading(true);
       setError("");
 
+      const { data: authData } = await supabase.auth.getUser();
+      const userId = authData.user?.id;
+
+      // Authenticated viewers receive personalized ranking. Guest browsing keeps
+      // the existing public chronological query and does not call the private feed RPC.
+      if (userId) {
+        const { data, error: videosError } = await supabase.rpc("get_thrones_recommended_videos", {
+          p_feed: category === "Trending" ? "trending" : "for_you",
+          p_category: category === "All" || category === "Trending" ? null : category,
+          p_limit: 60,
+          p_offset: 0,
+        });
+
+        if (videosError) {
+          if (active) {
+            setError("Personalized feed abhi load nahi ho saka. Dobara try karein.");
+            setLoading(false);
+          }
+          return;
+        }
+
+        const result = (data || []).filter((video: any) => Boolean(video.user_id) && Boolean(video.video_url)).map((video: any) => ({
+          ...video,
+          avatar: video.avatar_url || null,
+        })) as Video[];
+
+        if (active) {
+          setVideos(result);
+          setLoading(false);
+        }
+        return;
+      }
+
       const { data, error: videosError } = await supabase
         .from("videos")
         .select("id,user_id,title,description,video_url,thumbnail_url,category,views,created_at,is_short")
@@ -53,7 +86,6 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
         return;
       }
 
-      // Show both regular videos and Shorts in the home feed; each gets its own layout and destination.
       const rows = (data || []).filter((video) => Boolean(video.user_id) && Boolean(video.video_url));
       const userIds = [...new Set(rows.map((video) => video.user_id))];
       const { data: profileRows, error: profilesError } = userIds.length
@@ -69,7 +101,6 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
       }
 
       const profiles = new Map((profileRows || []).map((profile) => [profile.id, profile]));
-      // Do not display demo/orphan rows without a real creator profile.
       const result = rows.flatMap((video) => {
         const profile = profiles.get(video.user_id);
         if (!profile) return [];
@@ -88,7 +119,7 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
 
     loadVideos();
     return () => { active = false; };
-  }, []);
+  }, [category]);
 
   const visibleVideos = useMemo(() => {
     const filtered = category === "All" || category === "Trending"
