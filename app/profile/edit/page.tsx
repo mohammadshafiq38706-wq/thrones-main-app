@@ -90,7 +90,7 @@ export default function EditProfilePage() {
 
   useEffect(() => {
     const pin = postalCode.trim();
-    if (country !== "IN" || !/^\\d{6}$/.test(pin)) { setPostalLookup(""); return; }
+    if (country !== "IN" || !/^\d{6}$/.test(pin)) { setPostalLookup(""); return; }
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setPostalLookup("Looking up PIN code…");
