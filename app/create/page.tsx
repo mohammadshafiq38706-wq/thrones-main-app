@@ -18,6 +18,9 @@ const modes: { id: CreateMode; icon: string; label: string; hint: string }[] = [
 ];
 
 const categories = ["Entertainment","Gaming","Education","Music","Comedy","Technology","Travel","Lifestyle","Sports","Other"];
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+const IMAGE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const VIDEO_MIME_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
 
 export default function CreatePage() {
   const [mode, setMode] = useState<CreateMode>("post");
@@ -54,15 +57,19 @@ export default function CreatePage() {
 
   function selectFile(next?: File) {
     if (!next) return;
-    const isImage = next.type.startsWith("image/");
-    const isVideo = next.type.startsWith("video/");
-    if (!isImage && !isVideo) { setMessage("Please select an image or video file."); return; }
+    const isImage = IMAGE_MIME_TYPES.has(next.type.toLowerCase());
+    const isVideo = VIDEO_MIME_TYPES.has(next.type.toLowerCase());
+    if (!isImage && !isVideo) {
+      setMessage("Supported formats: JPG, PNG, WebP, GIF, MP4, WebM and MOV.");
+      return;
+    }
     if (mode === "reel" || mode === "video") {
       if (!isVideo) { setMessage("Reels and videos need a video file."); return; }
     }
-    if (mode === "story" && next.size > 100 * 1024 * 1024) { setMessage("Story media must be under 100 MB."); return; }
-    if (mode === "post" && next.size > 100 * 1024 * 1024) { setMessage("Post media must be under 100 MB."); return; }
-    if (next.size > 100 * 1024 * 1024) { setMessage("File size must be under 100 MB."); return; }
+    if (next.size > MAX_UPLOAD_BYTES) {
+      setMessage("File size must be 50 MB or less on the current THRONES storage plan.");
+      return;
+    }
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setFile(next); setPreviewUrl(URL.createObjectURL(next)); setMessage("");
   }
@@ -86,7 +93,7 @@ export default function CreatePage() {
     if (saveAsDraft && mode !== "reel" && mode !== "video") { setMessage("Drafts are available for videos and Reels."); return; }
     if ((mode === "reel" || mode === "video") && !title.trim()) { setMessage("Add a title before publishing."); return; }
     if (mode === "reel") {
-      if (!file.type.startsWith("video/")) { setMessage("Choose a video for your Reel."); return; }
+      if (!VIDEO_MIME_TYPES.has(file.type.toLowerCase())) { setMessage("Choose an MP4, WebM or MOV video for your Reel."); return; }
       const url = URL.createObjectURL(file);
       const vertical = await new Promise<boolean>((resolve) => {
         const video = document.createElement("video");
@@ -159,7 +166,9 @@ export default function CreatePage() {
 
   const active = modes.find((item) => item.id === mode)!;
   const needsTitle = mode === "reel" || mode === "video";
-  const accepts = mode === "reel" || mode === "video" ? "video/*" : "image/*,video/*";
+  const accepts = mode === "reel" || mode === "video"
+    ? "video/mp4,video/webm,video/quicktime"
+    : "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime";
 
   return (
     <main className="create-page social-create-page">
@@ -191,7 +200,7 @@ export default function CreatePage() {
           {!previewUrl ? <button type="button" className="social-upload-dropzone" onClick={() => fileInput.current?.click()}>
             <span className="social-upload-icon">{mode === "story" ? "◉" : mode === "post" ? "▧" : "＋"}</span>
             <strong>{mode === "story" ? "Add a photo or video to your story" : mode === "post" ? "Choose photos or videos" : "Select your video"}</strong>
-            <small>{mode === "reel" ? "Vertical video · 9:16 recommended" : "JPG, PNG, MP4 or WebM · Up to 100 MB"}</small>
+            <small>{mode === "reel" ? "MP4, WebM or MOV · Vertical 9:16 recommended · Up to 50 MB" : "JPG, PNG, WebP, GIF, MP4, WebM or MOV · Up to 50 MB"}</small>
             <span className="social-select-media">Select from device</span>
           </button> : <div className={file?.type.startsWith("video/") ? "social-media-preview video" : "social-media-preview"}>
             {file?.type.startsWith("video/") ? <video src={previewUrl} controls playsInline /> : <img src={previewUrl} alt="Selected media preview" />}
