@@ -372,6 +372,7 @@ export default function ProfilePage() {
           <Link href="/creator-verification" className="social-share-profile">♛ Get Verified</Link>
           <button type="button" onClick={shareProfile} disabled={sharing} className="social-share-profile">{sharing ? "Sharing…" : "Share profile"}</button>
           <Link href="/creator-studio/analytics" className="social-share-profile" aria-label="Open Creator Analytics">▥ Analytics</Link>
+          <Link href="/wallet" className="social-share-profile" aria-label="Open My Wallet">₹ My Wallet</Link>
           <Link href="/profile/settings" className="social-profile-settings" aria-label="Profile settings">⚙</Link>
         </div>
 
