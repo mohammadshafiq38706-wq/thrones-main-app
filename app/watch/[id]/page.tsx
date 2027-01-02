@@ -28,6 +28,7 @@ type Video = {
   created_at?: string;
   views?: number | null;
   is_short?: boolean | null;
+  hashtags?: string[] | null;
 };
 
 type Profile = {
