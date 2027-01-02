@@ -11,7 +11,7 @@ type SocialItem = { id: string; caption: string | null; media_url: string; media
 
 export default function HashtagPage() {
   const params = useParams<{ tag: string }>();
-  const tag = decodeURIComponent(params.tag || "").replace(/^#/, "").toLowerCase();
+  const tag = (params.tag || "").replace(/^#/, "").toLowerCase();
   const [videos, setVideos] = useState<Video[]>([]);
   const [posts, setPosts] = useState<SocialItem[]>([]);
   const [stories, setStories] = useState<SocialItem[]>([]);
