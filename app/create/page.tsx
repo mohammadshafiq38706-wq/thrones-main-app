@@ -21,6 +21,13 @@ const categories = ["Entertainment", "Gaming", "Music", "Education", "Technology
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 const IMAGE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const VIDEO_MIME_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
+const MAX_HASHTAGS = 8;
+const hashtagSuggestions = ["Entertainment", "Gaming", "Music", "Education", "Technology", "Sports", "Comedy", "Lifestyle"];
+
+function extractHashtags(value: string) {
+  const matches = [...value.matchAll(/#([\\p{L}\\p{N}_]{1,30})/gu)];
+  return [...new Set(matches.map((match) => match[1].replace(/^_+|_+$/g, "").toLowerCase()).filter(Boolean))].slice(0, MAX_HASHTAGS);
+}
 
 export default function CreatePage() {
   const [mode, setMode] = useState<CreateMode>("post");
@@ -29,6 +36,7 @@ export default function CreatePage() {
   const [caption, setCaption] = useState("");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Entertainment");
+  const hashtags = extractHashtags(caption);
   const [selectedMusic, setSelectedMusic] = useState<SelectedMusic | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -130,7 +138,7 @@ export default function CreatePage() {
 
       setMessage(saveAsDraft ? "Saving draft..." : "Publishing...");
       if (mode === "post") {
-        const { error } = await supabase.from("social_posts").insert({ user_id: user.id, caption: caption.trim(), media_url: mediaUrl, media_type: mediaType });
+        const { error } = await supabase.from("social_posts").insert({ user_id: user.id, caption: caption.trim(), hashtags, media_url: mediaUrl, media_type: mediaType });
         if (error) throw error;
         setMessage("Your post is live!");
       } else if (mode === "story") {
@@ -141,7 +149,7 @@ export default function CreatePage() {
       } else {
         const { error } = await supabase.from("videos").insert({
           user_id: user.id, title: title.trim(), description: caption.trim(), video_url: mediaUrl,
-          thumbnail_url: null, category, status: saveAsDraft ? "draft" : "published", is_short: mode === "reel",
+          thumbnail_url: null, category, hashtags, status: saveAsDraft ? "draft" : "published", is_short: mode === "reel",
           music_track_id: mode === "reel" ? selectedMusic?.id || null : null,
           music_title: mode === "reel" ? selectedMusic?.title || "Original Audio" : "",
           music_artist: mode === "reel" ? selectedMusic?.artist || "" : "",
