@@ -27,6 +27,14 @@ type Profile = {
 
 const COUNTRY_CODES = ("AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BG BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW").split(" ");
 const COUNTRY_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
+type PlaceOption = { name: string; code?: string };
+function listFromApi(body: any): any[] {
+  if (Array.isArray(body)) return body;
+  if (Array.isArray(body?.data)) return body.data;
+  if (Array.isArray(body?.states)) return body.states;
+  if (Array.isArray(body?.results)) return body.results;
+  return [];
+}
 const CREATOR_CATEGORIES = [
   "Entertainment", "Gaming", "Music", "Education", "Technology", "Sports",
   "Comedy", "Lifestyle", "News", "Art & Design", "Travel & Food", "Fitness",
@@ -44,6 +52,12 @@ export default function EditProfilePage() {
   const [areaLocality, setAreaLocality] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [postalLookup, setPostalLookup] = useState("");
+  const [states, setStates] = useState<PlaceOption[]>([]);
+  const [districts, setDistricts] = useState<string[]>([]);
+  const [cities, setCities] = useState<string[]>([]);
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [locationStatus, setLocationStatus] = useState("");
+  const [locationDataLoading, setLocationDataLoading] = useState(false);
   const [creatorCategories, setCreatorCategories] = useState<string[]>([]);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
@@ -80,6 +94,69 @@ export default function EditProfilePage() {
     loadProfile();
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!country) { setStates([]); return; }
+    const controller = new AbortController();
+    setLocationDataLoading(true);
+    fetch(`https://api.geocoded.me/countries/${country}/states?fields=name,iso2`, { signal: controller.signal })
+      .then((r) => r.ok ? r.json() : Promise.reject(new Error("State list unavailable")))
+      .then((body) => setStates(listFromApi(body).map((x: any) => ({ name: String(x.name || x.label || ""), code: x.iso2 || x.code })).filter((x: PlaceOption) => x.name).sort((a: PlaceOption,b: PlaceOption) => a.name.localeCompare(b.name))))
+      .catch(() => { if (!controller.signal.aborted) setStates([]); })
+      .finally(() => { if (!controller.signal.aborted) setLocationDataLoading(false); });
+    return () => controller.abort();
+  }, [country]);
+
+  useEffect(() => {
+    if (country !== "IN" || !stateProvince) { setDistricts([]); return; }
+    const controller = new AbortController();
+    const slug = stateProvince.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    fetch(`https://aniket-thapa.github.io/india-pincode-api/states/${slug}.json`, { signal: controller.signal })
+      .then((r) => r.ok ? r.json() : Promise.reject(new Error("District list unavailable")))
+      .then((body) => setDistricts((Array.isArray(body?.districts) ? body.districts : []).map((x: any) => String(x.name || x)).filter(Boolean).sort()))
+      .catch(() => { if (!controller.signal.aborted) setDistricts([]); });
+    return () => controller.abort();
+  }, [country, stateProvince]);
+
+  useEffect(() => {
+    if (!country || !stateProvince) { setCities([]); return; }
+    const selectedState = states.find((x) => x.name.toLowerCase() === stateProvince.toLowerCase());
+    if (!selectedState?.code) { setCities([]); return; }
+    const controller = new AbortController();
+    fetch(`https://api.geocoded.me/countries/${country}/states/${selectedState.code}/cities?fields=name`, { signal: controller.signal })
+      .then((r) => r.ok ? r.json() : Promise.reject(new Error("City list unavailable")))
+      .then((body) => setCities(listFromApi(body).map((x: any) => String(x.name || x.label || x)).filter(Boolean).sort((a: string,b: string) => a.localeCompare(b))))
+      .catch(() => { if (!controller.signal.aborted) setCities([]); });
+    return () => controller.abort();
+  }, [country, stateProvince, states]);
+
+  async function useCurrentLocation() {
+    if (!navigator.geolocation) { setLocationStatus("GPS is not supported by this device or browser."); return; }
+    setGpsLoading(true); setLocationStatus("Requesting your location permission…");
+    navigator.geolocation.getCurrentPosition(async (position) => {
+      try {
+        const params = new URLSearchParams({ latitude: String(position.coords.latitude), longitude: String(position.coords.longitude), localityLanguage: "en" });
+        const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?${params}`);
+        if (!response.ok) throw new Error("Location lookup unavailable");
+        const place = await response.json();
+        const code = String(place.countryCode || "").toUpperCase();
+        setCountry(COUNTRY_CODES.includes(code) ? code : "");
+        setStateProvince(place.principalSubdivision || "");
+        setCity(place.city || place.locality || "");
+        setPostalCode(place.postcode || "");
+        const admin = Array.isArray(place.localityInfo?.administrative) ? place.localityInfo.administrative : [];
+        const districtName = admin.find((x: any) => /district|county/i.test(String(x.description || x.order || "")))?.name || "";
+        setDistrict(districtName);
+        setAreaLocality(place.locality || "");
+        setLocationStatus("Location detected. Review the suggested details before saving.");
+      } catch {
+        setLocationStatus("Could not identify the address. Please choose your location manually.");
+      } finally { setGpsLoading(false); }
+    }, (error) => {
+      setGpsLoading(false);
+      setLocationStatus(error.code === error.PERMISSION_DENIED ? "Location permission was denied. You can choose your location manually." : "GPS could not determine your location. Please try again or choose manually.");
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 300000 });
+  }
 
   useEffect(() => {
     if (!photo) { setPreview(""); return; }
@@ -204,15 +281,20 @@ export default function EditProfilePage() {
           <div className="edit-profile-card-title"><div><h3>Public information</h3><p>These details help people find and connect with you.</p></div><span className="edit-profile-step">02</span></div>
           <label className="edit-profile-field"><span>Display name</span><input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Your name" maxLength={50} /><small>{displayName.length}/50</small></label>
           <label className="edit-profile-field"><span>Username</span><div className="edit-profile-username"><b>@</b><input value={username} onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))} placeholder="yourname" maxLength={30} /></div><small>{checkingUsername ? "Checking availability…" : usernameStatus || "3–30 characters · letters, numbers, . and _"}</small></label>
-          <div className="edit-profile-location-fields">
-            <label className="edit-profile-field"><span>Country</span><select value={country} onChange={(e) => { setCountry(e.target.value); setPostalLookup(""); }}><option value="">Select country…</option>{COUNTRY_CODES.map((code) => <option key={code} value={code}>{COUNTRY_NAMES.of(code)}</option>)}</select></label>
-            <label className="edit-profile-field"><span>State / Province</span><input value={stateProvince} onChange={(e) => setStateProvince(e.target.value.slice(0, 100))} placeholder="e.g. Telangana" maxLength={100} /></label>
-            <label className="edit-profile-field"><span>District <small className="edit-profile-inline-optional">Optional</small></span><input value={district} onChange={(e) => setDistrict(e.target.value.slice(0, 100))} placeholder="District" maxLength={100} /></label>
-            <label className="edit-profile-field"><span>City</span><input value={city} onChange={(e) => setCity(e.target.value.slice(0, 100))} placeholder="e.g. Hyderabad" maxLength={100} /></label>
-            <label className="edit-profile-field"><span>Area / Locality <small className="edit-profile-inline-optional">Optional</small></span><input value={areaLocality} onChange={(e) => setAreaLocality(e.target.value.slice(0, 120))} placeholder="Area / Locality" maxLength={120} /></label>
-            <label className="edit-profile-field"><span>Pincode / Postal Code</span><input value={postalCode} onChange={(e) => setPostalCode(e.target.value.slice(0, 20))} placeholder="e.g. 500081" maxLength={20} inputMode="numeric" autoComplete="postal-code" /><small>{country === "IN" ? (postalLookup || "Enter your PIN and we'll try to fill in your city and state automatically.") : "Postal code lookup is currently available for India PIN codes. You can enter other postal codes manually."}</small></label>
+          <div className="edit-profile-gps-row">
+            <button type="button" className="edit-profile-gps-button" onClick={useCurrentLocation} disabled={gpsLoading}>{gpsLoading ? "◌ Detecting location…" : "⌖ Use my current location"}</button>
+            <span>GPS is used only after you tap and allow permission.</span>
           </div>
-          <small className="edit-profile-location-privacy">You choose what to share. No GPS location is collected.</small>
+          {locationStatus && <p className="edit-profile-location-status" role="status">{locationStatus}</p>}
+          <div className="edit-profile-location-fields">
+            <label className="edit-profile-field"><span>Country</span><select value={country} onChange={(e) => { setCountry(e.target.value); setStateProvince(""); setDistrict(""); setCity(""); setAreaLocality(""); setPostalCode(""); setPostalLookup(""); }}><option value="">Select country…</option>{COUNTRY_CODES.map((code) => <option key={code} value={code}>{COUNTRY_NAMES.of(code)}</option>)}</select></label>
+            <label className="edit-profile-field"><span>State / Province</span><select value={stateProvince} onChange={(e) => { setStateProvince(e.target.value); setDistrict(""); setCity(""); }} disabled={!country}><option value="">{locationDataLoading ? "Loading states…" : "Select state / province…"}</option>{states.map((item) => <option key={item.code || item.name} value={item.name}>{item.name}</option>)}{stateProvince && !states.some((x) => x.name.toLowerCase() === stateProvince.toLowerCase()) && <option value={stateProvince}>{stateProvince}</option>}</select></label>
+            <label className="edit-profile-field"><span>District <small className="edit-profile-inline-optional">Optional</small></span>{country === "IN" && districts.length > 0 ? <select value={district} onChange={(e) => setDistrict(e.target.value)}><option value="">Select district…</option>{districts.map((item) => <option key={item} value={item}>{item}</option>)}{district && !districts.includes(district) && <option value={district}>{district}</option>}</select> : <input value={district} onChange={(e) => setDistrict(e.target.value.slice(0, 100))} placeholder="District (if available)" maxLength={100} />}</label>
+            <label className="edit-profile-field"><span>City</span>{cities.length > 0 ? <select value={city} onChange={(e) => setCity(e.target.value)}><option value="">Select city…</option>{cities.map((item) => <option key={item} value={item}>{item}</option>)}{city && !cities.includes(city) && <option value={city}>{city}</option>}</select> : <input value={city} onChange={(e) => setCity(e.target.value.slice(0, 100))} placeholder="City" maxLength={100} />}</label>
+            <label className="edit-profile-field"><span>Area / Locality <small className="edit-profile-inline-optional">Optional</small></span><input value={areaLocality} onChange={(e) => setAreaLocality(e.target.value.slice(0, 120))} placeholder="Area / Locality" maxLength={120} /></label>
+            <label className="edit-profile-field"><span>Pincode / Postal Code</span><input value={postalCode} onChange={(e) => setPostalCode(e.target.value.slice(0, 20))} placeholder="Postal code" maxLength={20} autoComplete="postal-code" /><small>{country === "IN" ? (postalLookup || "Enter your 6-digit PIN to suggest city, district and state.") : "Enter your postal code."}</small></label>
+          </div>
+          <small className="edit-profile-location-privacy">Exact GPS coordinates are not saved. Only the location details you review and save are stored. Public profiles show city, state and country only.</small>
           <label className="edit-profile-field"><span>Bio</span><textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Tell the world what you create…" maxLength={160} rows={4} /><small>{bio.length}/160</small></label>
           <div className="edit-profile-public-preview"><span>PUBLIC PROFILE PREVIEW</span><strong>{displayName || "Your name"}</strong><small>@{username || "username"}</small><p>{bio || "Your bio will appear here."}</p></div>
         </section>
