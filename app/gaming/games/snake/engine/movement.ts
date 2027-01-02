@@ -71,10 +71,10 @@ export function createWorm(
     boosting: false,
 
     skin: {
-      id: "royal-mint",
-      name: "Royal Mint",
-      bodyColor: "#63E6BE",
-      secondaryColor: "#48CDAA",
+      id: "royal-gold",
+      name: "Royal Gold",
+      bodyColor: "#E7C77A",
+      secondaryColor: "#B98A42",
       headColor: "#8B7CFF",
       eyeColor: "#FFFFFF",
       trailColor: "#8B7CFF",
