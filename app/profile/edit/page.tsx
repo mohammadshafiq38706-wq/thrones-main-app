@@ -149,7 +149,7 @@ export default function EditProfilePage() {
       const { data, error } = await supabase.from("profiles").update({
         username: cleanUsername, display_name: cleanName, bio: bio.trim().slice(0,160),
         avatar_url: uploadedAvatar, creator_categories: creatorCategories, location: [city.trim(), stateProvince.trim(), country ? COUNTRY_NAMES.of(country) : ""].filter(Boolean).join(", ") || null, country: country ? COUNTRY_NAMES.of(country) : null, state_province: stateProvince.trim().slice(0, 100) || null, district: district.trim().slice(0, 100) || null, city: city.trim().slice(0, 100) || null, area_locality: areaLocality.trim().slice(0, 120) || null, postal_code: postalCode.trim().slice(0, 20) || null, updated_at: new Date().toISOString(),
-      }).eq("id", profile.id).select("id,username,display_name,bio,avatar_url,followers_count,following_count,creator_categories,location").single();
+      }).eq("id", profile.id).select("id,username,display_name,bio,avatar_url,followers_count,following_count,creator_categories,location,country,state_province,district,city,area_locality,postal_code").single();
       if (error) throw error;
       setProfile(data); setAvatarUrl(data.avatar_url || ""); setPhoto(null);
       setMessage("Your profile has been updated successfully.");
