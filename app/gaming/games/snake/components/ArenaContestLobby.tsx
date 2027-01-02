@@ -272,7 +272,7 @@ export default function ArenaContestLobby({
           </div>
           {walletLoading && !wallet && <p style={{ color: "#98A5BC" }}>Loading secure wallet…</p>}
           {wallet && <>
-            <div style={{ marginTop: 12, color: "#63E6BE", fontSize: 28, fontWeight: 900 }}>{walletMoney(wallet.available_balance)}</div>
+            <div style={{ marginTop: 12, color: "#E7C77A", fontSize: 28, fontWeight: 900 }}>{walletMoney(wallet.available_balance)}</div>
             <small style={{ color: "#98A5BC" }}>Available balance</small>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, margin: "14px 0" }}>
               <div><b>{walletMoney(wallet.lifetime_credited)}</b><small style={{ display: "block", color: "#98A5BC" }}>Total prizes credited</small></div>
@@ -286,18 +286,18 @@ export default function ArenaContestLobby({
             </div>
           </>}
           {walletError && <p role="alert" style={{ color: "#FF8297" }}>{walletError}</p>}
-          {walletNotice && <p role="status" style={{ color: "#63E6BE" }}>{walletNotice}</p>}
+          {walletNotice && <p role="status" style={{ color: "#E7C77A" }}>{walletNotice}</p>}
           <h3 style={{ fontSize: 14, margin: "18px 0 8px" }}>Recent wallet activity</h3>
           {walletLedger.length === 0 && walletWithdrawals.length === 0 ? <p style={{ color: "#98A5BC", fontSize: 12 }}>No wallet transactions yet. Approved contest prizes will appear here.</p> : <div style={{ display: "grid", gap: 8 }}>
-            {walletLedger.map((item) => <div key={item.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12 }}><span>{item.description || item.entry_type}<small style={{ display: "block", color: "#98A5BC" }}>{new Date(item.created_at).toLocaleString()}</small></span><b style={{ color: item.amount >= 0 ? "#63E6BE" : "#FF8297" }}>{item.amount >= 0 ? "+" : "−"}{walletMoney(Math.abs(item.amount))}</b></div>)}
+            {walletLedger.map((item) => <div key={item.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12 }}><span>{item.description || item.entry_type}<small style={{ display: "block", color: "#98A5BC" }}>{new Date(item.created_at).toLocaleString()}</small></span><b style={{ color: item.amount >= 0 ? "#E7C77A" : "#FF8297" }}>{item.amount >= 0 ? "+" : "−"}{walletMoney(Math.abs(item.amount))}</b></div>)}
             {walletWithdrawals.map((item) => <div key={item.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12 }}><span>Withdrawal · {item.status.replaceAll("_", " ")}<small style={{ display: "block", color: "#98A5BC" }}>{new Date(item.requested_at).toLocaleString()}</small></span><b>{walletMoney(item.amount)}</b></div>)}
           </div>}
         </section>
 
 
-        <button type="button" onClick={() => setShowResults(true)} style={{ ...buttonStyle, width: "100%", marginTop: 12, borderColor: "#63E6BE66", color: "#63E6BE" }}>🏆 VIEW CONTEST RESULTS</button>
+        <button type="button" onClick={() => setShowResults(true)} style={{ ...buttonStyle, width: "100%", marginTop: 12, borderColor: "#E7C77A66", color: "#E7C77A" }}>🏆 VIEW CONTEST RESULTS</button>
 
-        <div style={{ padding: 12, borderRadius: 12, background: "#63E6BE14", color: "#63E6BE", margin: "16px 0" }}>
+        <div style={{ padding: 12, borderRadius: 12, background: "#E7C77A14", color: "#E7C77A", margin: "16px 0" }}>
           {countdown !== null ? "Match countdown: " + countdown : notice}
         </div>
 
@@ -313,7 +313,7 @@ export default function ArenaContestLobby({
             >
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
                 <strong>{contest.contest_name}</strong>
-                <b style={{ color: contest.status === "open" ? "#63E6BE" : "#FFD166" }}>
+                <b style={{ color: contest.status === "open" ? "#E7C77A" : "#FFD166" }}>
                   {contest.status.toUpperCase()}
                 </b>
               </div>
@@ -321,7 +321,7 @@ export default function ArenaContestLobby({
                 {new Date(contest.starts_at).toLocaleString()} · 1-hour contest
               </p>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                <b style={{ color: "#63E6BE" }}>Prize ₹{contest.prize_pool}</b>
+                <b style={{ color: "#E7C77A" }}>Prize ₹{contest.prize_pool}</b>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <button type="button" onClick={() => setLeaderboardContest(contest)} style={buttonStyle}>
                     TOP 100
@@ -334,7 +334,7 @@ export default function ArenaContestLobby({
                       border: 0,
                       borderRadius: 10,
                       padding: "11px 16px",
-                      background: "#63E6BE",
+                      background: "#E7C77A",
                       fontWeight: 800,
                       color: "#090D18",
                       opacity: busy || contest.status !== "open" ? 0.55 : 1,
@@ -364,10 +364,10 @@ export default function ArenaContestLobby({
           aria-label="Contest global leaderboard"
           style={{ position: "fixed", inset: 0, zIndex: 110, display: "grid", placeItems: "center", padding: 16, background: "#03050be8", backdropFilter: "blur(10px)" }}
         >
-          <div style={{ ...panel, width: "min(620px,calc(100vw - 28px))", maxHeight: "88vh", borderColor: "rgba(99,230,190,.35)" }}>
+          <div style={{ ...panel, width: "min(620px,calc(100vw - 28px))", maxHeight: "88vh", borderColor: "rgba(231,199,122,.35)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
               <div>
-                <div style={{ color: "#63E6BE", fontSize: 11, fontWeight: 900, letterSpacing: 2 }}>LIVE GLOBAL RANKINGS</div>
+                <div style={{ color: "#E7C77A", fontSize: 11, fontWeight: 900, letterSpacing: 2 }}>LIVE GLOBAL RANKINGS</div>
                 <h2 style={{ margin: "8px 0", fontSize: 25 }}>TOP 100 PLAYERS</h2>
                 <p style={{ color: "#98A5BC", fontSize: 12, marginTop: 0 }}>{leaderboardContest.contest_name}</p>
               </div>
@@ -378,7 +378,7 @@ export default function ArenaContestLobby({
               {[{ rank: "🥇 1ST", prize: "₹25" }, { rank: "🥈 2ND", prize: "₹15" }, { rank: "🥉 3RD", prize: "₹10" }].map((winner) => (
                 <div key={winner.rank} style={{ padding: 12, textAlign: "center", borderRadius: 12, background: "#8B7CFF16", border: "1px solid #8B7CFF33" }}>
                   <strong style={{ display: "block", fontSize: 12 }}>{winner.rank}</strong>
-                  <b style={{ display: "block", marginTop: 5, color: "#63E6BE", fontSize: 18 }}>{winner.prize}</b>
+                  <b style={{ display: "block", marginTop: 5, color: "#E7C77A", fontSize: 18 }}>{winner.prize}</b>
                 </div>
               ))}
             </div>
@@ -399,8 +399,8 @@ export default function ArenaContestLobby({
                   const profile = profiles[entry.user_id];
                   const name = profile?.display_name || profile?.username || "THRONES Player";
                   return (
-                    <div key={entry.user_id} style={{ display: "grid", gridTemplateColumns: "38px minmax(0,1fr) auto", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 11, background: index < 3 ? "#63E6BE0d" : "#090D18", border: index < 3 ? "1px solid #63E6BE33" : "1px solid #98A5BC18" }}>
-                      <strong style={{ color: index < 3 ? "#63E6BE" : "#98A5BC" }}>#{index + 1}</strong>
+                    <div key={entry.user_id} style={{ display: "grid", gridTemplateColumns: "38px minmax(0,1fr) auto", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 11, background: index < 3 ? "#E7C77A0d" : "#090D18", border: index < 3 ? "1px solid #E7C77A33" : "1px solid #98A5BC18" }}>
+                      <strong style={{ color: index < 3 ? "#E7C77A" : "#98A5BC" }}>#{index + 1}</strong>
                       <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
                         {profile?.avatar_url ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -409,7 +409,7 @@ export default function ArenaContestLobby({
                         <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }}>{name}</span>
                       </div>
                       <div style={{ textAlign: "right" }}>
-                        <strong style={{ color: "#63E6BE", fontSize: 14 }}>{Number(entry.total_score || 0).toLocaleString()}</strong>
+                        <strong style={{ color: "#E7C77A", fontSize: 14 }}>{Number(entry.total_score || 0).toLocaleString()}</strong>
                         <small style={{ display: "block", color: "#98A5BC", fontSize: 10 }}>{entry.verified_kills || 0} kills · {entry.total_attempts || 0} attempts</small>
                       </div>
                     </div>
