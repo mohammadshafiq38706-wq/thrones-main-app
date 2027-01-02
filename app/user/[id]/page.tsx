@@ -21,6 +21,12 @@ type Profile = {
   avatar_url: string | null;
   creator_categories: string[] | null;
   location: string | null;
+  country: string | null;
+  state_province: string | null;
+  district: string | null;
+  city: string | null;
+  area_locality: string | null;
+  postal_code: string | null;
 };
 
 type Video = {
@@ -113,7 +119,7 @@ export default function PublicCreatorProfile() {
         await supabase
           .from("profiles")
           .select(
-            "id, username, display_name, bio, avatar_url, creator_categories, location"
+            "id, username, display_name, bio, avatar_url, creator_categories, location, country, state_province, district, city, area_locality, postal_code"
           )
           .eq("id", creatorId)
           .maybeSingle();
@@ -288,7 +294,7 @@ export default function PublicCreatorProfile() {
 
       const { data: profiles } = await supabase
         .from("profiles")
-        .select("id, username, display_name, bio, avatar_url, creator_categories, location")
+        .select("id, username, display_name, bio, avatar_url, creator_categories, location, country, state_province, district, city, area_locality, postal_code")
         .in("id", followerIds);
 
       const mergedRequests = requests.map((request) => ({
@@ -699,7 +705,7 @@ export default function PublicCreatorProfile() {
           </div>
         )}
 
-        {profile.location ? <div className="public-creator-location">⌖ {profile.location}</div> : null}
+        {([profile.city, profile.state_province, profile.country].filter(Boolean).join(", ") || profile.location) ? <div className="public-creator-location">⌖ {[profile.city, profile.state_province, profile.country].filter(Boolean).join(", ") || profile.location}</div> : null}
 
         {profile.creator_categories?.length ? (
           <div className="public-creator-categories" aria-label="Creator categories">
