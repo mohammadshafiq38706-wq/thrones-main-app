@@ -45,7 +45,8 @@ export default function SearchPage() {
 
   const [videos, setVideos] = useState<Video[]>([]);
   const [creators, setCreators] = useState<Creator[]>([]);
-  const [recentSearches, setRecentSearches] = useState<string[]>([]);\n  const [trendingHashtags, setTrendingHashtags] = useState<{ hashtag: string; usage_count: number }[]>([]);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [trendingHashtags, setTrendingHashtags] = useState<{ hashtag: string; usage_count: number }[]>([]);
 
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -53,6 +54,8 @@ export default function SearchPage() {
 
   useEffect(() => {
     async function initialize() {
+      const { data: trendingTags } = await supabase.rpc("get_thrones_trending_hashtags", { p_limit: 12 });
+      setTrendingHashtags((trendingTags || []) as { hashtag: string; usage_count: number }[]);
       const {
         data: { user },
       } = await supabase.auth.getUser();
@@ -180,6 +183,7 @@ export default function SearchPage() {
 
     if (!term) return;
 
+    if (term.startsWith("#")) { router.push(`/hashtag/${encodeURIComponent(term.slice(1).toLowerCase())}`); return; }
     router.replace(`/search?q=${encodeURIComponent(term)}`);
 
     await performSearch(term, category);
