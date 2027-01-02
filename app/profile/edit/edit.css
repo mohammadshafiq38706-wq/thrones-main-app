@@ -17,3 +17,11 @@
 .creator-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.creator-category-option{min-height:43px;display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid rgba(152,165,188,.2);border-radius:12px;background:#090F1D;color:#DCE2F0;text-align:left;font-size:11px;font-weight:750;transition:border-color .18s,background .18s,transform .18s}.creator-category-option span{width:20px;height:20px;display:grid;place-items:center;border:1px solid rgba(152,165,188,.35);border-radius:7px;color:#98A5BC}.creator-category-option.selected{border-color:#8B7CFF;background:rgba(139,124,255,.14);color:#F4F7FF}.creator-category-option.selected span{background:#8B7CFF;border-color:#8B7CFF;color:white}.creator-category-option:active{transform:scale(.98)}.creator-category-count{display:block;margin-top:12px;color:#98A5BC;font-size:10px}@media(max-width:380px){.creator-category-grid{grid-template-columns:1fr}}
 
 .edit-profile-location-note{color:#98A5BC;font-size:10px}
+
+.edit-profile-location-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin:8px 0 6px}
+.edit-profile-location-fields .edit-profile-field{min-width:0;margin:0}
+.edit-profile-location-fields select{width:100%;min-height:46px;border:1px solid rgba(152,165,188,.22);border-radius:12px;background:#111a2a;color:#F4F7FF;padding:0 13px;font:inherit;outline:none}
+.edit-profile-location-fields select:focus,.edit-profile-location-fields input:focus{border-color:#8B7CFF;box-shadow:0 0 0 3px rgba(139,124,255,.12)}
+.edit-profile-inline-optional{display:inline!important;margin-left:5px;color:#98A5BC;font-size:10px;font-weight:500}
+.edit-profile-location-privacy{display:block;margin-top:4px;color:#98A5BC;font-size:11px}
+@media(max-width:560px){.edit-profile-location-fields{grid-template-columns:1fr;gap:12px}}

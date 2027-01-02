@@ -186,3 +186,5 @@
 .public-creator-categories{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 14px}.public-creator-categories span{padding:6px 10px;border:1px solid rgba(139,124,255,.3);border-radius:999px;background:rgba(139,124,255,.1);color:#C7C0FF;font-size:10px;font-weight:800;letter-spacing:.15px}
 
 .public-creator-location{display:inline-flex;align-items:center;gap:6px;margin:4px 0 10px;color:#AEB9CD;font-size:12px;font-weight:650}
+
+.public-creator-location{max-width:100%;overflow-wrap:anywhere}
