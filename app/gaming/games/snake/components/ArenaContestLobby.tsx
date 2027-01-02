@@ -97,6 +97,8 @@ export default function ArenaContestLobby({
     }
   }, []);
 
+  useEffect(() => { void refreshWallet(); }, [refreshWallet]);
+
   async function requestWalletWithdrawal() {
     const amount = Number(withdrawAmount);
     if (!Number.isFinite(amount) || amount < 3000) {
