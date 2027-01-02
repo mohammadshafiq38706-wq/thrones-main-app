@@ -26,7 +26,7 @@ const hashtagSuggestions = ["Entertainment", "Gaming", "Music", "Education", "Te
 
 function extractHashtags(value: string) {
   const matches = [...value.matchAll(/#([\\p{L}\\p{N}_]{1,30})/gu)];
-  return [...new Set(matches.map((match) => match[1].replace(/^_+|_+$/g, "").toLowerCase()).filter(Boolean))].slice(0, MAX_HASHTAGS);
+  return [...new Set(matches.map((match) => match[1].replace(/^_+|_+$/g, "").toLowerCase()).filter(Boolean))];
 }
 
 export default function CreatePage() {
@@ -97,7 +97,7 @@ export default function CreatePage() {
   async function publish(saveAsDraft = false) {
     if (loading) return;
     setMessage("");
-    if (!file) { setMessage("Choose a photo or video to continue."); return; }
+    if (!file) { setMessage("Choose a photo or video to continue."); return; }\n    if (hashtags.length > MAX_HASHTAGS) { setMessage("Please use no more than 8 unique hashtags."); return; }
     if (saveAsDraft && mode !== "reel" && mode !== "video") { setMessage("Drafts are available for videos and Reels."); return; }
     if ((mode === "reel" || mode === "video") && !title.trim()) { setMessage("Add a title before publishing."); return; }
     if (mode === "reel") {
