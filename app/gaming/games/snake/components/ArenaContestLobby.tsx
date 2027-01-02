@@ -65,6 +65,7 @@ export default function ArenaContestLobby({
       const { data, error: queryError } = await supabase
         .from("arena_contests")
         .select("id,contest_type,contest_name,starts_at,ends_at,status,max_players,prize_pool")
+        .eq("contest_type", "hourly")
         .in("status", ["open", "upcoming"])
         .order("starts_at", { ascending: true })
         .limit(30);
@@ -214,7 +215,7 @@ export default function ArenaContestLobby({
                 </b>
               </div>
               <p style={{ color: "#98A5BC", fontSize: 13 }}>
-                {contest.contest_type.toUpperCase()} · {new Date(contest.starts_at).toLocaleString()} · Up to {contest.max_players} players/group
+                {new Date(contest.starts_at).toLocaleString()} · 1-hour contest
               </p>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                 <b style={{ color: "#63E6BE" }}>Prize ₹{contest.prize_pool}</b>

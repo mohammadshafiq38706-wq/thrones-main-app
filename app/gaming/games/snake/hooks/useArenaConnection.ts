@@ -29,17 +29,16 @@ export function useArenaConnection(){
       const waiting=Number(m.playersWaiting??1);
       const minimum=Number(m.minimumPlayers??2);
       setStatus("waiting");
-      setNotice(`Contest joined · Group ${String(m.groupId??"assigned").slice(0,8)} · ${waiting}/${minimum} real players needed to start.`);
+      setNotice(`Contest joined · ${waiting}/${minimum} real players needed to start.`);
       break;
      }
      case "GROUP_WAITING":{
       const waiting=Number(m.playersWaiting??0);
       const minimum=Number(m.minimumPlayers??2);
-      const maximum=Number(m.maxPlayers??50);
       setStatus("waiting");
       setNotice(waiting<minimum
-       ? `Your group is ready · ${waiting}/${minimum} real players joined. Waiting for another player · Group capacity ${maximum}.`
-       : `Your group is ready · ${waiting} real players joined. Match countdown is starting.`);
+       ? `${waiting}/${minimum} real players joined. Waiting for another player.`
+       : `${waiting} real players joined. Match countdown is starting.`);
       break;
      }
      case "ALREADY_IN_GROUP":{
