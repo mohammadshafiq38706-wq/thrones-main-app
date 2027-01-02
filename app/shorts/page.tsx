@@ -165,7 +165,7 @@ function ShortsContent() {
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const lastTap = useRef(0);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const shortWatchProgressRef = useRef<Record<string, { watched: number; last: number | null; recorded: boolean }>>({});
+  const shortWatchProgressRef = useRef<Record<string, { watched: number; last: number | null; recorded: boolean; sessionId: string }>>({});
 
   // LOAD SHORTS
 
@@ -638,20 +638,36 @@ function ShortsContent() {
   // QUALIFIED SHORT VIEW TRACKING (90% watched, with seek jumps excluded)
   function handleShortPlay(videoId: string, element: HTMLVideoElement | null) {
     if (!element) return;
-    const progress = shortWatchProgressRef.current[videoId] || { watched: 0, last: null, recorded: false };
+    const progress = shortWatchProgressRef.current[videoId] || { watched: 0, last: null, recorded: false, sessionId: crypto.randomUUID() };
     progress.last = element.currentTime;
     shortWatchProgressRef.current[videoId] = progress;
   }
 
-  function handleShortPause(videoId: string) {
+  async function handleShortPause(videoId: string, element: HTMLVideoElement | null) {
     const progress = shortWatchProgressRef.current[videoId];
-    if (progress) progress.last = null;
+    if (progress) {
+      progress.last = null;
+      await flushShortWatchSignal(videoId, element, false);
+    }
+  }
+
+  async function flushShortWatchSignal(videoId: string, element: HTMLVideoElement | null, ended: boolean) {
+    const progress = shortWatchProgressRef.current[videoId];
+    if (!userId || !progress || !element || !Number.isFinite(element.duration) || element.duration <= 0 || progress.watched <= 0) return;
+    const { error } = await supabase.rpc("record_video_watch_signal", {
+      p_session_id: progress.sessionId,
+      p_video_id: videoId,
+      p_watched_seconds: Number(progress.watched.toFixed(2)),
+      p_duration_seconds: Number(element.duration.toFixed(2)),
+      p_ended: ended,
+    });
+    if (error) console.error("Short watch signal tracking error:", error.message);
   }
 
   async function handleShortTimeUpdate(videoId: string, element: HTMLVideoElement | null) {
     if (!userId || !element || !Number.isFinite(element.duration) || element.duration <= 0) return;
 
-    const progress = shortWatchProgressRef.current[videoId] || { watched: 0, last: null, recorded: false };
+    const progress = shortWatchProgressRef.current[videoId] || { watched: 0, last: null, recorded: false, sessionId: crypto.randomUUID() };
     const currentTime = element.currentTime;
     const previousTime = progress.last;
     progress.last = currentTime;
@@ -668,6 +684,7 @@ function ShortsContent() {
 
     progress.recorded = true;
     shortWatchProgressRef.current[videoId] = progress;
+    await flushShortWatchSignal(videoId, element, false);
 
     const { data, error } = await supabase.rpc("record_video_view", {
       p_video_id: videoId,
@@ -881,7 +898,7 @@ function ShortsContent() {
                   muted
                   preload="auto"
                   onPlay={(event) => { setPlaying(video.id); handleShortPlay(video.id, event.currentTarget); }}
-                  onPause={() => handleShortPause(video.id)}
+                  onPause={(event) => { void handleShortPause(video.id, event.currentTarget); }}
                   onTimeUpdate={(event) => handleShortTimeUpdate(video.id, event.currentTarget)}
                   onError={() => setMessage("This Short could not be played. Please try another video.")}
 
