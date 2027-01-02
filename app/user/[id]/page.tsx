@@ -20,6 +20,7 @@ type Profile = {
   bio: string | null;
   avatar_url: string | null;
   creator_categories: string[] | null;
+  location: string | null;
 };
 
 type Video = {
@@ -112,7 +113,7 @@ export default function PublicCreatorProfile() {
         await supabase
           .from("profiles")
           .select(
-            "id, username, display_name, bio, avatar_url, creator_categories"
+            "id, username, display_name, bio, avatar_url, creator_categories, location"
           )
           .eq("id", creatorId)
           .maybeSingle();
@@ -287,7 +288,7 @@ export default function PublicCreatorProfile() {
 
       const { data: profiles } = await supabase
         .from("profiles")
-        .select("id, username, display_name, bio, avatar_url, creator_categories")
+        .select("id, username, display_name, bio, avatar_url, creator_categories, location")
         .in("id", followerIds);
 
       const mergedRequests = requests.map((request) => ({
@@ -697,6 +698,8 @@ export default function PublicCreatorProfile() {
             {profile.bio}
           </div>
         )}
+
+        {profile.location ? <div className="public-creator-location">⌖ {profile.location}</div> : null}
 
         {profile.creator_categories?.length ? (
           <div className="public-creator-categories" aria-label="Creator categories">

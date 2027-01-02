@@ -16,6 +16,7 @@ type Profile = {
   bio: string | null;
   avatar_url: string | null;
   creator_categories: string[] | null;
+  location: string | null;
 };
 
 type SocialPost = { id: string; caption: string; media_url: string; media_type: string; created_at: string; };
@@ -77,7 +78,7 @@ export default function ProfilePage() {
         await supabase
           .from("profiles")
           .select(
-            "id, username, display_name, bio, avatar_url, creator_categories"
+            "id, username, display_name, bio, avatar_url, creator_categories, location"
           )
           .eq("id", user.id)
           .maybeSingle();
@@ -355,6 +356,7 @@ export default function ProfilePage() {
           <h1>{displayName} <CreatorVerifiedBadge userId={profile.id} /></h1>
           <p className="social-profile-handle">@{profile.username || "thronesuser"} <span>·</span> <b>Creator</b></p>
           <p className="social-profile-description">{profile.bio || "Welcome to my THRONES world. Share what you create."}</p>
+          {profile.location ? <p className="social-profile-location">⌖ {profile.location}</p> : null}
           {profile.creator_categories?.length ? <div className="social-creator-categories" aria-label="Your creator categories">{profile.creator_categories.map((category) => <span key={category}>{category}</span>)}</div> : null}
           <Link href={`/user/${profile.id}`} className="social-profile-public">@{profile.username || "creator"} · Public profile</Link>
         </div>
