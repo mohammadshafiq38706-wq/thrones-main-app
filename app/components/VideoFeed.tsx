@@ -45,8 +45,8 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
       // the existing public chronological query and does not call the private feed RPC.
       if (userId) {
         const { data, error: videosError } = await supabase.rpc("get_thrones_recommended_videos", {
-          p_feed: category === "Trending" ? "trending" : "for_you",
-          p_category: category === "All" || category === "Trending" ? null : category,
+          p_feed: category === "Trending" ? "trending" : category === "Following" ? "following" : category === "Latest" ? "latest" : "for_you",
+          p_category: ["All", "For You", "Following", "Trending", "Latest"].includes(category) ? null : category,
           p_limit: 60,
           p_offset: 0,
         });
@@ -122,7 +122,7 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
   }, [category]);
 
   const visibleVideos = useMemo(() => {
-    const filtered = category === "All" || category === "Trending"
+    const filtered = ["All", "For You", "Following", "Trending", "Latest"].includes(category)
       ? [...videos]
       : videos.filter((video) => (video.category || "").toLowerCase() === category.toLowerCase());
 
