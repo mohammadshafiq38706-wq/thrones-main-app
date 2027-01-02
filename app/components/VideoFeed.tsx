@@ -75,7 +75,7 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
         .from("videos")
         .select("id,user_id,title,description,video_url,thumbnail_url,category,views,created_at,is_short")
         .eq("status", "published")
-        .order("created_at", { ascending: false })
+        .order(category === "Trending" ? "views" : "created_at", { ascending: false })
         .limit(60);
 
       if (videosError) {
@@ -126,9 +126,6 @@ export default function VideoFeed({ category = "All" }: VideoFeedProps) {
       ? [...videos]
       : videos.filter((video) => (video.category || "").toLowerCase() === category.toLowerCase());
 
-    if (category === "Trending") {
-      return filtered.sort((a, b) => Number(b.views || 0) - Number(a.views || 0));
-    }
     return filtered;
   }, [videos, category]);
 
