@@ -241,13 +241,22 @@ function ShortsContent() {
       }
     }
 
-    const { data, error } = await supabase
-      .from("videos")
-      .select("*")
-      .eq("status", "published")
-      .eq("is_short", true)
-      .order("created_at", { ascending: false })
-      .limit(50);
+    const feedResult = uid
+      ? await supabase.rpc("get_thrones_recommended_videos", {
+          p_feed: "shorts",
+          p_category: null,
+          p_limit: 50,
+          p_offset: 0,
+        })
+      : await supabase
+          .from("videos")
+          .select("*")
+          .eq("status", "published")
+          .eq("is_short", true)
+          .order("created_at", { ascending: false })
+          .limit(50);
+
+    const { data, error } = feedResult;
 
     if (error) {
       setMessage(error.message);
