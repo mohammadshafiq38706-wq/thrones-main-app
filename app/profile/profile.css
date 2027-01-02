@@ -1329,3 +1329,5 @@
   .social-profile-stats span{font-size:8px}
   .profile-highlights{gap:12px}
 }
+
+.social-creator-categories{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 4px}.social-creator-categories span{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid rgba(139,124,255,.35);border-radius:999px;background:rgba(139,124,255,.12);color:#D8D1FF;font-size:10px;font-weight:800;letter-spacing:.2px}
