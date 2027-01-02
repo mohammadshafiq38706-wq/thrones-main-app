@@ -218,7 +218,14 @@ export default function CreatePage() {
 
           {needsTitle && <label className="social-field"><span>Title</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={mode === "reel" ? "Give your Reel a title" : "Give your video a title"} maxLength={150} /></label>}
           <label className="social-field"><span>{mode === "post" ? "Write a caption" : mode === "story" ? "Add a story caption (optional)" : "Caption & hashtags"}</span>
-            <textarea value={caption} onChange={(e) => setCaption(e.target.value)} placeholder={mode === "story" ? "Add a little context..." : "What would you like to share? Add #hashtags..."} maxLength={5000} />
+            <textarea value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Share your story and add relevant #hashtags..." maxLength={5000} />
+            <small>Add up to 8 relevant hashtags. Example: #Gaming #MobileGaming</small>
+            <div className="hashtag-suggestions" aria-label="Suggested hashtags">
+              {hashtagSuggestions.map((tag) => <button type="button" key={tag} disabled={hashtags.includes(tag.toLowerCase()) || hashtags.length >= MAX_HASHTAGS} onClick={() => setCaption((value) => (value.trim() ? value.trim() + " " : "") + "#" + tag)}>#{tag}</button>)}
+            </div>
+            <div className="hashtag-preview"><span>{hashtags.length}/{MAX_HASHTAGS} hashtags</span>
+              {hashtags.length > 0 && <div>{hashtags.map((tag) => <Link key={tag} href={"/hashtag/" + encodeURIComponent(tag)}>#{tag}</Link>)}</div>}
+            </div>
           </label>
 
           {(mode === "video" || mode === "reel") && <label className="social-field"><span>Video category</span><select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select><small>Choose the closest topic for this video. Your creator profile categories are managed separately in Edit Profile.</small></label>}
