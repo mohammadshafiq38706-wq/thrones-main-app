@@ -228,6 +228,15 @@ export default function SearchPage() {
           <p>Find videos, creators and new content.</p>
         </div>
 
+        {trendingHashtags.length > 0 && (
+          <section className="recent-searches trending-hashtags">
+            <div className="search-section-title"><h2>Trending Hashtags</h2><span>Last 30 days</span></div>
+            <div className="recent-search-list">
+              {trendingHashtags.map((item) => <Link key={item.hashtag} href={"/hashtag/" + encodeURIComponent(item.hashtag)}>#{item.hashtag} <small>{item.usage_count}</small></Link>)}
+            </div>
+          </section>
+        )}
+
         <form
           className="search-form"
           onSubmit={handleSearch}
