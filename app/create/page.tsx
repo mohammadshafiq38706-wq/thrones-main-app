@@ -22,7 +22,7 @@ const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 const IMAGE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const VIDEO_MIME_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
 const MAX_HASHTAGS = 8;
-const hashtagSuggestions = ["Entertainment", "Gaming", "Music", "Education", "Technology", "Sports", "Comedy", "Lifestyle"];
+const fallbackHashtags = ["entertainment", "gaming", "music", "education", "technology", "sports", "comedy", "lifestyle"];
 
 function extractHashtags(value: string) {
   const matches = [...value.matchAll(/#([A-Za-z0-9_]{1,30})/gu)];
@@ -36,11 +36,26 @@ export default function CreatePage() {
   const [caption, setCaption] = useState("");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Entertainment");
+  const [trendingHashtags, setTrendingHashtags] = useState<string[]>([]);
   const hashtags = extractHashtags(caption);
+  const activeHashtagQuery = caption.match(/(?:^|\s)#([A-Za-z0-9_]{0,30})$/)?.[1] ?? null;
+  const suggestionPool = [...new Set([...trendingHashtags, ...fallbackHashtags])];
+  const visibleHashtagSuggestions = (activeHashtagQuery === null
+    ? suggestionPool.slice(0, 8)
+    : suggestionPool.filter((tag) => tag.toLowerCase().startsWith(activeHashtagQuery.toLowerCase()) && tag.toLowerCase() !== activeHashtagQuery.toLowerCase()).slice(0, 8));
   const [selectedMusic, setSelectedMusic] = useState<SelectedMusic | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    void supabase.rpc("get_thrones_trending_hashtags", { p_limit: 20 }).then(({ data, error }) => {
+      if (!active || error || !Array.isArray(data)) return;
+      setTrendingHashtags(data.map((item: { hashtag: string }) => item.hashtag).filter(Boolean));
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     try {
@@ -220,8 +235,12 @@ export default function CreatePage() {
           <label className="social-field"><span>{mode === "post" ? "Write a caption" : mode === "story" ? "Add a story caption (optional)" : "Caption & hashtags"}</span>
             <textarea value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Share your story and add relevant #hashtags..." maxLength={5000} />
             <small>Add up to 8 relevant hashtags. Example: #Gaming #MobileGaming</small>
-            <div className="hashtag-suggestions" aria-label="Suggested hashtags">
-              {hashtagSuggestions.map((tag) => <button type="button" key={tag} disabled={hashtags.includes(tag.toLowerCase()) || hashtags.length >= MAX_HASHTAGS} onClick={() => setCaption((value) => (value.trim() ? value.trim() + " " : "") + "#" + tag)}>#{tag}</button>)}
+            <div className="hashtag-suggestions" aria-label="Hashtag suggestions">
+              {visibleHashtagSuggestions.map((tag) => <button type="button" key={tag} disabled={hashtags.includes(tag.toLowerCase()) || hashtags.length >= MAX_HASHTAGS} onClick={() => setCaption((value) => {
+                const nextTag = "#" + tag;
+                if (/(?:^|\s)#[A-Za-z0-9_]{0,30}$/.test(value)) return value.replace(/(?:^|\s)#[A-Za-z0-9_]{0,30}$/, (match) => (match.startsWith(" ") ? " " : "") + nextTag);
+                return (value.trim() ? value.trim() + " " : "") + nextTag;
+              })}>#{tag}</button>)}
             </div>
             <div className="hashtag-preview"><span>{hashtags.length}/{MAX_HASHTAGS} hashtags</span>
               {hashtags.length > 0 && <div>{hashtags.map((tag) => <Link key={tag} href={"/hashtag/" + encodeURIComponent(tag)}>#{tag}</Link>)}</div>}
