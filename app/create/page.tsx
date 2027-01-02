@@ -144,7 +144,7 @@ export default function CreatePage() {
         setMessage("Your post is live!");
       } else if (mode === "story") {
         const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-        const { error } = await supabase.from("stories").insert({ user_id: user.id, caption: caption.trim(), media_url: mediaUrl, media_type: mediaType, expires_at: expiresAt });
+        const { error } = await supabase.from("stories").insert({ user_id: user.id, caption: caption.trim(), hashtags, media_url: mediaUrl, media_type: mediaType, expires_at: expiresAt });
         if (error) throw error;
         setMessage("Story shared! It will disappear after 24 hours.");
       } else {
