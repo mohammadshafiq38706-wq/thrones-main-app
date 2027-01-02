@@ -3,6 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 import "./thrones-design.css";
 import PageBuilderPreviewBridge from "./components/PageBuilderPreviewBridge";
+import ThemeRuntime from "./components/ThemeRuntime";
 
 export const metadata: Metadata = {
   title: "THRONES — Create Your World",
@@ -25,7 +26,7 @@ export default function RootLayout({
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9817141422139102"
         />
       </head>
-      <body><PageBuilderPreviewBridge />{children}</body>
+      <body><ThemeRuntime /><PageBuilderPreviewBridge />{children}</body>
     </html>
   );
 }
