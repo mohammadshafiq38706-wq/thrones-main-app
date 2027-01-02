@@ -21,7 +21,10 @@ type UserProfile = {
 
 const categories = [
   "All",
+  "For You",
+  "Following",
   "Trending",
+  "Latest",
   "Gaming",
   "Technology",
   "Entertainment",
