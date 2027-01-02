@@ -45,7 +45,7 @@ export default function SearchPage() {
 
   const [videos, setVideos] = useState<Video[]>([]);
   const [creators, setCreators] = useState<Creator[]>([]);
-  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);\n  const [trendingHashtags, setTrendingHashtags] = useState<{ hashtag: string; usage_count: number }[]>([]);
 
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
