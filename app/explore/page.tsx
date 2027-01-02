@@ -50,24 +50,41 @@ export default function ExplorePage() {
     setLoading(true);
     setError("");
 
-    const { data, error } = await supabase
-      .from("videos")
-      .select(`
-        id,
-        user_id,
-        title,
-        description,
-        video_url,
-        thumbnail_url,
-        category,
-        views,
-        likes_count,
-        is_short,
-        created_at
-      `)
-      .eq("status", "published")
-      .order("created_at", { ascending: false })
-      .limit(60);
+    const { data: authData } = await supabase.auth.getUser();
+    let data: any[] | null = null;
+    let error: any = null;
+
+    if (authData.user) {
+      const feed = await supabase.rpc("get_thrones_recommended_videos", {
+        p_feed: "for_you",
+        p_category: null,
+        p_limit: 60,
+        p_offset: 0,
+      });
+      data = feed.data as any[] | null;
+      error = feed.error;
+    } else {
+      const feed = await supabase
+        .from("videos")
+        .select(`
+          id,
+          user_id,
+          title,
+          description,
+          video_url,
+          thumbnail_url,
+          category,
+          views,
+          likes_count,
+          is_short,
+          created_at
+        `)
+        .eq("status", "published")
+        .order("created_at", { ascending: false })
+        .limit(60);
+      data = feed.data;
+      error = feed.error;
+    }
 
     if (error) {
       setError("Videos load nahi ho sake.");
