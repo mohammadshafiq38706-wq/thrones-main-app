@@ -5,7 +5,7 @@
 }
 
 .playlist-back-link {
-  color: #63E6BE;
+  color: #E7C77A;
   text-decoration: none;
   font-size: 14px;
 }
@@ -95,7 +95,7 @@
 }
 
 .playlist-visibility-options button.selected {
-  border-color: #63E6BE;
+  border-color: #E7C77A;
   background: #10251f;
 }
 

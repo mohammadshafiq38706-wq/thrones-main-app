@@ -116,7 +116,7 @@ export default function OrientationGuard() {
         }
 
         .orientation-arrow {
-          color: #63e6be;
+          color: #E7C77A;
           font-size: 48px;
           margin: 12px 0;
           animation: rotate 2s infinite ease-in-out;

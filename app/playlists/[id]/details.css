@@ -48,7 +48,7 @@
   flex-wrap: wrap;
   gap: 18px;
   margin-top: 20px;
-  color: #63E6BE;
+  color: #E7C77A;
   font-size: 12px;
 }
 
@@ -93,7 +93,7 @@
 }
 
 .playlist-video-heading > a {
-  color: #63E6BE;
+  color: #E7C77A;
   font-size: 12px;
   text-decoration: none;
 }
@@ -179,7 +179,7 @@
 }
 
 .playlist-video-details small {
-  color: #63E6BE;
+  color: #E7C77A;
   font-size: 11px;
 }
 

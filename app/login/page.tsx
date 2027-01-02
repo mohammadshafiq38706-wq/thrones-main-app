@@ -134,7 +134,7 @@ function LoginContent() {
           )}
           {mode === "login" && (
             <div style={{ textAlign: "right", margin: "-4px 0 16px" }}>
-              <button type="button" onClick={() => { setMode("forgot"); setMessage(""); }} style={{ background: "none", border: 0, color: "#63E6BE", padding: 0, fontSize: 13 }}>Forgot password?</button>
+              <button type="button" onClick={() => { setMode("forgot"); setMessage(""); }} style={{ background: "none", border: 0, color: "#E7C77A", padding: 0, fontSize: 13 }}>Forgot password?</button>
             </div>
           )}
           <button className="login-submit" type="submit" disabled={loading || !email.trim() || (mode !== "forgot" && password.length < 6)}>

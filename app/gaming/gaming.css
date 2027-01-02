@@ -7,7 +7,7 @@
   --gaming-bg: #090D18;
   --gaming-card: #151F31;
   --gaming-purple: #8B7CFF;
-  --gaming-mint: #63E6BE;
+  --gaming-mint: #E7C77A;
   --gaming-white: #F4F7FF;
   --gaming-grey: #98A5BC;
 
@@ -517,7 +517,7 @@
 .gaming-game-status {
   padding: 5px 7px;
   border-radius: 5px;
-  background: rgba(99, 230, 190, 0.12);
+  background: rgba(231, 199, 122, 0.12);
   color: var(--gaming-mint);
   font-size: 8px;
   font-weight: 900;
@@ -717,7 +717,7 @@
   display: inline-block;
   padding: 5px 9px;
   border-radius: 5px;
-  background: rgba(99, 230, 190, 0.12);
+  background: rgba(231, 199, 122, 0.12);
   color: var(--gaming-mint);
   font-size: 8px;
   font-weight: 900;
@@ -781,11 +781,11 @@
   justify-content: space-between;
   overflow: hidden;
   border-radius: 22px;
-  border: 1px solid rgba(99, 230, 190, 0.17);
+  border: 1px solid rgba(231, 199, 122, 0.17);
   background:
     radial-gradient(
       circle at 85% 50%,
-      rgba(99, 230, 190, 0.13),
+      rgba(231, 199, 122, 0.13),
       transparent 35%
     ),
     #151f31;
@@ -815,7 +815,7 @@
 
 .gaming-rewards-art > span {
   font-size: 85px;
-  filter: drop-shadow(0 0 25px rgba(99, 230, 190, 0.25));
+  filter: drop-shadow(0 0 25px rgba(231, 199, 122, 0.25));
 }
 
 .gaming-rewards-art > div {
@@ -1321,14 +1321,14 @@
 .gaming-brand-icon{background:linear-gradient(145deg,#a99eff,#6254d5);box-shadow:0 8px 24px rgba(139,124,255,.25)}
 .gaming-hero{border:1px solid rgba(139,124,255,.2);background:radial-gradient(circle at 80% 45%,rgba(139,124,255,.18),transparent 32%),linear-gradient(130deg,#17233a,#101827 70%,#171832);box-shadow:0 24px 70px rgba(0,0,0,.26)}
 .gaming-hero h1{letter-spacing:-.055em;line-height:.98}
-.gaming-hero h1 span{background:linear-gradient(100deg,#b8aeff,#8b7cff 55%,#63e6be);background-clip:text;-webkit-background-clip:text;color:transparent}
+.gaming-hero h1 span{background:linear-gradient(100deg,#b8aeff,#8b7cff 55%,#E7C77A);background-clip:text;-webkit-background-clip:text;color:transparent}
 .gaming-primary-button{background:linear-gradient(110deg,#9b8eff,#7162e8);box-shadow:0 10px 28px rgba(139,124,255,.24)}
 .gaming-primary-button:hover{transform:translateY(-2px);filter:brightness(1.08)}
 .gaming-game-card{border:1px solid rgba(152,165,188,.15);background:linear-gradient(155deg,#182339,#101827);box-shadow:0 14px 35px rgba(0,0,0,.2);transition:transform .2s,border-color .2s,box-shadow .2s}
 .gaming-game-card:hover{transform:translateY(-4px);border-color:rgba(139,124,255,.48);box-shadow:0 20px 45px rgba(0,0,0,.28)}
 .gaming-game-art{background:radial-gradient(circle at 50% 45%,rgba(139,124,255,.2),transparent 62%),#101827}
-.gaming-tournament-card{border:1px solid rgba(99,230,190,.2);background:linear-gradient(120deg,rgba(21,31,49,.96),rgba(13,20,34,.98));box-shadow:0 15px 40px rgba(0,0,0,.2)}
-.gaming-online i{box-shadow:0 0 12px rgba(99,230,190,.65)}
+.gaming-tournament-card{border:1px solid rgba(231,199,122,.2);background:linear-gradient(120deg,rgba(21,31,49,.96),rgba(13,20,34,.98));box-shadow:0 15px 40px rgba(0,0,0,.2)}
+.gaming-online i{box-shadow:0 0 12px rgba(231,199,122,.65)}
 @media(max-width:600px){.gaming-hero{border-radius:22px}.gaming-game-card{border-radius:15px}}
 
 
@@ -1344,7 +1344,7 @@
 .gaming-library-hero h1 span { color: var(--gaming-purple); }
 .gaming-library-hero p { max-width: 650px; color: var(--gaming-grey); line-height: 1.8; font-size: 14px; }
 .gaming-library-meta { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; }
-.gaming-library-meta span { padding:9px 13px; border:1px solid rgba(99,230,190,.22); border-radius:9px; background:rgba(99,230,190,.07); color:var(--gaming-mint); font-size:11px; font-weight:800; }
+.gaming-library-meta span { padding:9px 13px; border:1px solid rgba(231,199,122,.22); border-radius:9px; background:rgba(231,199,122,.07); color:var(--gaming-mint); font-size:11px; font-weight:800; }
 .gaming-library-section { margin-bottom:48px; }
 .gaming-library-empty { padding:48px 20px; border:1px solid rgba(139,124,255,.2); border-radius:18px; background:var(--gaming-card); text-align:center; }
 .gaming-library-empty>span { font-size:42px; }
@@ -1353,7 +1353,7 @@
 .gaming-library-back { margin:0 5% 45px; color:var(--gaming-purple); font-size:12px; font-weight:900; }
 .gaming-card-prizes { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
 .gaming-card-prizes span { padding:7px 9px; border-radius:8px; background:rgba(139,124,255,.1); color:var(--gaming-white); font-size:10px; font-weight:800; }
-.gaming-detail-hero { position:relative; margin:28px 5% 38px; padding:clamp(28px,5vw,60px); min-height:360px; overflow:hidden; border:1px solid rgba(139,124,255,.25); border-radius:25px; background:radial-gradient(circle at 78% 48%,rgba(99,230,190,.18),transparent 30%),linear-gradient(120deg,#151F31,#0b1020); }
+.gaming-detail-hero { position:relative; margin:28px 5% 38px; padding:clamp(28px,5vw,60px); min-height:360px; overflow:hidden; border:1px solid rgba(139,124,255,.25); border-radius:25px; background:radial-gradient(circle at 78% 48%,rgba(231,199,122,.18),transparent 30%),linear-gradient(120deg,#151F31,#0b1020); }
 .gaming-detail-hero.purple { background:radial-gradient(circle at 78% 48%,rgba(139,124,255,.24),transparent 30%),linear-gradient(120deg,#151F31,#0b1020); }
 .gaming-detail-hero.blue { background:radial-gradient(circle at 78% 48%,rgba(70,160,255,.2),transparent 30%),linear-gradient(120deg,#151F31,#0b1020); }
 .gaming-detail-back { display:inline-block; margin-bottom:28px; color:var(--gaming-mint)!important; font-size:11px; font-weight:900; }
@@ -1366,7 +1366,7 @@
 .gaming-detail-panel h2 { margin:10px 0 14px; font-size:21px; }
 .gaming-detail-panel p,.gaming-detail-panel li { color:var(--gaming-grey); font-size:12px; line-height:1.8; }
 .gaming-detail-panel ul { padding-left:18px; }
-.gaming-detail-prizes { display:flex; align-items:center; justify-content:space-between; gap:24px; margin:0 5% 42px; padding:25px; border:1px solid rgba(99,230,190,.2); border-radius:18px; background:rgba(99,230,190,.05); }
+.gaming-detail-prizes { display:flex; align-items:center; justify-content:space-between; gap:24px; margin:0 5% 42px; padding:25px; border:1px solid rgba(231,199,122,.2); border-radius:18px; background:rgba(231,199,122,.05); }
 .gaming-detail-prizes h2 { margin:8px 0; }
 .gaming-detail-prizes p { color:var(--gaming-grey); font-size:11px; }
 .gaming-prize-list { display:flex; gap:12px; }

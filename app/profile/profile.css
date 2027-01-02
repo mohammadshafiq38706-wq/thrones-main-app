@@ -313,7 +313,7 @@
 
 .th-create-btn {
   background: var(--th-mint);
-  color: #071713;
+  color: #211707;
   padding: 12px 18px;
   border-radius: 11px;
   text-decoration: none;
@@ -493,7 +493,7 @@
   justify-content: center;
   margin-top: 14px;
   padding: 11px 17px;
-  color: #071713;
+  color: #211707;
   background: var(--th-mint);
   border: none;
   border-radius: 10px;
@@ -1164,7 +1164,7 @@
   min-height:100dvh;
   background:
     radial-gradient(ellipse at 50% -8%,rgba(139,124,255,.20),transparent 38%),
-    radial-gradient(ellipse at 100% 35%,rgba(99,230,190,.055),transparent 32%),
+    radial-gradient(ellipse at 100% 35%,rgba(231,199,122,.055),transparent 32%),
     #090D18;
 }
 .th-profile-header{
@@ -1194,7 +1194,7 @@
 .social-profile-identity{grid-template-columns:158px 1fr;gap:30px}
 .social-profile-avatar-ring{
   width:144px;height:144px;padding:4px;
-  background:conic-gradient(from 20deg,#63E6BE,#8B7CFF,#E8C77F,#63E6BE);
+  background:conic-gradient(from 20deg,#E7C77A,#8B7CFF,#E8C77F,#E7C77A);
   box-shadow:0 0 0 7px rgba(139,124,255,.07),0 12px 32px rgba(0,0,0,.28);
 }
 .social-profile-avatar{border:4px solid #111A2B}
@@ -1206,11 +1206,11 @@
 }
 .social-profile-stats strong{font-size:22px;letter-spacing:-.5px}
 .social-profile-stats span{font-size:11px;letter-spacing:.2px}
-.social-profile-stats>a:hover{border-color:rgba(99,230,190,.4);background:rgba(99,230,190,.06)}
+.social-profile-stats>a:hover{border-color:rgba(231,199,122,.4);background:rgba(231,199,122,.06)}
 .social-profile-bio{margin:20px 0 0 2px}
 .social-profile-bio h1{font-size:clamp(20px,3vw,25px);letter-spacing:-.6px}
 .social-profile-handle{color:#AFA8E8}
-.social-profile-handle b{color:#63E6BE}
+.social-profile-handle b{color:#E7C77A}
 .social-profile-description{max-width:650px;color:#C4CDDC;line-height:1.7}
 .social-profile-public{
   display:inline-flex;align-items:center;gap:6px;margin-top:3px;
@@ -1226,7 +1226,7 @@
   box-shadow:0 8px 22px rgba(139,124,255,.20);
 }
 .social-profile-actions .social-share-profile:hover,.social-profile-actions .social-profile-settings:hover{
-  border-color:rgba(99,230,190,.42);background:rgba(99,230,190,.09);
+  border-color:rgba(231,199,122,.42);background:rgba(231,199,122,.09);
 }
 .profile-highlights{gap:25px;padding:5px 2px 8px}
 .profile-highlight{min-width:68px;gap:8px}
@@ -1239,8 +1239,8 @@
 }
 .highlight-ring b{background:rgba(139,124,255,.13);color:#D0CAFF}
 .profile-highlight:hover .highlight-ring{
-  transform:translateY(-3px);border-color:rgba(99,230,190,.7);
-  box-shadow:0 9px 22px rgba(99,230,190,.10);
+  transform:translateY(-3px);border-color:rgba(231,199,122,.7);
+  box-shadow:0 9px 22px rgba(231,199,122,.10);
 }
 .profile-highlight small{font-size:10px;color:#B7C2D5}
 .th-profile-page .th-profile-content{
@@ -1257,7 +1257,7 @@
   background:transparent;font-size:12px;
 }
 .th-profile-page .th-profile-tabs button.active{
-  color:#F4F7FF;background:linear-gradient(110deg,rgba(139,124,255,.27),rgba(99,230,190,.08));
+  color:#F4F7FF;background:linear-gradient(110deg,rgba(139,124,255,.27),rgba(231,199,122,.08));
   box-shadow:inset 0 0 0 1px rgba(139,124,255,.27);
 }
 .th-profile-page .th-profile-grid{gap:12px}
