@@ -38,7 +38,11 @@ export async function GET(request: NextRequest) {
         cookiesToSet.forEach(({ name, value, options }) =>
           response.cookies.set(name, value, options),
         );
-        if (headers) headers.forEach((value, name) => response.headers.set(name, value));
+        if (headers) {
+          for (const [name, value] of Object.entries(headers)) {
+            response.headers.set(name, value);
+          }
+        }
       },
     },
   });
