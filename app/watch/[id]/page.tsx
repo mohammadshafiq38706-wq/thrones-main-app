@@ -1493,6 +1493,7 @@ export default function WatchPage() {
 
             <p>
               {video.description || "No description available."}
+              {!!video.hashtags?.length && <div className="thrones-video-hashtags">{video.hashtags.map((tag) => <Link key={tag} href={"/hashtag/" + encodeURIComponent(tag)}>#{tag}</Link>)}</div>}
             </p>
           </section>
 
