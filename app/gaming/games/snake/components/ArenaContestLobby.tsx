@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
 import ArenaContestResults from "./ArenaContestResults";
 
@@ -30,6 +30,12 @@ type PublicProfile = {
   avatar_url: string | null;
 };
 
+
+type Wallet = { available_balance: number; lifetime_credited: number; lifetime_withdrawn: number; minimum_withdrawal: number };
+type WalletLedger = { id: string; entry_type: string; amount: number; description: string | null; created_at: string };
+type WalletWithdrawal = { id: string; amount: number; status: string; requested_at: string };
+const walletMoney = (value: number) => "₹" + Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 type Props = {
   onBack: () => void;
   onJoin: (id: string) => void;
@@ -57,6 +63,71 @@ export default function ArenaContestLobby({
   const [leaderboardError, setLeaderboardError] = useState("");
   const [lastUpdated, setLastUpdated] = useState("");
   const [showResults, setShowResults] = useState(false);
+
+  const [wallet, setWallet] = useState<Wallet | null>(null);
+  const [walletLedger, setWalletLedger] = useState<WalletLedger[]>([]);
+  const [walletWithdrawals, setWalletWithdrawals] = useState<WalletWithdrawal[]>([]);
+  const [walletLoading, setWalletLoading] = useState(true);
+  const [walletError, setWalletError] = useState("");
+  const [walletNotice, setWalletNotice] = useState("");
+  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [withdrawNote, setWithdrawNote] = useState("");
+  const [withdrawSubmitting, setWithdrawSubmitting] = useState(false);
+
+  const refreshWallet = useCallback(async () => {
+    setWalletLoading(true);
+    setWalletError("");
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!user) throw new Error("Sign in to view your contest wallet.");
+      const [walletResult, activityResult] = await Promise.all([
+        supabase.rpc("arena_get_my_wallet"),
+        supabase.rpc("arena_get_my_wallet_activity", { p_limit: 10 }),
+      ]);
+      if (walletResult.error) throw walletResult.error;
+      if (activityResult.error) throw activityResult.error;
+      setWallet(walletResult.data as Wallet);
+      setWalletLedger(Array.isArray(activityResult.data?.ledger) ? activityResult.data.ledger : []);
+      setWalletWithdrawals(Array.isArray(activityResult.data?.withdrawals) ? activityResult.data.withdrawals : []);
+    } catch (err) {
+      setWalletError(err instanceof Error ? err.message : "Wallet could not be loaded.");
+    } finally {
+      setWalletLoading(false);
+    }
+  }, []);
+
+  async function requestWalletWithdrawal() {
+    const amount = Number(withdrawAmount);
+    if (!Number.isFinite(amount) || amount < 3000) {
+      setWalletError("Minimum withdrawal is ₹3,000.");
+      return;
+    }
+    if (amount > Number(wallet?.available_balance || 0)) {
+      setWalletError("Withdrawal amount exceeds your available balance.");
+      return;
+    }
+    setWithdrawSubmitting(true);
+    setWalletError("");
+    setWalletNotice("");
+    try {
+      const { data, error: requestError } = await supabase.rpc("arena_request_wallet_withdrawal", {
+        p_amount: amount,
+        p_user_note: withdrawNote.trim() || null,
+      });
+      if (requestError) throw requestError;
+      if (!data?.success) throw new Error("Withdrawal request could not be submitted.");
+      setWithdrawAmount("");
+      setWithdrawNote("");
+      setWalletNotice("Withdrawal request submitted. Owner review is pending.");
+      await refreshWallet();
+    } catch (err) {
+      setWalletError(err instanceof Error ? err.message : "Withdrawal request failed.");
+    } finally {
+      setWithdrawSubmitting(false);
+    }
+  }
+
 
   useEffect(() => {
     let active = true;
@@ -191,6 +262,36 @@ export default function ArenaContestLobby({
         </div>
         <h1 style={{ margin: "8px 0", fontSize: 30 }}>WORMS CONTESTS</h1>
         <p style={{ color: "#98A5BC" }}>Real players only · Free entry · Shared global leaderboard</p>
+
+        <section aria-label="Contest Wallet" style={{ marginTop: 16, padding: 16, borderRadius: 16, border: "1px solid #8B7CFF66", background: "#090D18aa" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <h2 style={{ margin: 0, fontSize: 19 }}>♛ Contest Wallet</h2>
+            <button type="button" onClick={() => void refreshWallet()} disabled={walletLoading} style={buttonStyle}>{walletLoading ? "Refreshing…" : "Refresh"}</button>
+          </div>
+          {walletLoading && !wallet && <p style={{ color: "#98A5BC" }}>Loading secure wallet…</p>}
+          {wallet && <>
+            <div style={{ marginTop: 12, color: "#63E6BE", fontSize: 28, fontWeight: 900 }}>{walletMoney(wallet.available_balance)}</div>
+            <small style={{ color: "#98A5BC" }}>Available balance</small>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, margin: "14px 0" }}>
+              <div><b>{walletMoney(wallet.lifetime_credited)}</b><small style={{ display: "block", color: "#98A5BC" }}>Total prizes credited</small></div>
+              <div><b>{walletMoney(wallet.lifetime_withdrawn)}</b><small style={{ display: "block", color: "#98A5BC" }}>Total withdrawn</small></div>
+            </div>
+            <div style={{ display: "grid", gap: 8 }}>
+              <label htmlFor="arena-wallet-withdraw-amount" style={{ color: "#98A5BC", fontSize: 13 }}>Withdrawal amount (minimum ₹3,000)</label>
+              <input id="arena-wallet-withdraw-amount" type="number" min="3000" step="0.01" value={withdrawAmount} onChange={(event) => setWithdrawAmount(event.target.value)} placeholder="Enter amount in ₹" style={{ padding: 11, borderRadius: 9, border: "1px solid #98A5BC55", background: "#090D18", color: "#F4F7FF" }} />
+              <input value={withdrawNote} onChange={(event) => setWithdrawNote(event.target.value)} maxLength={500} placeholder="Optional note for owner" aria-label="Optional note for owner" style={{ padding: 11, borderRadius: 9, border: "1px solid #98A5BC55", background: "#090D18", color: "#F4F7FF" }} />
+              <button type="button" disabled={withdrawSubmitting || walletLoading} onClick={() => void requestWalletWithdrawal()} style={{ ...buttonStyle, background: "#8B7CFF", color: "#fff" }}>{withdrawSubmitting ? "SUBMITTING…" : "REQUEST WITHDRAWAL"}</button>
+            </div>
+          </>}
+          {walletError && <p role="alert" style={{ color: "#FF8297" }}>{walletError}</p>}
+          {walletNotice && <p role="status" style={{ color: "#63E6BE" }}>{walletNotice}</p>}
+          <h3 style={{ fontSize: 14, margin: "18px 0 8px" }}>Recent wallet activity</h3>
+          {walletLedger.length === 0 && walletWithdrawals.length === 0 ? <p style={{ color: "#98A5BC", fontSize: 12 }}>No wallet transactions yet. Approved contest prizes will appear here.</p> : <div style={{ display: "grid", gap: 8 }}>
+            {walletLedger.map((item) => <div key={item.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12 }}><span>{item.description || item.entry_type}<small style={{ display: "block", color: "#98A5BC" }}>{new Date(item.created_at).toLocaleString()}</small></span><b style={{ color: item.amount >= 0 ? "#63E6BE" : "#FF8297" }}>{item.amount >= 0 ? "+" : "−"}{walletMoney(Math.abs(item.amount))}</b></div>)}
+            {walletWithdrawals.map((item) => <div key={item.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12 }}><span>Withdrawal · {item.status.replaceAll("_", " ")}<small style={{ display: "block", color: "#98A5BC" }}>{new Date(item.requested_at).toLocaleString()}</small></span><b>{walletMoney(item.amount)}</b></div>)}
+          </div>}
+        </section>
+
 
         <button type="button" onClick={() => setShowResults(true)} style={{ ...buttonStyle, width: "100%", marginTop: 12, borderColor: "#63E6BE66", color: "#63E6BE" }}>🏆 VIEW CONTEST RESULTS</button>
 
