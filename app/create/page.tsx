@@ -21,6 +21,13 @@ const categories = ["Entertainment", "Gaming", "Music", "Education", "Technology
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 const IMAGE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const VIDEO_MIME_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
+const MAX_HASHTAGS = 8;
+const hashtagSuggestions = ["Entertainment", "Gaming", "Music", "Education", "Technology", "Sports", "Comedy", "Lifestyle"];
+
+function extractHashtags(value: string) {
+  const matches = [...value.matchAll(/#([A-Za-z0-9_]{1,30})/gu)];
+  return [...new Set(matches.map((match) => match[1].replace(/^_+|_+$/g, "").toLowerCase()).filter(Boolean))];
+}
 
 export default function CreatePage() {
   const [mode, setMode] = useState<CreateMode>("post");
@@ -29,6 +36,7 @@ export default function CreatePage() {
   const [caption, setCaption] = useState("");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Entertainment");
+  const hashtags = extractHashtags(caption);
   const [selectedMusic, setSelectedMusic] = useState<SelectedMusic | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -90,6 +98,7 @@ export default function CreatePage() {
     if (loading) return;
     setMessage("");
     if (!file) { setMessage("Choose a photo or video to continue."); return; }
+    if (hashtags.length > MAX_HASHTAGS) { setMessage("Please use no more than 8 unique hashtags."); return; }
     if (saveAsDraft && mode !== "reel" && mode !== "video") { setMessage("Drafts are available for videos and Reels."); return; }
     if ((mode === "reel" || mode === "video") && !title.trim()) { setMessage("Add a title before publishing."); return; }
     if (mode === "reel") {
@@ -130,18 +139,18 @@ export default function CreatePage() {
 
       setMessage(saveAsDraft ? "Saving draft..." : "Publishing...");
       if (mode === "post") {
-        const { error } = await supabase.from("social_posts").insert({ user_id: user.id, caption: caption.trim(), media_url: mediaUrl, media_type: mediaType });
+        const { error } = await supabase.from("social_posts").insert({ user_id: user.id, caption: caption.trim(), hashtags, media_url: mediaUrl, media_type: mediaType });
         if (error) throw error;
         setMessage("Your post is live!");
       } else if (mode === "story") {
         const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-        const { error } = await supabase.from("stories").insert({ user_id: user.id, caption: caption.trim(), media_url: mediaUrl, media_type: mediaType, expires_at: expiresAt });
+        const { error } = await supabase.from("stories").insert({ user_id: user.id, caption: caption.trim(), hashtags, media_url: mediaUrl, media_type: mediaType, expires_at: expiresAt });
         if (error) throw error;
         setMessage("Story shared! It will disappear after 24 hours.");
       } else {
         const { error } = await supabase.from("videos").insert({
           user_id: user.id, title: title.trim(), description: caption.trim(), video_url: mediaUrl,
-          thumbnail_url: null, category, status: saveAsDraft ? "draft" : "published", is_short: mode === "reel",
+          thumbnail_url: null, category, hashtags, status: saveAsDraft ? "draft" : "published", is_short: mode === "reel",
           music_track_id: mode === "reel" ? selectedMusic?.id || null : null,
           music_title: mode === "reel" ? selectedMusic?.title || "Original Audio" : "",
           music_artist: mode === "reel" ? selectedMusic?.artist || "" : "",
@@ -209,7 +218,14 @@ export default function CreatePage() {
 
           {needsTitle && <label className="social-field"><span>Title</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={mode === "reel" ? "Give your Reel a title" : "Give your video a title"} maxLength={150} /></label>}
           <label className="social-field"><span>{mode === "post" ? "Write a caption" : mode === "story" ? "Add a story caption (optional)" : "Caption & hashtags"}</span>
-            <textarea value={caption} onChange={(e) => setCaption(e.target.value)} placeholder={mode === "story" ? "Add a little context..." : "What would you like to share? Add #hashtags..."} maxLength={5000} />
+            <textarea value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Share your story and add relevant #hashtags..." maxLength={5000} />
+            <small>Add up to 8 relevant hashtags. Example: #Gaming #MobileGaming</small>
+            <div className="hashtag-suggestions" aria-label="Suggested hashtags">
+              {hashtagSuggestions.map((tag) => <button type="button" key={tag} disabled={hashtags.includes(tag.toLowerCase()) || hashtags.length >= MAX_HASHTAGS} onClick={() => setCaption((value) => (value.trim() ? value.trim() + " " : "") + "#" + tag)}>#{tag}</button>)}
+            </div>
+            <div className="hashtag-preview"><span>{hashtags.length}/{MAX_HASHTAGS} hashtags</span>
+              {hashtags.length > 0 && <div>{hashtags.map((tag) => <Link key={tag} href={"/hashtag/" + encodeURIComponent(tag)}>#{tag}</Link>)}</div>}
+            </div>
           </label>
 
           {(mode === "video" || mode === "reel") && <label className="social-field"><span>Video category</span><select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select><small>Choose the closest topic for this video. Your creator profile categories are managed separately in Edit Profile.</small></label>}

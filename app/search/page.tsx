@@ -46,6 +46,7 @@ export default function SearchPage() {
   const [videos, setVideos] = useState<Video[]>([]);
   const [creators, setCreators] = useState<Creator[]>([]);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [trendingHashtags, setTrendingHashtags] = useState<{ hashtag: string; usage_count: number }[]>([]);
 
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -53,6 +54,8 @@ export default function SearchPage() {
 
   useEffect(() => {
     async function initialize() {
+      const { data: trendingTags } = await supabase.rpc("get_thrones_trending_hashtags", { p_limit: 12 });
+      setTrendingHashtags((trendingTags || []) as { hashtag: string; usage_count: number }[]);
       const {
         data: { user },
       } = await supabase.auth.getUser();
@@ -180,6 +183,7 @@ export default function SearchPage() {
 
     if (!term) return;
 
+    if (term.startsWith("#")) { router.push(`/hashtag/${encodeURIComponent(term.slice(1).toLowerCase())}`); return; }
     router.replace(`/search?q=${encodeURIComponent(term)}`);
 
     await performSearch(term, category);
@@ -224,6 +228,15 @@ export default function SearchPage() {
           <p>Find videos, creators and new content.</p>
         </div>
 
+        {trendingHashtags.length > 0 && (
+          <section className="recent-searches trending-hashtags">
+            <div className="search-section-title"><h2>Trending Hashtags</h2><span>Last 30 days</span></div>
+            <div className="recent-search-list">
+              {trendingHashtags.map((item) => <Link key={item.hashtag} href={"/hashtag/" + encodeURIComponent(item.hashtag)}>#{item.hashtag} <small>{item.usage_count}</small></Link>)}
+            </div>
+          </section>
+        )}
+
         <form
           className="search-form"
           onSubmit={handleSearch}
@@ -232,7 +245,7 @@ export default function SearchPage() {
 
           <input
             type="search"
-            placeholder="Search videos or creators..."
+            placeholder="Search videos, creators or #hashtags..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             maxLength={100}

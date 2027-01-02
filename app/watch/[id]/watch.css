@@ -701,3 +701,7 @@
 .thrones-playlist-modal{border:1px solid rgba(139,124,255,.25);border-radius:20px;background:linear-gradient(150deg,#182339,#0d1422);box-shadow:0 25px 80px rgba(0,0,0,.5)}
 .thrones-playlist-option{border:1px solid rgba(152,165,188,.14);border-radius:12px;background:rgba(9,13,24,.55)}
 @media(max-width:760px){.thrones-watch-layout{width:100%;gap:20px}.thrones-player-container{border-radius:0;border-inline:0}.thrones-video-details{padding-inline:14px}.thrones-watch-sidebar{padding-inline:14px}}
+
+.thrones-video-hashtags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.thrones-video-hashtags a{display:inline-flex;align-items:center}
+.thrones-video-hashtags a:hover{border-color:#8B7CFF;background:rgba(139,124,255,.16)}

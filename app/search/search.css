@@ -336,3 +336,7 @@
 .search-video-card img{background:#0b1120}
 .search-creator-placeholder{background:linear-gradient(145deg,#9b8eff,#5f53c8)}
 @media(max-width:700px){.search-container{width:min(92%,680px)}.search-form{min-height:54px}.search-video-grid{gap:10px}}
+
+.trending-hashtags .recent-search-list a{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(139,124,255,.25);border-radius:99px;padding:8px 12px;background:rgba(139,124,255,.08);color:#B8AEFF;text-decoration:none;font-size:12px;font-weight:800}
+.trending-hashtags .recent-search-list a small{color:#98A5BC;font-size:10px}
+.trending-hashtags .search-section-title>span{color:#98A5BC;font-size:11px}
