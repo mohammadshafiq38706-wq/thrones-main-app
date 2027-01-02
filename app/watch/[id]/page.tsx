@@ -293,6 +293,7 @@ export default function WatchPage() {
 
   function handleVideoEnded() {
     lastPlaybackTimeRef.current = null;
+    watchSignalSentRef.current = false;
     void flushWatchSignal(true);
   }
 
