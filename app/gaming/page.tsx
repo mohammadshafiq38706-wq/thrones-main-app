@@ -3,10 +3,34 @@
 import PageBuilderScreenContent from "../components/PageBuilderScreenContent";
 import Link from "next/link";
 import BottomNavigation from "../components/BottomNavigation";
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
 import { useGameCatalogue } from "./data/useGameCatalogue";
 import "./gaming.css";
 
+type ContestWalletSummary = { available_balance: number; lifetime_credited: number; lifetime_withdrawn: number };
+
 export default function GamingPage() {
+  const [wallet, setWallet] = useState<ContestWalletSummary | null>(null);
+  const [walletLoading, setWalletLoading] = useState(true);
+  const [walletMessage, setWalletMessage] = useState("");
+  const refreshWallet = useCallback(async () => {
+    setWalletLoading(true);
+    setWalletMessage("");
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!user) { setWallet(null); setWalletMessage("Sign in to view your Contest Wallet."); return; }
+      const { data, error } = await supabase.rpc("arena_get_my_wallet");
+      if (error) throw error;
+      setWallet(data as ContestWalletSummary);
+    } catch {
+      setWallet(null);
+      setWalletMessage("Wallet balance is temporarily unavailable. Please refresh.");
+    } finally { setWalletLoading(false); }
+  }, []);
+  useEffect(() => { void refreshWallet(); }, [refreshWallet]);
+  const money = (value: number) => "₹" + Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
   const catalogue = useGameCatalogue();
   const games = catalogue.filter((game) => game.status === "available");
 
@@ -47,6 +71,19 @@ export default function GamingPage() {
           <div className="gaming-floating-icon icon-two">⚡</div>
           <div className="gaming-floating-icon icon-three">💎</div>
         </div>
+      </section>
+
+      <section aria-label="Contest Wallet" style={{ width: "min(1180px, calc(100% - 32px))", margin: "24px auto 0", padding: "20px", borderRadius: 22, border: "1px solid rgba(139,124,255,.35)", background: "linear-gradient(135deg, #151F31, #090D18)", color: "#F4F7FF", boxShadow: "0 16px 50px #0004" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <div><span style={{ color: "#8B7CFF", fontSize: 11, fontWeight: 900, letterSpacing: 2 }}>PLAYER REWARDS</span><h2 style={{ margin: "5px 0", fontSize: 22 }}>♛ Contest Wallet</h2><p style={{ margin: 0, color: "#98A5BC", fontSize: 13 }}>Your hourly contest prizes and withdrawal balance.</p></div>
+          <button type="button" onClick={() => void refreshWallet()} disabled={walletLoading} style={{ border: "1px solid #8B7CFF77", borderRadius: 10, padding: "10px 14px", background: "#8B7CFF20", color: "#F4F7FF", fontWeight: 800, cursor: "pointer" }}>{walletLoading ? "Loading…" : "↻ Refresh"}</button>
+        </div>
+        {wallet ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 12, marginTop: 16 }}>
+          <div style={{ padding: 14, borderRadius: 14, background: "#63E6BE12" }}><strong style={{ display: "block", color: "#63E6BE", fontSize: 27 }}>{money(wallet.available_balance)}</strong><small style={{ color: "#98A5BC" }}>Available balance</small></div>
+          <div style={{ padding: 14, borderRadius: 14, background: "#ffffff08" }}><strong style={{ display: "block", fontSize: 21 }}>{money(wallet.lifetime_credited)}</strong><small style={{ color: "#98A5BC" }}>Total prizes credited</small></div>
+          <div style={{ padding: 14, borderRadius: 14, background: "#ffffff08" }}><strong style={{ display: "block", fontSize: 21 }}>{money(wallet.lifetime_withdrawn)}</strong><small style={{ color: "#98A5BC" }}>Total withdrawn</small></div>
+        </div> : <p role="status" style={{ color: walletMessage.startsWith("Sign in") ? "#98A5BC" : "#FF8297", marginBottom: 0 }}>{walletLoading ? "Loading your secure wallet…" : walletMessage}</p>}
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}><Link href="/gaming/games/snake" className="gaming-primary-button">Open Wallet & Withdraw →</Link><a href="#contests" className="gaming-secondary-button">Explore Contests</a></div>
       </section>
 
       <section className="gaming-games-section" id="contests">
