@@ -453,9 +453,9 @@
 .th-settings-control{padding:7px 2px!important}.th-settings-control label{font-size:12px!important;font-weight:750}.th-settings-control select{min-width:140px;background:#090F1D!important;border:1px solid rgba(152,165,188,.16)!important;color:#F4F7FF!important;border-radius:11px!important}
 .th-settings-toggle input{width:44px!important;height:25px!important}
 .th-settings-message{position:relative;z-index:2;border-radius:13px!important;font-size:12px!important}
-.th-session-card{display:flex;align-items:center;gap:11px;padding:13px;border-radius:15px;background:rgba(99,230,190,.055);border:1px solid rgba(99,230,190,.18)}
-.th-session-icon{width:40px;height:40px;flex:none;border-radius:13px;display:grid;place-items:center;background:rgba(99,230,190,.1);color:#8DEBD0;font-size:24px}
-.th-session-card>div:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.th-session-card strong{font-size:12px}.th-session-card span,.th-session-card small{font-size:10px;color:#98A5BC;overflow-wrap:anywhere}.th-session-card i{font-style:normal;font-size:8px;font-weight:900;letter-spacing:1px;color:#8DEBD0;background:rgba(99,230,190,.1);padding:6px 8px;border-radius:99px}
+.th-session-card{display:flex;align-items:center;gap:11px;padding:13px;border-radius:15px;background:rgba(231,199,122,.055);border:1px solid rgba(231,199,122,.18)}
+.th-session-icon{width:40px;height:40px;flex:none;border-radius:13px;display:grid;place-items:center;background:rgba(231,199,122,.1);color:#E7C77A;font-size:24px}
+.th-session-card>div:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.th-session-card strong{font-size:12px}.th-session-card span,.th-session-card small{font-size:10px;color:#98A5BC;overflow-wrap:anywhere}.th-session-card i{font-style:normal;font-size:8px;font-weight:900;letter-spacing:1px;color:#E7C77A;background:rgba(231,199,122,.1);padding:6px 8px;border-radius:99px}
 .th-security-note{font-size:10px;color:#98A5BC;margin:0}
 .th-security-form{display:flex;flex-direction:column;gap:9px;padding:14px;border:1px solid rgba(152,165,188,.12);border-radius:15px;background:rgba(8,14,25,.45)}
 .th-security-form h3{font-size:13px;margin:0}.th-security-form p{font-size:10px;color:#98A5BC;margin:0 0 3px;line-height:1.5}.th-security-form input{width:100%;min-height:43px;padding:11px 12px;border:1px solid rgba(152,165,188,.17);border-radius:11px;background:#090F1D;color:#F4F7FF;font:inherit;font-size:12px;outline:none}.th-security-form input:focus{border-color:#8B7CFF;box-shadow:0 0 0 3px rgba(139,124,255,.1)}
@@ -496,3 +496,5 @@
  .th-blocked-form button{padding:0 13px;font-size:11px}
  .th-settings-section h2{letter-spacing:1.4px!important}
 }
+
+.th-session-card{background:rgba(231,199,122,.07)!important;border-color:rgba(231,199,122,.2)!important}.th-session-icon{background:rgba(231,199,122,.12)!important;color:#E7C77A!important}.th-session-card i{background:rgba(231,199,122,.12)!important;color:#E7C77A!important}.th-settings-motion-note{font-size:10px;color:var(--s-muted);line-height:1.5;margin:-4px 0 2px}.th-settings-control select{min-width:150px}
