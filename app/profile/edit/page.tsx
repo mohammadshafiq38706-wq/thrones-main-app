@@ -17,8 +17,16 @@ type Profile = {
   following_count: number;
   creator_categories: string[] | null;
   location: string | null;
+  country: string | null;
+  state_province: string | null;
+  district: string | null;
+  city: string | null;
+  area_locality: string | null;
+  postal_code: string | null;
 };
 
+const COUNTRY_CODES = ("AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BG BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW").split(" ");
+const COUNTRY_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
 const CREATOR_CATEGORIES = [
   "Entertainment", "Gaming", "Music", "Education", "Technology", "Sports",
   "Comedy", "Lifestyle", "News", "Art & Design", "Travel & Food", "Fitness",
@@ -29,7 +37,13 @@ export default function EditProfilePage() {
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
-  const [location, setLocation] = useState("");
+  const [country, setCountry] = useState("");
+  const [stateProvince, setStateProvince] = useState("");
+  const [district, setDistrict] = useState("");
+  const [city, setCity] = useState("");
+  const [areaLocality, setAreaLocality] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [postalLookup, setPostalLookup] = useState("");
   const [creatorCategories, setCreatorCategories] = useState<string[]>([]);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
@@ -46,14 +60,19 @@ export default function EditProfilePage() {
     async function loadProfile() {
       const { data: authData } = await supabase.auth.getUser();
       if (!authData.user) { window.location.replace("/login"); return; }
-      const { data, error } = await supabase.from("profiles").select("id,username,display_name,bio,avatar_url,followers_count,following_count,creator_categories,location").eq("id", authData.user.id).single();
+      const { data, error } = await supabase.from("profiles").select("id,username,display_name,bio,avatar_url,followers_count,following_count,creator_categories,location,country,state_province,district,city,area_locality,postal_code").eq("id", authData.user.id).single();
       if (!active) return;
       if (error) { setMessage(error.message); setLoading(false); return; }
       setProfile(data);
       setUsername(data.username || "");
       setDisplayName(data.display_name || "");
       setBio(data.bio || "");
-      setLocation(data.location || "");
+      setCountry(COUNTRY_CODES.find((code) => COUNTRY_NAMES.of(code) === data.country) || "");
+      setStateProvince(data.state_province || "");
+      setDistrict(data.district || "");
+      setCity(data.city || "");
+      setAreaLocality(data.area_locality || "");
+      setPostalCode(data.postal_code || "");
       setCreatorCategories(Array.isArray(data.creator_categories) ? data.creator_categories : []);
       setAvatarUrl(data.avatar_url || "");
       setLoading(false);
@@ -68,6 +87,30 @@ export default function EditProfilePage() {
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [photo]);
+
+  useEffect(() => {
+    const pin = postalCode.trim();
+    if (country !== "IN" || !/^\\d{6}$/.test(pin)) { setPostalLookup(""); return; }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setPostalLookup("Looking up PIN code…");
+      try {
+        const response = await fetch(`https://api.postalpincode.in/pincode/${pin}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Postal lookup unavailable");
+        const result = await response.json();
+        const office = result?.[0]?.Status === "Success" ? result[0]?.PostOffice?.[0] : null;
+        if (!office) { setPostalLookup("PIN code not found. You can enter the details manually."); return; }
+        setStateProvince((current) => current || office.State || "");
+        setDistrict((current) => current || office.District || "");
+        setCity((current) => current || (office.Block && office.Block !== "NA" ? office.Block : office.District) || "");
+        setAreaLocality((current) => current || office.Name || "");
+        setPostalLookup("PIN code found — city, district and state suggestions filled. You can edit them.");
+      } catch {
+        if (!controller.signal.aborted) setPostalLookup("Could not look up this PIN. Please enter the details manually.");
+      }
+    }, 500);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [country, postalCode]);
 
   useEffect(() => {
     if (!profile || username.trim().toLowerCase() === (profile.username || "").toLowerCase()) { setUsernameStatus(""); return; }
@@ -105,10 +148,10 @@ export default function EditProfilePage() {
       }
       const { data, error } = await supabase.from("profiles").update({
         username: cleanUsername, display_name: cleanName, bio: bio.trim().slice(0,160),
-        avatar_url: uploadedAvatar, creator_categories: creatorCategories, location: location.trim().slice(0, 100) || null, updated_at: new Date().toISOString(),
+        avatar_url: uploadedAvatar, creator_categories: creatorCategories, location: [city.trim(), stateProvince.trim(), country ? COUNTRY_NAMES.of(country) : ""].filter(Boolean).join(", ") || null, country: country ? COUNTRY_NAMES.of(country) : null, state_province: stateProvince.trim().slice(0, 100) || null, district: district.trim().slice(0, 100) || null, city: city.trim().slice(0, 100) || null, area_locality: areaLocality.trim().slice(0, 120) || null, postal_code: postalCode.trim().slice(0, 20) || null, updated_at: new Date().toISOString(),
       }).eq("id", profile.id).select("id,username,display_name,bio,avatar_url,followers_count,following_count,creator_categories,location").single();
       if (error) throw error;
-      setProfile(data); setAvatarUrl(data.avatar_url || ""); setPhoto(null); setLocation(data.location || "");
+      setProfile(data); setAvatarUrl(data.avatar_url || ""); setPhoto(null);
       setMessage("Your profile has been updated successfully.");
       setUsernameStatus("");
     } catch (error) {
@@ -161,7 +204,15 @@ export default function EditProfilePage() {
           <div className="edit-profile-card-title"><div><h3>Public information</h3><p>These details help people find and connect with you.</p></div><span className="edit-profile-step">02</span></div>
           <label className="edit-profile-field"><span>Display name</span><input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Your name" maxLength={50} /><small>{displayName.length}/50</small></label>
           <label className="edit-profile-field"><span>Username</span><div className="edit-profile-username"><b>@</b><input value={username} onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))} placeholder="yourname" maxLength={30} /></div><small>{checkingUsername ? "Checking availability…" : usernameStatus || "3–30 characters · letters, numbers, . and _"}</small></label>
-          <label className="edit-profile-field"><span>Location (optional)</span><input value={location} onChange={(e) => setLocation(e.target.value.slice(0, 100))} placeholder="City, State, Country" maxLength={100} /><small>{location.length}/100 · You choose what to share; no GPS location is collected.</small></label>
+          <div className="edit-profile-location-fields">
+            <label className="edit-profile-field"><span>Country</span><select value={country} onChange={(e) => { setCountry(e.target.value); setPostalLookup(""); }}><option value="">Select country…</option>{COUNTRY_CODES.map((code) => <option key={code} value={code}>{COUNTRY_NAMES.of(code)}</option>)}</select></label>
+            <label className="edit-profile-field"><span>State / Province</span><input value={stateProvince} onChange={(e) => setStateProvince(e.target.value.slice(0, 100))} placeholder="e.g. Telangana" maxLength={100} /></label>
+            <label className="edit-profile-field"><span>District <small className="edit-profile-inline-optional">Optional</small></span><input value={district} onChange={(e) => setDistrict(e.target.value.slice(0, 100))} placeholder="District" maxLength={100} /></label>
+            <label className="edit-profile-field"><span>City</span><input value={city} onChange={(e) => setCity(e.target.value.slice(0, 100))} placeholder="e.g. Hyderabad" maxLength={100} /></label>
+            <label className="edit-profile-field"><span>Area / Locality <small className="edit-profile-inline-optional">Optional</small></span><input value={areaLocality} onChange={(e) => setAreaLocality(e.target.value.slice(0, 120))} placeholder="Area / Locality" maxLength={120} /></label>
+            <label className="edit-profile-field"><span>Pincode / Postal Code</span><input value={postalCode} onChange={(e) => setPostalCode(e.target.value.slice(0, 20))} placeholder="e.g. 500081" maxLength={20} inputMode="numeric" autoComplete="postal-code" /><small>{country === "IN" ? (postalLookup || "Enter your PIN and we'll try to fill in your city and state automatically.") : "Postal code lookup is currently available for India PIN codes. You can enter other postal codes manually."}</small></label>
+          </div>
+          <small className="edit-profile-location-privacy">You choose what to share. No GPS location is collected.</small>
           <label className="edit-profile-field"><span>Bio</span><textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Tell the world what you create…" maxLength={160} rows={4} /><small>{bio.length}/160</small></label>
           <div className="edit-profile-public-preview"><span>PUBLIC PROFILE PREVIEW</span><strong>{displayName || "Your name"}</strong><small>@{username || "username"}</small><p>{bio || "Your bio will appear here."}</p></div>
         </section>
