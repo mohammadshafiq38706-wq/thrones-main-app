@@ -15,13 +15,20 @@ type Profile = {
   avatar_url: string | null;
   followers_count: number;
   following_count: number;
+  creator_categories: string[] | null;
 };
+
+const CREATOR_CATEGORIES = [
+  "Entertainment", "Gaming", "Music", "Education", "Technology", "Sports",
+  "Comedy", "Lifestyle", "News", "Art & Design", "Travel & Food", "Fitness",
+] as const;
 
 export default function EditProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
+  const [creatorCategories, setCreatorCategories] = useState<string[]>([]);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
@@ -37,13 +44,14 @@ export default function EditProfilePage() {
     async function loadProfile() {
       const { data: authData } = await supabase.auth.getUser();
       if (!authData.user) { window.location.replace("/login"); return; }
-      const { data, error } = await supabase.from("profiles").select("id,username,display_name,bio,avatar_url,followers_count,following_count").eq("id", authData.user.id).single();
+      const { data, error } = await supabase.from("profiles").select("id,username,display_name,bio,avatar_url,followers_count,following_count,creator_categories").eq("id", authData.user.id).single();
       if (!active) return;
       if (error) { setMessage(error.message); setLoading(false); return; }
       setProfile(data);
       setUsername(data.username || "");
       setDisplayName(data.display_name || "");
       setBio(data.bio || "");
+      setCreatorCategories(Array.isArray(data.creator_categories) ? data.creator_categories : []);
       setAvatarUrl(data.avatar_url || "");
       setLoading(false);
     }
@@ -79,6 +87,7 @@ export default function EditProfilePage() {
     if (cleanName.length < 2) { setMessage("Display name must contain at least 2 characters."); return; }
     if (!/^[a-z0-9._]{3,30}$/.test(cleanUsername)) { setMessage("Username must be 3–30 characters: letters, numbers, dots or underscores."); return; }
     if (usernameStatus.includes("taken")) { setMessage("Please choose an available username."); return; }
+    if (creatorCategories.length < 1 || creatorCategories.length > 3) { setMessage("Choose 1 to 3 creator categories."); return; }
     setSaving(true); setMessage("");
     try {
       let uploadedAvatar = avatarUrl;
@@ -93,8 +102,8 @@ export default function EditProfilePage() {
       }
       const { data, error } = await supabase.from("profiles").update({
         username: cleanUsername, display_name: cleanName, bio: bio.trim().slice(0,160),
-        avatar_url: uploadedAvatar, updated_at: new Date().toISOString(),
-      }).eq("id", profile.id).select("id,username,display_name,bio,avatar_url,followers_count,following_count").single();
+        avatar_url: uploadedAvatar, creator_categories: creatorCategories, updated_at: new Date().toISOString(),
+      }).eq("id", profile.id).select("id,username,display_name,bio,avatar_url,followers_count,following_count,creator_categories").single();
       if (error) throw error;
       setProfile(data); setAvatarUrl(data.avatar_url || ""); setPhoto(null);
       setMessage("Your profile has been updated successfully.");
@@ -151,6 +160,17 @@ export default function EditProfilePage() {
           <label className="edit-profile-field"><span>Username</span><div className="edit-profile-username"><b>@</b><input value={username} onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))} placeholder="yourname" maxLength={30} /></div><small>{checkingUsername ? "Checking availability…" : usernameStatus || "3–30 characters · letters, numbers, . and _"}</small></label>
           <label className="edit-profile-field"><span>Bio</span><textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Tell the world what you create…" maxLength={160} rows={4} /><small>{bio.length}/160</small></label>
           <div className="edit-profile-public-preview"><span>PUBLIC PROFILE PREVIEW</span><strong>{displayName || "Your name"}</strong><small>@{username || "username"}</small><p>{bio || "Your bio will appear here."}</p></div>
+        </section>
+
+        <section className="edit-profile-card creator-category-card">
+          <div className="edit-profile-card-title"><div><h3>Your creator categories</h3><p>Choose up to 3 topics that best describe your content. These help THRONES organise and recommend your creator profile.</p></div><span className="edit-profile-step">03</span></div>
+          <div className="creator-category-grid" role="group" aria-label="Choose creator categories">
+            {CREATOR_CATEGORIES.map((item) => {
+              const selected = creatorCategories.includes(item);
+              return <button key={item} type="button" className={`creator-category-option ${selected ? "selected" : ""}`} aria-pressed={selected} onClick={() => setCreatorCategories((current) => selected ? current.filter((value) => value !== item) : current.length < 3 ? [...current, item] : current)}><span>{selected ? "✓" : "+"}</span>{item}</button>;
+            })}
+          </div>
+          <small className="creator-category-count">{creatorCategories.length}/3 selected · Choose at least 1 category</small>
         </section>
 
         <section className="edit-profile-card edit-profile-stats">
