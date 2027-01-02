@@ -142,7 +142,7 @@ export default function WatchPage() {
     watchedSecondsRef.current = 0;
     lastPlaybackTimeRef.current = null;
     viewRecordedRef.current = false;
-    watchSessionIdRef.current = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+    watchSessionIdRef.current = crypto.randomUUID();
     watchSignalSentRef.current = false;
     setViews(0);
     setVideo(null);
@@ -262,6 +262,7 @@ export default function WatchPage() {
 
   function handleVideoPlay() {
     const player = videoRef.current;
+    watchSignalSentRef.current = false;
     if (player) lastPlaybackTimeRef.current = player.currentTime;
   }
 
