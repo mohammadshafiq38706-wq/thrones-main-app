@@ -232,7 +232,7 @@ export default function SearchPage() {
 
           <input
             type="search"
-            placeholder="Search videos or creators..."
+            placeholder="Search videos, creators or #hashtags..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             maxLength={100}
